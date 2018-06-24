@@ -24,6 +24,9 @@
  This processor is based on JUCE's dsp::Gain processor.
  */
 
+#pragma once
+#include "../JuceLibraryCode/JuceHeader.h"
+using namespace dsp;
 
 template <typename FloatType>
 class MultiChannelGain
