@@ -136,7 +136,7 @@ void OrderWeightsAudioProcessorEditor::loadFromClipboard()
     Array<float> values;
     String content = SystemClipboard::getTextFromClipboard();
 
-    if (content.isNotEmpty())
+    if (content.isEmpty())
         return;
     
     content = content.replaceCharacter(',', ' ');
