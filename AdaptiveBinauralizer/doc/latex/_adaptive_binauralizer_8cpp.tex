@@ -1,0 +1,113 @@
+\hypertarget{_adaptive_binauralizer_8cpp}{}\section{/\+Users/max/uni/ma/tiprojekt/\+Upcoding\+Plugin/\+Source/\+Adaptive\+Binauralizer.cpp File Reference}
+\label{_adaptive_binauralizer_8cpp}\index{/\+Users/max/uni/ma/tiprojekt/\+Upcoding\+Plugin/\+Source/\+Adaptive\+Binauralizer.\+cpp@{/\+Users/max/uni/ma/tiprojekt/\+Upcoding\+Plugin/\+Source/\+Adaptive\+Binauralizer.\+cpp}}
+{\ttfamily \#include \char`\"{}Adaptive\+Binauralizer.\+h\char`\"{}}\newline
+\subsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a965cdf66f18e89ac4fcb8ea2fb70e50d}{Num\+Threads}} = 4
+\item 
+const bool \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a49b45a238f7432dd070da64f68ee3e8d}{Double\+Windowing}} = true
+\item 
+const bool \mbox{\hyperlink{_adaptive_binauralizer_8cpp_ab2be0d2939d255ac2cfd4a722ec73e6f}{Use2x\+Zero\+Padding}} = false
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a22ab8c4d3d1e4ec08e9dd11c96e1c836}{Hops\+Per\+Frame}} = 2
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a8d9ee22f87d6377aa70839029e434337}{Default\+F\+F\+T\+Size}} = 1024
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a744ffc319e9cde44815a1cbc54186461}{Default\+S\+H\+Order}} = 12
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a9fd0e8cbac688e1c37cfce73102b04f4}{Max\+F\+F\+T\+Size}} = 4096
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_ad3d237ac67bd7f32fa2d9fa1fb3562e3}{F\+F\+T\+Size\+Step}} = 512
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a7d2178f4899075707d24501e1bcd9185}{Gen\+Weights\+N\+F\+FT}} = 512
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a8ca5e4bfd9dfa2e79119aa6378576a6a}{Gen\+Weights\+Order\+Max}} = 31
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a062e49abda1ea4ae8e33467dc527ac73}{Gen\+Weights\+Order\+Mod}} = 26
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a201e626d8f812d0f0c97e781e2d7dd7f}{Gen\+Weights\+Order\+Out}} = 20
+\item 
+const unsigned \mbox{\hyperlink{_adaptive_binauralizer_8cpp_a9907e6d10369defee4c5d1c9b76278ca}{Gen\+Weights\+Num\+Threads}} = 4
+\end{DoxyCompactItemize}
+
+
+\subsection{Variable Documentation}
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a8d9ee22f87d6377aa70839029e434337}\label{_adaptive_binauralizer_8cpp_a8d9ee22f87d6377aa70839029e434337}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Default\+F\+F\+T\+Size@{Default\+F\+F\+T\+Size}}
+\index{Default\+F\+F\+T\+Size@{Default\+F\+F\+T\+Size}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Default\+F\+F\+T\+Size}{DefaultFFTSize}}
+{\footnotesize\ttfamily const unsigned Default\+F\+F\+T\+Size = 1024}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a744ffc319e9cde44815a1cbc54186461}\label{_adaptive_binauralizer_8cpp_a744ffc319e9cde44815a1cbc54186461}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Default\+S\+H\+Order@{Default\+S\+H\+Order}}
+\index{Default\+S\+H\+Order@{Default\+S\+H\+Order}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Default\+S\+H\+Order}{DefaultSHOrder}}
+{\footnotesize\ttfamily const unsigned Default\+S\+H\+Order = 12}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a49b45a238f7432dd070da64f68ee3e8d}\label{_adaptive_binauralizer_8cpp_a49b45a238f7432dd070da64f68ee3e8d}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Double\+Windowing@{Double\+Windowing}}
+\index{Double\+Windowing@{Double\+Windowing}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Double\+Windowing}{DoubleWindowing}}
+{\footnotesize\ttfamily const bool Double\+Windowing = true}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_ad3d237ac67bd7f32fa2d9fa1fb3562e3}\label{_adaptive_binauralizer_8cpp_ad3d237ac67bd7f32fa2d9fa1fb3562e3}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!F\+F\+T\+Size\+Step@{F\+F\+T\+Size\+Step}}
+\index{F\+F\+T\+Size\+Step@{F\+F\+T\+Size\+Step}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{F\+F\+T\+Size\+Step}{FFTSizeStep}}
+{\footnotesize\ttfamily const unsigned F\+F\+T\+Size\+Step = 512}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a7d2178f4899075707d24501e1bcd9185}\label{_adaptive_binauralizer_8cpp_a7d2178f4899075707d24501e1bcd9185}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Gen\+Weights\+N\+F\+FT@{Gen\+Weights\+N\+F\+FT}}
+\index{Gen\+Weights\+N\+F\+FT@{Gen\+Weights\+N\+F\+FT}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Gen\+Weights\+N\+F\+FT}{GenWeightsNFFT}}
+{\footnotesize\ttfamily const unsigned Gen\+Weights\+N\+F\+FT = 512}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a9907e6d10369defee4c5d1c9b76278ca}\label{_adaptive_binauralizer_8cpp_a9907e6d10369defee4c5d1c9b76278ca}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Gen\+Weights\+Num\+Threads@{Gen\+Weights\+Num\+Threads}}
+\index{Gen\+Weights\+Num\+Threads@{Gen\+Weights\+Num\+Threads}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Gen\+Weights\+Num\+Threads}{GenWeightsNumThreads}}
+{\footnotesize\ttfamily const unsigned Gen\+Weights\+Num\+Threads = 4}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a8ca5e4bfd9dfa2e79119aa6378576a6a}\label{_adaptive_binauralizer_8cpp_a8ca5e4bfd9dfa2e79119aa6378576a6a}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Gen\+Weights\+Order\+Max@{Gen\+Weights\+Order\+Max}}
+\index{Gen\+Weights\+Order\+Max@{Gen\+Weights\+Order\+Max}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Gen\+Weights\+Order\+Max}{GenWeightsOrderMax}}
+{\footnotesize\ttfamily const unsigned Gen\+Weights\+Order\+Max = 31}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a062e49abda1ea4ae8e33467dc527ac73}\label{_adaptive_binauralizer_8cpp_a062e49abda1ea4ae8e33467dc527ac73}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Gen\+Weights\+Order\+Mod@{Gen\+Weights\+Order\+Mod}}
+\index{Gen\+Weights\+Order\+Mod@{Gen\+Weights\+Order\+Mod}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Gen\+Weights\+Order\+Mod}{GenWeightsOrderMod}}
+{\footnotesize\ttfamily const unsigned Gen\+Weights\+Order\+Mod = 26}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a201e626d8f812d0f0c97e781e2d7dd7f}\label{_adaptive_binauralizer_8cpp_a201e626d8f812d0f0c97e781e2d7dd7f}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Gen\+Weights\+Order\+Out@{Gen\+Weights\+Order\+Out}}
+\index{Gen\+Weights\+Order\+Out@{Gen\+Weights\+Order\+Out}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Gen\+Weights\+Order\+Out}{GenWeightsOrderOut}}
+{\footnotesize\ttfamily const unsigned Gen\+Weights\+Order\+Out = 20}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a22ab8c4d3d1e4ec08e9dd11c96e1c836}\label{_adaptive_binauralizer_8cpp_a22ab8c4d3d1e4ec08e9dd11c96e1c836}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Hops\+Per\+Frame@{Hops\+Per\+Frame}}
+\index{Hops\+Per\+Frame@{Hops\+Per\+Frame}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Hops\+Per\+Frame}{HopsPerFrame}}
+{\footnotesize\ttfamily const unsigned Hops\+Per\+Frame = 2}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a9fd0e8cbac688e1c37cfce73102b04f4}\label{_adaptive_binauralizer_8cpp_a9fd0e8cbac688e1c37cfce73102b04f4}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Max\+F\+F\+T\+Size@{Max\+F\+F\+T\+Size}}
+\index{Max\+F\+F\+T\+Size@{Max\+F\+F\+T\+Size}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Max\+F\+F\+T\+Size}{MaxFFTSize}}
+{\footnotesize\ttfamily const unsigned Max\+F\+F\+T\+Size = 4096}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_a965cdf66f18e89ac4fcb8ea2fb70e50d}\label{_adaptive_binauralizer_8cpp_a965cdf66f18e89ac4fcb8ea2fb70e50d}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Num\+Threads@{Num\+Threads}}
+\index{Num\+Threads@{Num\+Threads}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Num\+Threads}{NumThreads}}
+{\footnotesize\ttfamily const unsigned Num\+Threads = 4}
+
+\mbox{\Hypertarget{_adaptive_binauralizer_8cpp_ab2be0d2939d255ac2cfd4a722ec73e6f}\label{_adaptive_binauralizer_8cpp_ab2be0d2939d255ac2cfd4a722ec73e6f}} 
+\index{Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}!Use2x\+Zero\+Padding@{Use2x\+Zero\+Padding}}
+\index{Use2x\+Zero\+Padding@{Use2x\+Zero\+Padding}!Adaptive\+Binauralizer.\+cpp@{Adaptive\+Binauralizer.\+cpp}}
+\subsubsection{\texorpdfstring{Use2x\+Zero\+Padding}{Use2xZeroPadding}}
+{\footnotesize\ttfamily const bool Use2x\+Zero\+Padding = false}
+

@@ -1,0 +1,77 @@
+\hypertarget{class_binaural_audio_processor}{}\section{Binaural\+Audio\+Processor Class Reference}
+\label{class_binaural_audio_processor}\index{Binaural\+Audio\+Processor@{Binaural\+Audio\+Processor}}
+
+
+{\ttfamily \#include $<$Plugin\+Processor.\+h$>$}
+
+Inheritance diagram for Binaural\+Audio\+Processor\+:\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[height=3.000000cm]{class_binaural_audio_processor}
+\end{center}
+\end{figure}
+\subsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a73c96a6b287f4a600a88c2d824cb5250}\label{class_binaural_audio_processor_a73c96a6b287f4a600a88c2d824cb5250}} 
+void {\bfseries prepare\+To\+Play} (double sample\+Rate, int samples\+Per\+Block) override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a5791ab912fa4bb20ee22a441a7cae409}\label{class_binaural_audio_processor_a5791ab912fa4bb20ee22a441a7cae409}} 
+void {\bfseries release\+Resources} () override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a3e9b30f6ffddf8d8d67680fc2bc5a923}\label{class_binaural_audio_processor_a3e9b30f6ffddf8d8d67680fc2bc5a923}} 
+bool {\bfseries is\+Buses\+Layout\+Supported} (const Buses\+Layout \&layouts) const override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a40e996c407380dd9b3544869c86a53cf}\label{class_binaural_audio_processor_a40e996c407380dd9b3544869c86a53cf}} 
+void {\bfseries process\+Block} (Audio\+Sample\+Buffer \&, Midi\+Buffer \&) override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_af519d80b2e0dc3f1900db73c762bcfc4}\label{class_binaural_audio_processor_af519d80b2e0dc3f1900db73c762bcfc4}} 
+Audio\+Processor\+Editor $\ast$ {\bfseries create\+Editor} () override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a9f87c26d4767e09f457331657d43433b}\label{class_binaural_audio_processor_a9f87c26d4767e09f457331657d43433b}} 
+bool {\bfseries has\+Editor} () const override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a9dc859183b24a72a45d6e6e7f32b6bb5}\label{class_binaural_audio_processor_a9dc859183b24a72a45d6e6e7f32b6bb5}} 
+const String {\bfseries get\+Name} () const override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_af58eafedb335ab6384edf5164fa32546}\label{class_binaural_audio_processor_af58eafedb335ab6384edf5164fa32546}} 
+bool {\bfseries accepts\+Midi} () const override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_aad02132d3870a8a16020b4d904d60c56}\label{class_binaural_audio_processor_aad02132d3870a8a16020b4d904d60c56}} 
+bool {\bfseries produces\+Midi} () const override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a20c8c0d55cb0a821fc4a8460d27cb117}\label{class_binaural_audio_processor_a20c8c0d55cb0a821fc4a8460d27cb117}} 
+double {\bfseries get\+Tail\+Length\+Seconds} () const override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_ad156abbe67e96c291865181b448ed11d}\label{class_binaural_audio_processor_ad156abbe67e96c291865181b448ed11d}} 
+int {\bfseries get\+Num\+Programs} () override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a715885963a60f25858d61f49b33ad9e0}\label{class_binaural_audio_processor_a715885963a60f25858d61f49b33ad9e0}} 
+int {\bfseries get\+Current\+Program} () override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_aeb2b3316afe8fd3da25152f42b3c3136}\label{class_binaural_audio_processor_aeb2b3316afe8fd3da25152f42b3c3136}} 
+void {\bfseries set\+Current\+Program} (int index) override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_abf14bb8a8fe282e5b10e6edaaf0c0d08}\label{class_binaural_audio_processor_abf14bb8a8fe282e5b10e6edaaf0c0d08}} 
+const String {\bfseries get\+Program\+Name} (int index) override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a4856523bdeae56cdf153cb34940955e2}\label{class_binaural_audio_processor_a4856523bdeae56cdf153cb34940955e2}} 
+void {\bfseries change\+Program\+Name} (int index, const String \&new\+Name) override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a271f00a419b0d4699301f449fe642482}\label{class_binaural_audio_processor_a271f00a419b0d4699301f449fe642482}} 
+void {\bfseries get\+State\+Information} (Memory\+Block \&dest\+Data) override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a9578c4445265dfe80115d423e263439c}\label{class_binaural_audio_processor_a9578c4445265dfe80115d423e263439c}} 
+void {\bfseries set\+State\+Information} (const void $\ast$data, int size\+In\+Bytes) override
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_aa035c3a2a34fb3616eb88db5f76208c9}\label{class_binaural_audio_processor_aa035c3a2a34fb3616eb88db5f76208c9}} 
+void {\bfseries param\+Restore\+Procedure} ()
+\item 
+\mbox{\Hypertarget{class_binaural_audio_processor_a0b0e6e7548e9a23b34a1c63c5e2d9976}\label{class_binaural_audio_processor_a0b0e6e7548e9a23b34a1c63c5e2d9976}} 
+void {\bfseries param\+Change\+Procedure} ()
+\end{DoxyCompactItemize}
+\subsection*{Additional Inherited Members}
+
+
+\subsection{Detailed Description}
+T\+O\+DO 

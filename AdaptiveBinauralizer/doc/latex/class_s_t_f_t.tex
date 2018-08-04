@@ -1,0 +1,99 @@
+\hypertarget{class_s_t_f_t}{}\section{S\+T\+FT Class Reference}
+\label{class_s_t_f_t}\index{S\+T\+FT@{S\+T\+FT}}
+
+
+{\ttfamily \#include $<$stft.\+h$>$}
+
+Inheritance diagram for S\+T\+FT\+:\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[height=3.000000cm]{class_s_t_f_t}
+\end{center}
+\end{figure}
+\subsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a0b57be14523ad03719d86278660953cd}\label{class_s_t_f_t_a0b57be14523ad03719d86278660953cd}} 
+{\bfseries S\+T\+FT} (int num\+In\+Ch, int num\+Out\+Ch, int num\+Threads, bool double\+Windowing, bool use2x\+Zero\+Padding, int hop\+Factor, int default\+F\+F\+T\+Size)
+\end{DoxyCompactItemize}
+\subsection*{Protected Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a098a768c7e327202dde08966c7c601ac}\label{class_s_t_f_t_a098a768c7e327202dde08966c7c601ac}} 
+void {\bfseries process} (Audio\+Sample\+Buffer \&buffer)
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a2dfb71d27d16f0f6aa2ec2060b828e67}\label{class_s_t_f_t_a2dfb71d27d16f0f6aa2ec2060b828e67}} 
+void {\bfseries prepare\+Input} ()
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a8b9ff1c8da6d77d7bf756853098e5573}\label{class_s_t_f_t_a8b9ff1c8da6d77d7bf756853098e5573}} 
+void {\bfseries move\+Input\+F\+I\+FO} ()
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_ab6a89ce727b5047d42047ddb41569fbd}\label{class_s_t_f_t_ab6a89ce727b5047d42047ddb41569fbd}} 
+void {\bfseries accumulate\+Output} ()
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a05bb5fa0a420829d016b48e0f7c4d20e}\label{class_s_t_f_t_a05bb5fa0a420829d016b48e0f7c4d20e}} 
+void {\bfseries get\+Output} ()
+\item 
+virtual void \mbox{\hyperlink{class_s_t_f_t_a6979674ff23252afc637dd7ccb8bd2f2}{frequency\+Processing}} (int task)=0
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a23d002354008104a3dcef27523574f06}\label{class_s_t_f_t_a23d002354008104a3dcef27523574f06}} 
+void {\bfseries transform\+And\+Process} ()
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a3fa01674d9634ab02294f3e5d9d28f0e}\label{class_s_t_f_t_a3fa01674d9634ab02294f3e5d9d28f0e}} 
+void {\bfseries update\+F\+F\+T\+Size} (int new\+F\+F\+T\+Size)
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a36ee4371a50d817946a42cca2bb48dae}\label{class_s_t_f_t_a36ee4371a50d817946a42cca2bb48dae}} 
+void {\bfseries deallocate\+F\+F\+T\+Data} ()
+\end{DoxyCompactItemize}
+\subsection*{Protected Attributes}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a59d2f2cf28e73d3a6486763625f75ff7}\label{class_s_t_f_t_a59d2f2cf28e73d3a6486763625f75ff7}} 
+std\+::vector$<$ float $\ast$ $>$ {\bfseries m\+\_\+channel\+Data}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a930f773e0dcd7debc41cd3de956e7a15}\label{class_s_t_f_t_a930f773e0dcd7debc41cd3de956e7a15}} 
+fftwf\+\_\+complex $\ast$ {\bfseries m\+\_\+freq\+Many\+F\+F\+T\+W\+In}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a31373769a2a8828ccfc5abfce1df4dea}\label{class_s_t_f_t_a31373769a2a8828ccfc5abfce1df4dea}} 
+fftwf\+\_\+complex $\ast$ {\bfseries m\+\_\+freq\+Many\+F\+F\+T\+W\+Out}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a354c278b84521dd3866162491d6487ae}\label{class_s_t_f_t_a354c278b84521dd3866162491d6487ae}} 
+int {\bfseries m\+\_\+fftw\+Dist}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a605e7acf93149c7250d808a77402c670}\label{class_s_t_f_t_a605e7acf93149c7250d808a77402c670}} 
+int {\bfseries m\+\_\+\+W\+Dist}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a06bef143e88792ee499e6167f89505a4}\label{class_s_t_f_t_a06bef143e88792ee499e6167f89505a4}} 
+int {\bfseries m\+\_\+\+X\+Dist}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a6849f52b8eb59594ac7ca799414e9601}\label{class_s_t_f_t_a6849f52b8eb59594ac7ca799414e9601}} 
+int {\bfseries m\+\_\+\+Y\+Dist}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a34f0ab7c0f7fd40027439f18f7bb3f7f}\label{class_s_t_f_t_a34f0ab7c0f7fd40027439f18f7bb3f7f}} 
+int {\bfseries m\+\_\+\+Z\+Dist}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a2d6c97ca915bc4b6a3f50bda61fcc5bf}\label{class_s_t_f_t_a2d6c97ca915bc4b6a3f50bda61fcc5bf}} 
+Vec1\+Int {\bfseries m\+\_\+start\+Idx}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a49c94992793a1b3858eff1613c365d72}\label{class_s_t_f_t_a49c94992793a1b3858eff1613c365d72}} 
+Vec1\+Int {\bfseries m\+\_\+stop\+Idx}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a5be40009e02b6026027c888f66563b9e}\label{class_s_t_f_t_a5be40009e02b6026027c888f66563b9e}} 
+int {\bfseries m\+\_\+fft\+Size\+Total}
+\item 
+\mbox{\Hypertarget{class_s_t_f_t_a52d972a6bf8e898dcd14746869ab61e3}\label{class_s_t_f_t_a52d972a6bf8e898dcd14746869ab61e3}} 
+int {\bfseries m\+\_\+fft\+Size2\+Total}
+\end{DoxyCompactItemize}
+
+
+\subsection{Detailed Description}
+T\+O\+DO 
+
+\subsection{Member Function Documentation}
+\mbox{\Hypertarget{class_s_t_f_t_a6979674ff23252afc637dd7ccb8bd2f2}\label{class_s_t_f_t_a6979674ff23252afc637dd7ccb8bd2f2}} 
+\index{S\+T\+FT@{S\+T\+FT}!frequency\+Processing@{frequency\+Processing}}
+\index{frequency\+Processing@{frequency\+Processing}!S\+T\+FT@{S\+T\+FT}}
+\subsubsection{\texorpdfstring{frequency\+Processing()}{frequencyProcessing()}}
+{\footnotesize\ttfamily virtual void S\+T\+F\+T\+::frequency\+Processing (\begin{DoxyParamCaption}\item[{int}]{task }\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [protected]}, {\ttfamily [pure virtual]}}
+
+This must be overridden in order to implement frequency-\/domain processing 
