@@ -24,8 +24,8 @@
 #include "AdaptiveBinauralizer.h"
 
 // ===== OSC ====
-//#include "../resources/OSCParameterInterface.h"
-//#include "../resources/OSCReceiverPlus.h"
+//#include "../../resources/OSCParameterInterface.h"
+//#include "../../resources/OSCReceiverPlus.h"
 
 
 /**

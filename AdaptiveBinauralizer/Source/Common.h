@@ -31,8 +31,7 @@
 #include <exception>
 
 
-/* vector - requirements: resizeable and initialized with zeros */
-typedef std::vector<int>          Vec1Int;
+typedef std::vector<int>           Vec1Int;
 typedef std::vector<Vec1Int>       Vec2Int;
 typedef std::vector<float>       Vec1Float;
 typedef std::vector<Vec1Float>   Vec2Float;
@@ -56,30 +55,30 @@ typedef std::vector<Vec4Double> Vec5Double;
 
 const int Real = 0; //!< Index for the real part of a complex array
 const int Imag = 1; //!< Index for the real part of a complex array
-const int X = 0; //!< Index for the x component of the intensity or direction vector
-const int Y = 1; //!< Index for the y component of the intensity or direction vector
-const int Z = 2; //!< Index for the z component of the intensity or direction vector
+const int X    = 0; //!< Index for the x component of the intensity or direction vector
+const int Y    = 1; //!< Index for the y component of the intensity or direction vector
+const int Z    = 2; //!< Index for the z component of the intensity or direction vector
 
 /* Weights file naming */
-const String NcWeightsEnding       = ".nc";
-const String NcWeightsWildcard     = "*.nc";
-const String NcWeightsDimBins      = "frequencyBins";
-const String NcWeightsDimShIn      = "shInput";
-const String NcWeightsDimShExp     = "shMax";
-const String NcWeightsDimEars      = "ears";
-const String NcWeightsVarWeights   = "weights";
-const String NcWeightsAttFs        = "sampling_frequency";
-const String NcWeightsAttExpOrder  = "expansion_order";
-const String NcWeightsAttOrderIn   = "max_input_order";
+const String NcWeightsEnding          = ".nc";
+const String NcWeightsWildcard        = "*.nc";
+const String NcWeightsDimBins         = "frequencyBins";
+const String NcWeightsDimShIn         = "shInput";
+const String NcWeightsDimShExp        = "shMax";
+const String NcWeightsDimEars         = "ears";
+const String NcWeightsVarWeights      = "weights";
+const String NcWeightsAttFs           = "sampling_frequency";
+const String NcWeightsAttExpOrder     = "expansion_order";
+const String NcWeightsAttOrderIn      = "max_input_order";
 
 
 /* Algorithm constants (that are not supposed to be changed) */
 // TODO: make sure this is used in every file!
 const int WeightsGenerationSampleRate = 48000.;
-const int MinAllowedExpansionOrder = 4; /* match with sh evaluation code! */
-const int MaxAllowedExpansionOrder = 30; /* match with sh evaluation code! */
-const int InputOrder = 1; /* match with sh evaluation code! */
-const int MinFFTSize = 512;
+const int MinAllowedExpansionOrder    = 4; /* match with sh evaluation code! */
+const int MaxAllowedExpansionOrder    = 30; /* match with sh evaluation code! */
+const int InputOrder                  = 1; /* match with sh evaluation code! */
+const int MinFFTSize                  = 512;
 
 // shgen_old:
 // #define SHEVAL_LAMBDA_PARAMS const float fX, const float fY, const float fZ, float *pSH

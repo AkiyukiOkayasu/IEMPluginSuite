@@ -30,7 +30,7 @@
 #include "boost/multi_array.hpp"
 #include <boost/exception_ptr.hpp>
 #include "thirdparty/boost/threadpool.hpp"
-#include "../resources/Eigen/Eigenvalues"
+#include "../../resources/Eigen/Eigenvalues"
 #include "thirdparty/t57-1683.h"
 
 

@@ -45,9 +45,9 @@
 
 #include "Common.h"
 #include "PluginProcessor.h"
-#include "../resources/lookAndFeel/IEM_LaF.h"
-#include "../resources/customComponents/TitleBar.h"
-#include "../resources/customComponents/SimpleLabel.h"
+#include "../../resources/lookAndFeel/IEM_LaF.h"
+#include "../../resources/customComponents/TitleBar.h"
+#include "../../resources/customComponents/SimpleLabel.h"
 //[/Headers]
 
 
