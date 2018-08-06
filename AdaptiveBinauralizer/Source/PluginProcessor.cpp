@@ -77,7 +77,7 @@ AudioProcessor (BusesProperties()
 //                .withOutput("Output", AudioChannelSet::discreteChannels(64), true)),
 //m_parameters (*this, nullptr),
 //m_oscParams (m_parameters),
-AdaptiveBinauralizer(getTotalNumInputChannels(), getTotalNumOutputChannels())
+AdaptiveBinauralizer(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate())
 {
 //    m_oscParams.createAndAddParameter ("roomZ", "room size z", "m",
 //                                     NormalisableRange<float> (1.0f, 20.0f, 0.01f), 7.0f,
@@ -102,6 +102,10 @@ void BinauralAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
 {
     // Use this method as the place to do any pre-playback
     setLatencySamples(*a_fftSize);
+    if (getFs() != sampleRate) {
+        setRequestedFs(sampleRate);
+        paramChangeProcedure();
+    }
 }
 
 

@@ -36,8 +36,12 @@ class AdaptiveBinauralizer : public STFT,
     
 public:
     
-    AdaptiveBinauralizer(int numInCh, int numOutCh);
+    AdaptiveBinauralizer(int numInCh, int numOutCh, int fs);
     virtual ~AdaptiveBinauralizer();
+    
+    int getFs() const { return m_fs; }
+    void setRequestedFs(int newValue) { m_requestedFs = newValue; }
+    int getRequestedFs() const { return m_requestedFs; }
     
     int getFftSize() const { return a_fftSize->get(); }
     void setRequestedFftSize(int newValue) { m_requestedFftSize = newValue; }
@@ -80,6 +84,9 @@ protected:
     AudioParameterInt* a_fftSize;
     AudioParameterFloat* a_doaAvgIIR;
     AudioParameterInt* a_shOrder;
+    
+    int m_fs;
+    int m_requestedFs;
 
     /* Algorithm parameters */
     const int m_defaultSHOrder;

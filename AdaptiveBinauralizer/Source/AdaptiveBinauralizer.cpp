@@ -43,10 +43,12 @@ const unsigned GenWeightsNumThreads  = 4;   // must be even or 0
 
 
 //==============================================================================
-AdaptiveBinauralizer::AdaptiveBinauralizer(int numInCh, int numOutCh) :
+AdaptiveBinauralizer::AdaptiveBinauralizer(int numInCh, int numOutCh, int fs) :
 STFT(numInCh, numOutCh, NumThreads, DoubleWindowing, Use2xZeroPadding, HopsPerFrame, DefaultFFTSize),
 ProcessWeights(numInCh, numOutCh),
 m_allocAfterAddAudioParamsWasCalled(false),
+m_fs(fs),
+m_requestedFs(fs),
 m_defaultSHOrder(DefaultSHOrder),
 m_defaultFftSize(DefaultFFTSize),
 m_minFftSize(MinFFTSize),
@@ -218,6 +220,7 @@ void AdaptiveBinauralizer::updateAlgorithmParams()
     *a_fftSize = m_requestedFftSize;
     updateFFTSize(*a_fftSize);
     *a_shOrder = m_requestedShOrder;
+    m_fs = m_requestedFs;
 }
 
 
@@ -228,6 +231,7 @@ void AdaptiveBinauralizer::restoreAlgorithmParams()
     m_requestedFftSize = *a_fftSize;
     updateFFTSize(*a_fftSize);
     m_requestedShOrder = *a_shOrder;
+    m_fs = m_requestedFs;
 }
 
 
@@ -237,7 +241,7 @@ void AdaptiveBinauralizer::loadWeightsAndHandleExceptions()
     if (!m_curWeightsPath.isEmpty()) {
         try {
             loadWeights(/* output: */ m_weightMatMaxShOrd,
-                                             /* input:  */ m_curWeightsPath, m_fftSizeTotal, *a_shOrder);
+                        /* input:  */ m_curWeightsPath, m_fftSizeTotal, m_fs, *a_shOrder);
         }
         catch (MyException& e) {
             clearWeights();

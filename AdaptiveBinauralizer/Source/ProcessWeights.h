@@ -41,7 +41,7 @@ public:
     
 protected:
 
-    void loadWeights(int& expOrderMax, String netCDFWeightsFln, int fftSize, int expOrderUser);
+    void loadWeights(int& expOrderMax, String netCDFWeightsFln, int fftSize, int fsUser, int expOrderUser);
     void clearWeights();
     void multiplyWeights(int fstart, int fstop, const std::vector<float*>& sh,
                          const fftwf_complex* input, fftwf_complex* output, int fftwDist);
@@ -49,7 +49,9 @@ protected:
 private:
 
     void loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn, int& orderMax, int& nEars,
-                     const String& ncWeightsFln, const int pad) const;
+                     const String& ncWeightsFln, const int pad,  const int fsUser) const;
+    
+    int resampleWeights(const boost::multi_array<float, 4> &weights,  boost::multi_array<float, 4> &resampledWeights, int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const;
     
     const int m_maxInCh;
     int m_inCh;

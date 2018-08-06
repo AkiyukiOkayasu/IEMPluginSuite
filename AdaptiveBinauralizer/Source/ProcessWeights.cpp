@@ -50,7 +50,7 @@ ProcessWeights::~ProcessWeights()
  @param[in]     fftSize FFT Size
  @param[in]     expOrderUser selected expansion order
  */
-void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int fftSize, int expOrderUser)
+void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int fftSize,  int fsUser, int expOrderUser)
 {
     const int inputOrder = 1;
     
@@ -61,8 +61,9 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
     /* read netCDF input file and check */
     int ncnEars;
     int inputOrderMax;
+
     loadWeightsFromFile(/* output: */ input, inputOrderMax, expOrderMax, ncnEars,
-                        /*  input: */ netCDFWeightsFln, fftSize);
+                        /*  input: */ netCDFWeightsFln, fftSize, fsUser);
     
 
     //const int ncnshIn (pow(ncInputOrder+1,2));
@@ -123,7 +124,7 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
 
 //==============================================================================
 void ProcessWeights::loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn, int& orderExp, int& nEars,
-                                  const String& ncWeightsFln, const int pad) const
+                                  const String& ncWeightsFln, const int pad, const int fsUser) const
 {
     
     NcError ncErr(NcError::verbose_nonfatal);
@@ -173,12 +174,6 @@ void ProcessWeights::loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn,
     if( (sqrt((double)nshExp)-1. - floor(sqrt((double)nshExp)-1.)) != 0. )
         throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (invalid number of SHs).");
     
-    const int dim1Len = nshExp;
-    const int dim2Len = nEars;
-    const int dim3Len = nshIn;
-    const int dim4Len = nsmpl;
-    
-    
     
     NcVar *var;
     if(!(var = dataFile.get_var(NcWeightsVarWeights.getCharPointer())))
@@ -189,8 +184,8 @@ void ProcessWeights::loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn,
     if(!(weightsFs = var->get_att(NcWeightsAttFs.getCharPointer())))
         throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load attribute ") += NcWeightsAttFs);
     
-    if(weightsFs->as_int(0) != WeightsGenerationSampleRate)
-        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid sample rate.");
+//    if(weightsFs->as_int(0) != WeightsGenerationSampleRate)
+//        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid sample rate.");
     
     /* get inputOrder */
     NcAtt *weightsOrderIn;
@@ -217,9 +212,16 @@ void ProcessWeights::loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn,
        || (pow(orderExp+1,2) != nshExp) )
         throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid expansion order.");
     
-    vecresize(paddedWeights, dim1Len, dim2Len, dim3Len, pad);
     
+    
+    
+    
+    
+    
+    vecresize(paddedWeights, nshExp, nEars, nshIn, pad);
+
 #if READ_WEIGHTS_RECORD_WISE
+    assert(false); // Resampling is not implemented here!
     float weights[dim2Len][dim3Len][dim4Len];
     int n1;
     for (int shRec=0; shRec<nshExp; shRec++) {
@@ -244,11 +246,16 @@ void ProcessWeights::loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn,
         }
     }
 #else
-    auto dims = boost::extents[dim1Len][dim2Len][dim3Len][dim4Len];
+    auto dims = boost::extents[nshExp][nEars][nshIn][nsmpl];
     boost::multi_array<float, 4> weights(dims);
     
-    if(!var->get(&weights[0][0][0][0], dim1Len, dim2Len, dim3Len, dim4Len))
+    if(!var->get(&weights[0][0][0][0], nshExp, nEars, nshIn, nsmpl))
         throw MyException(ERR_NETCDF, "couldn't read weights");
+    
+    // resampling
+    boost::multi_array<float, 4> resampledWeights;
+    nsmpl = resampleWeights(weights, resampledWeights, fsUser, weightsFs->as_int(0), nshExp, nEars, nshIn, nsmpl);
+    
     
     /* get full weights variable, zero padding */
     int n1;
@@ -257,16 +264,51 @@ void ProcessWeights::loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn,
             for (int wxyz=0; wxyz<nshIn; wxyz++) {
                 n1 = 0;
                 for (int n=0; n<nsmpl/2; n++) /* first half */
-                    paddedWeights[shRec][lr][wxyz][n] = weights[shRec][lr][wxyz][n1++];
+                    paddedWeights[shRec][lr][wxyz][n] = resampledWeights[shRec][lr][wxyz][n1++];
                 /* (zero in between */
                 for (int n2=nsmpl/2; n2<(pad-nsmpl/2); n2++)
                     paddedWeights[shRec][lr][wxyz][n2] = 0;
                 for (int n2=pad-nsmpl/2; n2<pad; n2++) /* second half */
-                    paddedWeights[shRec][lr][wxyz][n2] = weights[shRec][lr][wxyz][n1++];
+                    paddedWeights[shRec][lr][wxyz][n2] = resampledWeights[shRec][lr][wxyz][n1++];
             }
         }
     }
 #endif
+}
+
+
+int ProcessWeights::resampleWeights(const boost::multi_array<float, 4> &weights,
+                                    boost::multi_array<float, 4> &resampledWeights,
+                                    int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const
+{
+    double factorReading = (double)fs / (double)targetFs;
+    int resampledLen = std::ceil((double)nsmpl / factorReading);
+    auto resampledDims = boost::extents[nshExp][nEars][nshIn][resampledLen];
+    resampledWeights.resize(resampledDims);
+    int nCh = 1;
+    AudioBuffer<float> resampledIRsBuf(nCh,resampledLen);
+    const float* resampledIrsBufReadPtr = resampledIRsBuf.getReadPointer(0);
+    AudioSampleBuffer inBuf(nCh,nsmpl);
+    MemoryAudioSource memorySource (inBuf, false);
+    ResamplingAudioSource resamplingSource (&memorySource, false, nCh);
+    resamplingSource.setResamplingRatio (factorReading);
+    AudioSourceChannelInfo info;
+
+    for (int shRec=0; shRec<nshExp; shRec++) {
+        for (int lr=0; lr<nEars; lr++) {
+            for (int shIn=0; shIn<nshIn; shIn++) {
+                inBuf.copyFrom(0, 0, &weights[shRec][lr][shIn][0], nsmpl);  // input: convert to audio buffer
+                resamplingSource.prepareToPlay(resampledLen, targetFs);
+                info.startSample = 0;
+                info.numSamples = resampledLen;
+                info.buffer = &resampledIRsBuf;
+                resamplingSource.getNextAudioBlock(info);
+                for(int smpl=0; smpl<resampledLen; smpl++)  // output: convert to boost multi_array
+                    resampledWeights[shRec][lr][shIn][smpl] = resampledIrsBufReadPtr[smpl];
+            }
+        }
+    }
+    return resampledLen;
 }
 
 
