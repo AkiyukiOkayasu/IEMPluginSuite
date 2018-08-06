@@ -5,6 +5,7 @@
 *.log
 *.asv
 *.vscode
+**/.DS_STORE
 
 #########
 # Folders
@@ -13,3 +14,4 @@
 _compiledPlugins
 **/Builds
 **/JuceLibraryCode
+AdaptiveBinauralizer/doc
