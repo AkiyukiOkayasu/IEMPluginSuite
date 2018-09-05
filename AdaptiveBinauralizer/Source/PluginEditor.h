@@ -111,32 +111,30 @@ private:
     };
 
     // lookAndFeel class with the IEM plug-in suite design
-    LaF globalLaF;
-    TitleBar<NoIOWidget, NoIOWidget> title;
+    LaF m_globalLaF;
+    TitleBar<NoIOWidget, NoIOWidget> m_title;
     //TitleBar<AmbisonicIOWidget<MaxAllowedInputOrder>, AudioChannelsIOWidget<0,false>> title;
     Footer footer;
-    GroupComponent group1, group2, group3;
-    SimpleLabel simpleLabelFft, simpleLabelFFTSlider,simpleLabelAvg, simpleLabelOsamp, simpleLabelOrder, simpleLabelInfo,
-    simpleLabelWeightsInfo, simpleLabelSofaInfo;
-    String m_keepTextAwayFromButton;
+    GroupComponent m_group1, m_group2, m_group3;
+    SimpleLabel m_silFft, m_silFFTSlider,m_silAvg, m_silOsamp, m_silOrder, m_silInfo,
+    m_silWeightsInfo, m_silSofaInfo;
 
-    bool gwThreadRunning;
     //[/UserVariables]
 
     //==============================================================================
-    std::unique_ptr<Slider> sliderAvg;
-    std::unique_ptr<Label> labelPlaceholderAvg;
-    std::unique_ptr<Label> label2;
-    std::unique_ptr<Slider> sliderOrder;
-    std::unique_ptr<Label> labelPlaceholderOrder;
-    std::unique_ptr<TextEditor> textEditorCurPreset;
-    std::unique_ptr<TextButton> textButtonLoadPreset;
-    std::unique_ptr<TextEditor> textEditorCurSofa;
-    std::unique_ptr<Label> labelPlaceholder3;
-    std::unique_ptr<Label> labelPlaceholder1;
-    std::unique_ptr<TextButton> textButtonLoadSofa;
-    std::unique_ptr<Slider> sliderFFTSize;
-    std::unique_ptr<Label> labelPlaceholderFFTSlider;
+    std::unique_ptr<Slider> m_slAvg;
+    std::unique_ptr<Label> m_lPlaceholderAvg;
+    std::unique_ptr<Label> m_lTest;
+    std::unique_ptr<Slider> m_slOrder;
+    std::unique_ptr<Label> m_lPlaceholderOrder;
+    std::unique_ptr<TextEditor> m_teCurPreset;
+    std::unique_ptr<TextButton> m_tbLoadPreset;
+    std::unique_ptr<TextEditor> m_teCurSofa;
+    std::unique_ptr<Label> m_lPlaceholder3;
+    std::unique_ptr<Label> m_lPlaceholder1;
+    std::unique_ptr<TextButton> m_tbLoadSofa;
+    std::unique_ptr<Slider> m_slFFTSize;
+    std::unique_ptr<Label> m_lPlaceholderFFTSlider;
 
 
     //==============================================================================
