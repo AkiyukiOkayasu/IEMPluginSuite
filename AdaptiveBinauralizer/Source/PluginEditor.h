@@ -63,6 +63,7 @@
 class BinauralAudioProcessorEditor  : public AudioProcessorEditor,
                                       public Timer,
                                       public Slider::Listener,
+                                      public ComboBox::Listener,
                                       public Button::Listener
 {
 public:
@@ -74,8 +75,6 @@ public:
     //[UserMethods]     -- You can add your own custom methods in this section.
 
     void timerCallback() override;
-    void loadAndProcessSofa();
-    void loadAndProcessWeights();
     BinauralAudioProcessor* getProcesor() const  {return static_cast<BinauralAudioProcessor*>(getAudioProcessor());};
 
     //[/UserMethods]
@@ -83,6 +82,7 @@ public:
     void paint (Graphics& g) override;
     void resized() override;
     void sliderValueChanged (Slider* sliderThatWasMoved) override;
+    void comboBoxChanged (ComboBox* comboBoxThatHasChanged) override;
     void buttonClicked (Button* buttonThatWasClicked) override;
 
 
@@ -90,6 +90,8 @@ public:
 private:
     //[UserVariables]   -- You can add your own custom variables in this section.
 
+    void loadAndProcessSofa();
+    void fillPresetComboBox(File dir);
     int getInputOrderFromStr(String order)
     {
         if (order == "0th")
@@ -113,7 +115,7 @@ private:
     // lookAndFeel class with the IEM plug-in suite design
     LaF m_globalLaF;
     TitleBar<NoIOWidget, NoIOWidget> m_title;
-    //TitleBar<AmbisonicIOWidget<MaxAllowedInputOrder>, AudioChannelsIOWidget<0,false>> title;
+//    TitleBar<AmbisonicIOWidget<MaxAllowedInputOrder>, BinauralIOWidget> title;
     Footer footer;
     GroupComponent m_group1, m_group2, m_group3;
     SimpleLabel m_silFft, m_silFFTSlider,m_silAvg, m_silOsamp, m_silOrder, m_silInfo,
@@ -127,14 +129,13 @@ private:
     std::unique_ptr<Label> m_lTest;
     std::unique_ptr<Slider> m_slOrder;
     std::unique_ptr<Label> m_lPlaceholderOrder;
-    std::unique_ptr<TextEditor> m_teCurPreset;
-    std::unique_ptr<TextButton> m_tbLoadPreset;
-    std::unique_ptr<TextEditor> m_teCurSofa;
     std::unique_ptr<Label> m_lPlaceholder3;
     std::unique_ptr<Label> m_lPlaceholder1;
-    std::unique_ptr<TextButton> m_tbLoadSofa;
     std::unique_ptr<Slider> m_slFFTSize;
     std::unique_ptr<Label> m_lPlaceholderFFTSlider;
+    std::unique_ptr<ComboBox> m_cbSelPreset;
+    std::unique_ptr<TextButton> m_tbSelDir;
+    std::unique_ptr<TextButton> m_tbCreatePreset;
 
 
     //==============================================================================

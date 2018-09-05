@@ -66,11 +66,11 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_slAvg.reset (new Slider ("new slider"));
     addAndMakeVisible (m_slAvg.get());
     m_slAvg->setRange (0, 1, 0.001);
-    m_slAvg->setSliderStyle (Slider::LinearHorizontal);
-    m_slAvg->setTextBoxStyle (Slider::TextBoxRight, false, 45, 16);
+    m_slAvg->setSliderStyle (Slider::RotaryVerticalDrag);
+    m_slAvg->setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);
     m_slAvg->addListener (this);
 
-    m_slAvg->setBounds (161, 184, 170, 19);
+    m_slAvg->setBounds (275, 196, 55, 55);
 
     m_lPlaceholderAvg.reset (new Label ("new label",
                                         TRANS("Averaging")));
@@ -81,7 +81,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_lPlaceholderAvg->setColour (TextEditor::textColourId, Colours::black);
     m_lPlaceholderAvg->setColour (TextEditor::backgroundColourId, Colour (0x00000000));
 
-    m_lPlaceholderAvg->setBounds (53, 178, 77, 23);
+    m_lPlaceholderAvg->setBounds (280, 249, 77, 23);
 
     m_lTest.reset (new Label ("new label",
                               TRANS("bla\n")));
@@ -92,16 +92,16 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_lTest->setColour (TextEditor::textColourId, Colours::black);
     m_lTest->setColour (TextEditor::backgroundColourId, Colour (0x00000000));
 
-    m_lTest->setBounds (416, 312, 30, 24);
+    m_lTest->setBounds (456, 392, 30, 24);
 
     m_slOrder.reset (new Slider ("new slider"));
     addAndMakeVisible (m_slOrder.get());
     m_slOrder->setRange (1, 100, 1);
-    m_slOrder->setSliderStyle (Slider::LinearHorizontal);
-    m_slOrder->setTextBoxStyle (Slider::TextBoxRight, false, 45, 16);
+    m_slOrder->setSliderStyle (Slider::RotaryVerticalDrag);
+    m_slOrder->setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);
     m_slOrder->addListener (this);
 
-    m_slOrder->setBounds (161, 156, 170, 19);
+    m_slOrder->setBounds (75, 196, 55, 55);
 
     m_lPlaceholderOrder.reset (new Label ("new label",
                                           TRANS("Accuracy")));
@@ -112,80 +112,40 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_lPlaceholderOrder->setColour (TextEditor::textColourId, Colours::black);
     m_lPlaceholderOrder->setColour (TextEditor::backgroundColourId, Colour (0x00000000));
 
-    m_lPlaceholderOrder->setBounds (53, 152, 67, 24);
-
-    m_teCurPreset.reset (new TextEditor ("new text editor"));
-    addAndMakeVisible (m_teCurPreset.get());
-    m_teCurPreset->setMultiLine (false);
-    m_teCurPreset->setReturnKeyStartsNewLine (false);
-    m_teCurPreset->setReadOnly (true);
-    m_teCurPreset->setScrollbarsShown (true);
-    m_teCurPreset->setCaretVisible (false);
-    m_teCurPreset->setPopupMenuEnabled (true);
-    m_teCurPreset->setColour (TextEditor::textColourId, Colours::white);
-    m_teCurPreset->setText (String());
-
-    m_teCurPreset->setBounds (44, 100, 230, 20);
-
-    m_tbLoadPreset.reset (new TextButton ("new button"));
-    addAndMakeVisible (m_tbLoadPreset.get());
-    m_tbLoadPreset->setButtonText (TRANS("Select"));
-    m_tbLoadPreset->addListener (this);
-    m_tbLoadPreset->setColour (TextButton::buttonColourId, Colour (0xff1d1d1d));
-
-    m_tbLoadPreset->setBounds (285, 101, 60, 19);
-
-    m_teCurSofa.reset (new TextEditor ("new text editor"));
-    addAndMakeVisible (m_teCurSofa.get());
-    m_teCurSofa->setMultiLine (false);
-    m_teCurSofa->setReturnKeyStartsNewLine (false);
-    m_teCurSofa->setReadOnly (true);
-    m_teCurSofa->setScrollbarsShown (true);
-    m_teCurSofa->setCaretVisible (false);
-    m_teCurSofa->setPopupMenuEnabled (true);
-    m_teCurSofa->setColour (TextEditor::textColourId, Colours::white);
-    m_teCurSofa->setText (String());
-
-    m_teCurSofa->setBounds (44, 251, 230, 20);
+    m_lPlaceholderOrder->setBounds (81, 249, 67, 24);
 
     m_lPlaceholder3.reset (new Label ("new label",
-                                      TRANS("Process HRTF")));
+                                      TRANS("Settings")));
     addAndMakeVisible (m_lPlaceholder3.get());
     m_lPlaceholder3->setFont (Font (15.00f, Font::plain).withTypefaceStyle ("Regular"));
     m_lPlaceholder3->setJustificationType (Justification::centred);
     m_lPlaceholder3->setEditable (false, false, false);
+    m_lPlaceholder3->setColour (Label::backgroundColourId, Colour (0x652f5494));
     m_lPlaceholder3->setColour (TextEditor::textColourId, Colours::black);
     m_lPlaceholder3->setColour (TextEditor::backgroundColourId, Colour (0x00000000));
 
-    m_lPlaceholder3->setBounds (44, 217, 150, 24);
+    m_lPlaceholder3->setBounds (42, 160, 324, 24);
 
     m_lPlaceholder1.reset (new Label ("new label",
-                                      TRANS("Load Weights")));
+                                      TRANS("Preset")));
     addAndMakeVisible (m_lPlaceholder1.get());
     m_lPlaceholder1->setFont (Font (15.00f, Font::plain).withTypefaceStyle ("Regular"));
     m_lPlaceholder1->setJustificationType (Justification::centred);
     m_lPlaceholder1->setEditable (false, false, false);
+    m_lPlaceholder1->setColour (Label::backgroundColourId, Colour (0x5a9f5656));
     m_lPlaceholder1->setColour (TextEditor::textColourId, Colours::black);
     m_lPlaceholder1->setColour (TextEditor::backgroundColourId, Colour (0x00000000));
 
-    m_lPlaceholder1->setBounds (44, 66, 150, 24);
-
-    m_tbLoadSofa.reset (new TextButton ("new button"));
-    addAndMakeVisible (m_tbLoadSofa.get());
-    m_tbLoadSofa->setButtonText (TRANS("Select"));
-    m_tbLoadSofa->addListener (this);
-    m_tbLoadSofa->setColour (TextButton::buttonColourId, Colour (0xff1d1d1d));
-
-    m_tbLoadSofa->setBounds (285, 252, 60, 19);
+    m_lPlaceholder1->setBounds (42, 74, 324, 24);
 
     m_slFFTSize.reset (new Slider ("new slider"));
     addAndMakeVisible (m_slFFTSize.get());
-    m_slFFTSize->setRange (0, 1, 1);
-    m_slFFTSize->setSliderStyle (Slider::LinearHorizontal);
-    m_slFFTSize->setTextBoxStyle (Slider::TextBoxRight, false, 45, 16);
+    m_slFFTSize->setRange (1, 100, 1);
+    m_slFFTSize->setSliderStyle (Slider::RotaryVerticalDrag);
+    m_slFFTSize->setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);
     m_slFFTSize->addListener (this);
 
-    m_slFFTSize->setBounds (161, 132, 170, 19);
+    m_slFFTSize->setBounds (175, 196, 55, 55);
 
     m_lPlaceholderFFTSlider.reset (new Label ("label fftsize slider",
                                               TRANS("FFT Size")));
@@ -196,17 +156,39 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_lPlaceholderFFTSlider->setColour (TextEditor::textColourId, Colours::black);
     m_lPlaceholderFFTSlider->setColour (TextEditor::backgroundColourId, Colour (0x00000000));
 
-    m_lPlaceholderFFTSlider->setBounds (53, 128, 66, 23);
+    m_lPlaceholderFFTSlider->setBounds (183, 249, 66, 23);
+
+    m_cbSelPreset.reset (new ComboBox ("new combo box"));
+    addAndMakeVisible (m_cbSelPreset.get());
+    m_cbSelPreset->setEditableText (false);
+    m_cbSelPreset->setJustificationType (Justification::centredLeft);
+    m_cbSelPreset->setTextWhenNothingSelected (TRANS("(select preset)"));
+    m_cbSelPreset->setTextWhenNoChoicesAvailable (TRANS("(no choices)"));
+    m_cbSelPreset->addListener (this);
+
+    m_cbSelPreset->setBounds (40, 117, 152, 20);
+
+    m_tbSelDir.reset (new TextButton ("new button"));
+    addAndMakeVisible (m_tbSelDir.get());
+    m_tbSelDir->setButtonText (TRANS("Select Folder"));
+    m_tbSelDir->addListener (this);
+    m_tbSelDir->setColour (TextButton::buttonColourId, Colour (0xff1d1d1d));
+
+    m_tbSelDir->setBounds (201, 115, 80, 24);
+
+    m_tbCreatePreset.reset (new TextButton ("new button"));
+    addAndMakeVisible (m_tbCreatePreset.get());
+    m_tbCreatePreset->setButtonText (TRANS("Create Preset"));
+    m_tbCreatePreset->addListener (this);
+    m_tbCreatePreset->setColour (TextButton::buttonColourId, Colour (0xff1d1d1d));
+
+    m_tbCreatePreset->setBounds (291, 115, 80, 24);
 
 
     //[UserPreSize]
-
-    m_teCurPreset->setColour(TextEditor::textColourId, Colours::lightgrey);
-    m_teCurSofa->setColour(TextEditor::textColourId, Colours::lightgrey);
-
     //[/UserPreSize]
 
-    setSize (400, 300);
+    setSize (410, 300);
 
 
     //[Constructor] You can add your own custom stuff here..
@@ -282,9 +264,9 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
 
     /* standard component adjustments */
     m_slFFTSize->setChangeNotificationOnlyOnRelease(true);
-    m_slFFTSize->setRange (ownerFilter->getMinFftSize(), ownerFilter->getMaxFftSize(),
-                             ownerFilter->getFftSizeStep());
-    m_slFFTSize->setValue(ownerFilter->getFftSize());
+    m_slFFTSize->setRange ((int)ownerFilter->getMinFftSize(), (int)ownerFilter->getMaxFftSize(),
+                             (int)ownerFilter->getFftSizeStep());
+    m_slFFTSize->setValue((int)ownerFilter->getFftSize());
     m_slFFTSize->valueChanged();
     m_slFFTSize->setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[1]);
 
@@ -299,12 +281,22 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_slOrder->setValue(ownerFilter->getShOrder());
     m_slOrder->setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[0]);
 
-    m_teCurSofa->setTextToShowWhenEmpty("No file selected.", juce::Colours::grey);
-    m_teCurPreset->setTextToShowWhenEmpty("No file selected.", juce::Colours::grey);
 
-    if (!ownerFilter->getWeightsFln().isEmpty()) {
-        m_teCurPreset->setText(ownerFilter->getWeightsFln());
+    // fill preset ComboBox
+    File dir = ownerFilter->getCurSearchPath();
+    if (dir.getFullPathName().isNotEmpty()) {
+        String restoredFln = ownerFilter->getWeightsFln();
+        fillPresetComboBox(dir);
+        // select the right file
+        for (int id=1; id<=m_cbSelPreset->getNumItems(); id++) {
+            if(dir.getFullPathName() + "/" + m_cbSelPreset->getItemText(id) == restoredFln) {
+                m_cbSelPreset->setSelectedId(m_cbSelPreset->getItemId(id));
+                break;
+            }
+        }
     }
+
+
 
 
     /* set placeholders invisible */
@@ -332,14 +324,13 @@ BinauralAudioProcessorEditor::~BinauralAudioProcessorEditor()
     m_lTest = nullptr;
     m_slOrder = nullptr;
     m_lPlaceholderOrder = nullptr;
-    m_teCurPreset = nullptr;
-    m_tbLoadPreset = nullptr;
-    m_teCurSofa = nullptr;
     m_lPlaceholder3 = nullptr;
     m_lPlaceholder1 = nullptr;
-    m_tbLoadSofa = nullptr;
     m_slFFTSize = nullptr;
     m_lPlaceholderFFTSlider = nullptr;
+    m_cbSelPreset = nullptr;
+    m_tbSelDir = nullptr;
+    m_tbCreatePreset = nullptr;
 
 
     //[Destructor]. You can add your own custom destruction code here..
@@ -401,7 +392,6 @@ void BinauralAudioProcessorEditor::sliderValueChanged (Slider* sliderThatWasMove
     else if (sliderThatWasMoved == m_slFFTSize.get())
     {
         //[UserSliderCode_m_slFFTSize] -- add your slider handling code here..
-        //        ourProcessor->getFftSizeFromIdx(sliderFFTSize->getValue());
         int newFftSize = m_slFFTSize->getValue();
         if (newFftSize != ourProcessor->getFftSize()) {
             ourProcessor->setRequestedFftSize(newFftSize);
@@ -414,25 +404,60 @@ void BinauralAudioProcessorEditor::sliderValueChanged (Slider* sliderThatWasMove
     //[/UsersliderValueChanged_Post]
 }
 
+void BinauralAudioProcessorEditor::comboBoxChanged (ComboBox* comboBoxThatHasChanged)
+{
+    //[UsercomboBoxChanged_Pre]
+    BinauralAudioProcessor* ourProcessor = getProcesor();
+    //[/UsercomboBoxChanged_Pre]
+
+    if (comboBoxThatHasChanged == m_cbSelPreset.get())
+    {
+        //[UserComboBoxCode_m_cbSelPreset] -- add your combo box handling code here..
+        String fln = m_cbSelPreset->getItemText(m_cbSelPreset->getSelectedId()-1);
+        File preset = ourProcessor->getCurSearchPath().getChildFile(fln);
+
+        if (preset.existsAsFile()) {
+            cout << "Selected preset: " << preset.getFullPathName() << endl;
+            ourProcessor->setWeightsFln(preset.getFullPathName());
+            ourProcessor->paramChangeProcedure();
+            m_slOrder->setRange (1, ourProcessor->getMaxShOrderToDisplay(), 1);
+        }
+        else {
+            ourProcessor->setWeightsFln("");
+        }
+        //[/UserComboBoxCode_m_cbSelPreset]
+    }
+
+    //[UsercomboBoxChanged_Post]
+    //[/UsercomboBoxChanged_Post]
+}
+
 void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
 {
     //[UserbuttonClicked_Pre]
     cout << "buttonClicked " << buttonThatWasClicked->getName() << endl;
     BinauralAudioProcessor* ourProcessor = getProcesor();
-    String path    = ourProcessor->getUserDataPath();
     //[/UserbuttonClicked_Pre]
 
-    if (buttonThatWasClicked == m_tbLoadPreset.get())
+    if (buttonThatWasClicked == m_tbSelDir.get())
     {
-        //[UserButtonCode_m_tbLoadPreset] -- add your button handler code here..
-        loadAndProcessWeights();
-        //[/UserButtonCode_m_tbLoadPreset]
+        //[UserButtonCode_m_tbSelDir] -- add your button handler code here..
+        File newDir;
+        File oldDir = ourProcessor->getCurSearchPath();
+        FileChooser chooser ("Please select the SOFA file you want to process...", oldDir, "*.sofa");
+        if (chooser.browseForDirectory()) {
+            newDir = chooser.getResult();
+            cout << "Selected directory: " << newDir.getFullPathName() << endl;
+            ourProcessor->setCurSearchPath(newDir);
+        }
+        fillPresetComboBox(newDir);
+        //[/UserButtonCode_m_tbSelDir]
     }
-    else if (buttonThatWasClicked == m_tbLoadSofa.get())
+    else if (buttonThatWasClicked == m_tbCreatePreset.get())
     {
-        //[UserButtonCode_m_tbLoadSofa] -- add your button handler code here..
+        //[UserButtonCode_m_tbCreatePreset] -- add your button handler code here..
         loadAndProcessSofa();
-        //[/UserButtonCode_m_tbLoadSofa]
+        //[/UserButtonCode_m_tbCreatePreset]
     }
 
     //[UserbuttonClicked_Post]
@@ -442,6 +467,17 @@ void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
 
 
 //[MiscUserCode] You can add your own definitions of your custom methods or any other code here...
+
+
+//==============================================================================
+void BinauralAudioProcessorEditor::fillPresetComboBox(File dir)
+{
+    Array<File> presets = dir.findChildFiles(File::findFiles, false, NcWeightsWildcard);
+    presets.sort();
+    m_cbSelPreset->clear();
+    for (int id=1; id<=presets.size(); id++)
+        m_cbSelPreset->addItem(presets[id-1].getFileName(), id);
+}
 
 
 //==============================================================================
@@ -459,7 +495,7 @@ void BinauralAudioProcessorEditor::loadAndProcessSofa()
             ourProcessor->setCurSearchPath(sofa.getParentDirectory());
             m_silSofaInfo.setVisible(false);
             ourProcessor->setCurSofa(sofa.getFullPathName());
-            m_teCurSofa->setText(sofa.getFullPathName());
+//            m_teCurSofa->setText(sofa.getFullPathName());
             ourProcessor->genWeights();
         }
         else{
@@ -473,39 +509,6 @@ void BinauralAudioProcessorEditor::loadAndProcessSofa()
     }
 }
 
-
-//==============================================================================
-void BinauralAudioProcessorEditor::loadAndProcessWeights()
-{
-    BinauralAudioProcessor* ourProcessor = getProcesor();
-    File weights;
-    File whereToLook = ourProcessor->getCurSearchPath();
-    String ending("*");
-    ending.append(NcWeightsEnding, NcWeightsEnding.length());
-
-    FileChooser myChooser ("Please select the weights file you want to load...", whereToLook, ending);
-
-    if (myChooser.browseForFileToOpen()) {
-        weights = myChooser.getResult();
-        if (weights.existsAsFile()) {
-            cout << "Selected file: " << weights.getFullPathName() << endl;
-            ourProcessor->setCurSearchPath(weights.getParentDirectory());
-            m_silWeightsInfo.setVisible(false);
-            ourProcessor->setWeightsFln(weights.getFullPathName());
-            m_teCurPreset->setText(ourProcessor->getWeightsFln());
-            ourProcessor->paramChangeProcedure();
-            m_slOrder->setRange (1, ourProcessor->getMaxShOrderToDisplay(), 1);
-        }
-        else {
-            m_silWeightsInfo.setVisible(true);
-            ourProcessor->setWeightsFln("");
-        }
-    }
-    else {
-        m_silWeightsInfo.setVisible(true);
-        ourProcessor->setWeightsFln("");
-    }
-}
 
 void BinauralAudioProcessorEditor::timerCallback()
 {
@@ -527,69 +530,66 @@ BEGIN_JUCER_METADATA
                  componentName="" parentClasses="public AudioProcessorEditor, public Timer"
                  constructorParams="BinauralAudioProcessor* ownerFilter" variableInitialisers="AudioProcessorEditor(ownerFilter) "
                  snapPixels="8" snapActive="1" snapShown="1" overlayOpacity="0.330"
-                 fixedSize="1" initialWidth="400" initialHeight="300">
+                 fixedSize="1" initialWidth="410" initialHeight="300">
   <BACKGROUND backgroundColour="0"/>
   <SLIDER name="new slider" id="13b11a44df31ca4b" memberName="m_slAvg"
-          virtualName="" explicitFocusOrder="0" pos="161 184 170 19" min="0.00000000000000000000"
-          max="1.00000000000000000000" int="0.00100000000000000002" style="LinearHorizontal"
-          textBoxPos="TextBoxRight" textBoxEditable="1" textBoxWidth="45"
-          textBoxHeight="16" skewFactor="1.00000000000000000000" needsCallback="1"/>
+          virtualName="" explicitFocusOrder="0" pos="275 196 55 55" min="0.00000000000000000000"
+          max="1.00000000000000000000" int="0.00100000000000000002" style="RotaryVerticalDrag"
+          textBoxPos="TextBoxBelow" textBoxEditable="1" textBoxWidth="45"
+          textBoxHeight="12" skewFactor="1.00000000000000000000" needsCallback="1"/>
   <LABEL name="new label" id="2e8443c9138e7152" memberName="m_lPlaceholderAvg"
-         virtualName="" explicitFocusOrder="0" pos="53 178 77 23" edTextCol="ff000000"
+         virtualName="" explicitFocusOrder="0" pos="280 249 77 23" edTextCol="ff000000"
          edBkgCol="0" labelText="Averaging" editableSingleClick="0" editableDoubleClick="0"
          focusDiscardsChanges="0" fontname="Default font" fontsize="13.00000000000000000000"
          kerning="0.00000000000000000000" bold="0" italic="0" justification="33"/>
   <LABEL name="new label" id="51e00e88d007b76a" memberName="m_lTest" virtualName=""
-         explicitFocusOrder="0" pos="416 312 30 24" edTextCol="ff000000"
+         explicitFocusOrder="0" pos="456 392 30 24" edTextCol="ff000000"
          edBkgCol="0" labelText="bla&#10;" editableSingleClick="0" editableDoubleClick="0"
          focusDiscardsChanges="0" fontname="Default font" fontsize="15.00000000000000000000"
          kerning="0.00000000000000000000" bold="0" italic="0" justification="33"/>
   <SLIDER name="new slider" id="35b3b41928608aff" memberName="m_slOrder"
-          virtualName="" explicitFocusOrder="0" pos="161 156 170 19" min="1.00000000000000000000"
-          max="100.00000000000000000000" int="1.00000000000000000000" style="LinearHorizontal"
-          textBoxPos="TextBoxRight" textBoxEditable="1" textBoxWidth="45"
-          textBoxHeight="16" skewFactor="1.00000000000000000000" needsCallback="1"/>
+          virtualName="" explicitFocusOrder="0" pos="75 196 55 55" min="1.00000000000000000000"
+          max="100.00000000000000000000" int="1.00000000000000000000" style="RotaryVerticalDrag"
+          textBoxPos="TextBoxBelow" textBoxEditable="1" textBoxWidth="45"
+          textBoxHeight="12" skewFactor="1.00000000000000000000" needsCallback="1"/>
   <LABEL name="new label" id="2fd354cba762eb5c" memberName="m_lPlaceholderOrder"
-         virtualName="" explicitFocusOrder="0" pos="53 152 67 24" edTextCol="ff000000"
+         virtualName="" explicitFocusOrder="0" pos="81 249 67 24" edTextCol="ff000000"
          edBkgCol="0" labelText="Accuracy" editableSingleClick="0" editableDoubleClick="0"
          focusDiscardsChanges="0" fontname="Default font" fontsize="13.00000000000000000000"
          kerning="0.00000000000000000000" bold="0" italic="0" justification="33"/>
-  <TEXTEDITOR name="new text editor" id="f4835814feb46e32" memberName="m_teCurPreset"
-              virtualName="" explicitFocusOrder="0" pos="44 100 230 20" textcol="ffffffff"
-              initialText="" multiline="0" retKeyStartsLine="0" readonly="1"
-              scrollbars="1" caret="0" popupmenu="1"/>
-  <TEXTBUTTON name="new button" id="6711de947cde190a" memberName="m_tbLoadPreset"
-              virtualName="" explicitFocusOrder="0" pos="285 101 60 19" bgColOff="ff1d1d1d"
-              buttonText="Select" connectedEdges="0" needsCallback="1" radioGroupId="0"/>
-  <TEXTEDITOR name="new text editor" id="2e3c91bef9b78d12" memberName="m_teCurSofa"
-              virtualName="" explicitFocusOrder="0" pos="44 251 230 20" textcol="ffffffff"
-              initialText="" multiline="0" retKeyStartsLine="0" readonly="1"
-              scrollbars="1" caret="0" popupmenu="1"/>
   <LABEL name="new label" id="ced0efbef5be476" memberName="m_lPlaceholder3"
-         virtualName="" explicitFocusOrder="0" pos="44 217 150 24" edTextCol="ff000000"
-         edBkgCol="0" labelText="Process HRTF" editableSingleClick="0"
+         virtualName="" explicitFocusOrder="0" pos="42 160 324 24" bkgCol="652f5494"
+         edTextCol="ff000000" edBkgCol="0" labelText="Settings" editableSingleClick="0"
          editableDoubleClick="0" focusDiscardsChanges="0" fontname="Default font"
          fontsize="15.00000000000000000000" kerning="0.00000000000000000000"
          bold="0" italic="0" justification="36"/>
   <LABEL name="new label" id="e327deab95058d0b" memberName="m_lPlaceholder1"
-         virtualName="" explicitFocusOrder="0" pos="44 66 150 24" edTextCol="ff000000"
-         edBkgCol="0" labelText="Load Weights" editableSingleClick="0"
+         virtualName="" explicitFocusOrder="0" pos="42 74 324 24" bkgCol="5a9f5656"
+         edTextCol="ff000000" edBkgCol="0" labelText="Preset" editableSingleClick="0"
          editableDoubleClick="0" focusDiscardsChanges="0" fontname="Default font"
          fontsize="15.00000000000000000000" kerning="0.00000000000000000000"
          bold="0" italic="0" justification="36"/>
-  <TEXTBUTTON name="new button" id="61de2bd9cf8483" memberName="m_tbLoadSofa"
-              virtualName="" explicitFocusOrder="0" pos="285 252 60 19" bgColOff="ff1d1d1d"
-              buttonText="Select" connectedEdges="0" needsCallback="1" radioGroupId="0"/>
   <SLIDER name="new slider" id="55444ef392dad61c" memberName="m_slFFTSize"
-          virtualName="" explicitFocusOrder="0" pos="161 132 170 19" min="0.00000000000000000000"
-          max="1.00000000000000000000" int="1.00000000000000000000" style="LinearHorizontal"
-          textBoxPos="TextBoxRight" textBoxEditable="1" textBoxWidth="45"
-          textBoxHeight="16" skewFactor="1.00000000000000000000" needsCallback="1"/>
+          virtualName="" explicitFocusOrder="0" pos="175 196 55 55" min="1.00000000000000000000"
+          max="100.00000000000000000000" int="1.00000000000000000000" style="RotaryVerticalDrag"
+          textBoxPos="TextBoxBelow" textBoxEditable="1" textBoxWidth="45"
+          textBoxHeight="12" skewFactor="1.00000000000000000000" needsCallback="1"/>
   <LABEL name="label fftsize slider" id="63e1909b36bc73e6" memberName="m_lPlaceholderFFTSlider"
-         virtualName="" explicitFocusOrder="0" pos="53 128 66 23" edTextCol="ff000000"
+         virtualName="" explicitFocusOrder="0" pos="183 249 66 23" edTextCol="ff000000"
          edBkgCol="0" labelText="FFT Size" editableSingleClick="0" editableDoubleClick="0"
          focusDiscardsChanges="0" fontname="Default font" fontsize="13.00000000000000000000"
          kerning="0.00000000000000000000" bold="0" italic="0" justification="33"/>
+  <COMBOBOX name="new combo box" id="eac228a14d6444ab" memberName="m_cbSelPreset"
+            virtualName="" explicitFocusOrder="0" pos="40 117 152 20" editable="0"
+            layout="33" items="" textWhenNonSelected="(select preset)" textWhenNoItems="(no choices)"/>
+  <TEXTBUTTON name="new button" id="83ed49f26f64c5d2" memberName="m_tbSelDir"
+              virtualName="" explicitFocusOrder="0" pos="201 115 80 24" bgColOff="ff1d1d1d"
+              buttonText="Select Folder" connectedEdges="0" needsCallback="1"
+              radioGroupId="0"/>
+  <TEXTBUTTON name="new button" id="7e3f0ca67dd6d5d1" memberName="m_tbCreatePreset"
+              virtualName="" explicitFocusOrder="0" pos="291 115 80 24" bgColOff="ff1d1d1d"
+              buttonText="Create Preset" connectedEdges="0" needsCallback="1"
+              radioGroupId="0"/>
 </JUCER_COMPONENT>
 
 END_JUCER_METADATA
