@@ -272,7 +272,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
 
     m_slAvg->setChangeNotificationOnlyOnRelease(false);
     m_slAvg->setRange(0, 1, 0.001);
-    m_slAvg->setValue(ownerFilter->getDoaAvgIIR());
+    m_slAvg->setValue(ownerFilter->getDoaAvgIIRTimeConst());
     m_slAvg->setColour(Slider::rotarySliderOutlineColourId, Colours::blue);
 
 
@@ -376,7 +376,7 @@ void BinauralAudioProcessorEditor::sliderValueChanged (Slider* sliderThatWasMove
     {
         //[UserSliderCode_m_slAvg] -- add your slider handling code here..
         float newValue = (float)m_slAvg->getValue();
-        ourProcessor->setDoaAvgIIR(newValue);
+        ourProcessor->setDoaAvgIIRCoeff(newValue);
         //[/UserSliderCode_m_slAvg]
     }
     else if (sliderThatWasMoved == m_slOrder.get())

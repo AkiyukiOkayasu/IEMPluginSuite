@@ -55,8 +55,8 @@ public:
     void setRequestedShOrder(int newValue) { m_requestedShOrder = newValue; }
     int getRequestedShOrder() const { return m_requestedShOrder; }
     
-    float getDoaAvgIIR() const { return a_doaAvgIIR->get(); }
-    void setDoaAvgIIR(float newValue) { *a_doaAvgIIR = newValue; }
+    float getDoaAvgIIRTimeConst() const { return (double)getStepSize()*((double)m_fs*log(a_doaAvgIIR->get())); }
+    void setDoaAvgIIRCoeff(float newTimeConstant) { *a_doaAvgIIR = exp(-1.0/((double)m_fs/(double)getStepSize() * newTimeConstant)); }
     
     int getMaxShOrderToDisplay() const { return m_weightMatMaxShOrd; };
     
