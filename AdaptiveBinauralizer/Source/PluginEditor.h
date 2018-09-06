@@ -118,15 +118,12 @@ private:
 //    TitleBar<AmbisonicIOWidget<MaxAllowedInputOrder>, BinauralIOWidget> title;
     Footer footer;
     GroupComponent m_group1, m_group2, m_group3;
-    SimpleLabel m_silFft, m_silFFTSlider,m_silAvg, m_silOsamp, m_silOrder, m_silInfo,
+    SimpleLabel m_silFft, m_silFFTSlider, m_silOsamp, m_silOrder, m_silInfo,
     m_silWeightsInfo, m_silSofaInfo;
 
     //[/UserVariables]
 
     //==============================================================================
-    std::unique_ptr<Slider> m_slAvg;
-    std::unique_ptr<Label> m_lPlaceholderAvg;
-    std::unique_ptr<Label> m_lTest;
     std::unique_ptr<Slider> m_slOrder;
     std::unique_ptr<Label> m_lPlaceholderOrder;
     std::unique_ptr<Label> m_lPlaceholder3;

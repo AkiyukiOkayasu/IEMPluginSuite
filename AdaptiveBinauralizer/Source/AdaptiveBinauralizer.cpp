@@ -151,9 +151,9 @@ void AdaptiveBinauralizer::estimateDOA(int fstart, int fstop, Vec2Float& doa) //
                        * m_freqManyFFTWIn[m_ZDist + bin][Imag]);
         
         /* averaging */
-        doa[X][bin] += *a_doaAvgIIR * m_lastDoa[X][bin];
-        doa[Y][bin] += *a_doaAvgIIR * m_lastDoa[Y][bin];
-        doa[Z][bin] += *a_doaAvgIIR * m_lastDoa[Z][bin];
+//        doa[X][bin] += *a_doaAvgIIR * m_lastDoa[X][bin];
+//        doa[Y][bin] += *a_doaAvgIIR * m_lastDoa[Y][bin];
+//        doa[Z][bin] += *a_doaAvgIIR * m_lastDoa[Z][bin];
         
         /* save doa for averaging (before normalization) */
         m_lastDoa[X][bin] = doa[X][bin];

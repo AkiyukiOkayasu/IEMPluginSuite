@@ -55,9 +55,9 @@ public:
     void setRequestedShOrder(int newValue) { m_requestedShOrder = newValue; }
     int getRequestedShOrder() const { return m_requestedShOrder; }
     
-    float getDoaAvgIIRTimeConst() const { return (double)getStepSize()*((double)m_fs*log(a_doaAvgIIR->get())); }
-    void setDoaAvgIIRCoeff(float newTimeConstant) { *a_doaAvgIIR = exp(-1.0/((double)m_fs/(double)getStepSize() * newTimeConstant)); }
-    
+//    float getDoaAvgIIRTimeConst() const { return (double)getStepSize()*((double)m_fs*log(a_doaAvgIIR->get())); }
+//    void setDoaAvgIIRCoeff(float newTimeConstant) { *a_doaAvgIIR = exp(-1.0/((double)m_fs/(double)getStepSize() * newTimeConstant)); }
+
     int getMaxShOrderToDisplay() const { return m_weightMatMaxShOrd; };
     
     String getWeightsFln() const { return m_curWeightsPath; }
@@ -82,7 +82,7 @@ protected:
     
     bool m_allocAfterAddAudioParamsWasCalled;
     AudioParameterInt* a_fftSize;
-    AudioParameterFloat* a_doaAvgIIR;
+//    AudioParameterFloat* a_doaAvgIIR;
     AudioParameterInt* a_shOrder;
     
     int m_fs;

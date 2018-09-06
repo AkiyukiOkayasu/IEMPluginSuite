@@ -85,7 +85,6 @@ AdaptiveBinauralizer(getTotalNumInputChannels(), getTotalNumOutputChannels(), ge
     /* Audio parameters */
     addParameter(a_fftSize = new AudioParameterInt ("fftSize", "fftSize", m_minFftSize, m_maxFftSize, m_defaultFftSize));
     addParameter(a_shOrder = new AudioParameterInt ("shOrder", "shOrder", 1, MaxAllowedExpansionOrder, m_defaultSHOrder));
-    addParameter(a_doaAvgIIR = new AudioParameterFloat ("doaAvgIIR", "doaAvgIIR", 0., 1., 0.));
     allocAfterAddAudioParams();
     
 //    m_oscReceiver.addListener (this);
@@ -134,12 +133,10 @@ void BinauralAudioProcessor::getStateInformation (MemoryBlock& destData)
     // as intermediaries to make it easy to save and load complex data.
     
     //MemoryOutputStream(destData, true).writeInt(*a_fftSize);
-    //MemoryOutputStream(destData, true).writeInt(*a_dirAvgLen);
 
     ScopedPointer<XmlElement> xml (new XmlElement ("FilterParameters"));
     xml->setAttribute (a_fftSize->name, (int) *a_fftSize);
     xml->setAttribute (a_shOrder->name, (int) *a_shOrder);
-    xml->setAttribute (a_doaAvgIIR->name, (double) *a_doaAvgIIR);
     xml->setAttribute (WEIGHTS_FLN_ID, m_curWeightsPath);
     xml->setAttribute (CUR_SEARCHPATH_ID, m_curSearchPath.getFullPathName());
     copyXmlToBinary (*xml, destData);
@@ -157,7 +154,6 @@ void BinauralAudioProcessor::setStateInformation (const void* data, int sizeInBy
          if (xmlState->hasTagName ("FilterParameters")) {
              *a_fftSize = xmlState->getIntAttribute (a_fftSize->name);
              *a_shOrder = xmlState->getIntAttribute(a_shOrder->name);
-             *a_doaAvgIIR = (float)xmlState->getDoubleAttribute(a_doaAvgIIR->name);
              m_curWeightsPath = xmlState->getStringAttribute(WEIGHTS_FLN_ID);
              m_curSearchPath = File(xmlState->getStringAttribute(CUR_SEARCHPATH_ID));
              cout << "weights file from xml: " <<  xmlState->getStringAttribute(WEIGHTS_FLN_ID) << endl;
