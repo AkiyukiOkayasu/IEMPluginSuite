@@ -132,7 +132,6 @@ private:
 
     std::vector<float*> m_sh;   // [bin][wxyz...
 
-    ProcessWeights *m_weightsPtr;
     std::unique_ptr<GenWeights> m_genWeightsSPtr;
 
     /* Time Measurement */
