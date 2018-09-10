@@ -23,7 +23,6 @@
 #pragma once
 
 #include "Common.h"
-#include "utility.h"
 #include <fftw3.h>
 #include "thirdparty/boost/threadpool.hpp"
 

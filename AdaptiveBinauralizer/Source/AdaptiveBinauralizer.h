@@ -26,7 +26,6 @@
 #include "stft.h"
 #include "ProcessWeights.h"
 #include "GenWeights.h"
-#include "utility.h"
 #include <stdexcept>
 
 

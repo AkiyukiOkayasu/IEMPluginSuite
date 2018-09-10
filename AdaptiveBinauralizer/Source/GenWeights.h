@@ -21,7 +21,6 @@
  */
 
 #pragma once
-#include "utility.h"
 #include "Common.h"
 #include <netcdfcpp.h>
 #include <fstream>

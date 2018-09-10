@@ -24,7 +24,6 @@
 
 
 #include "Common.h"
-#include "utility.h"
 #include <fftw3.h>
 #include <netcdfcpp.h>
 #include "boost/multi_array.hpp"

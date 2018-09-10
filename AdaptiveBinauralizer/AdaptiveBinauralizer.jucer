@@ -633,8 +633,6 @@
     </GROUP>
     <GROUP id="{183D9229-11EC-5109-C31D-0A5CA041A5DE}" name="Source">
       <FILE id="DINrc7" name="Common.h" compile="0" resource="0" file="Source/Common.h"/>
-      <FILE id="syYAmP" name="utility.cpp" compile="1" resource="0" file="Source/utility.cpp"/>
-      <FILE id="zdIe8j" name="utility.h" compile="0" resource="0" file="Source/utility.h"/>
       <FILE id="V0IVDf" name="stft.h" compile="0" resource="0" file="Source/stft.h"/>
       <FILE id="iJwzXE" name="GenWeights.cpp" compile="1" resource="0" file="Source/GenWeights.cpp"/>
       <FILE id="OTIiAh" name="GenWeights.h" compile="0" resource="0" file="Source/GenWeights.h"/>

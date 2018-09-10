@@ -24,12 +24,50 @@
 #pragma once
 
 #include "../JuceLibraryCode/JuceHeader.h"
-//#include "thirdparty/shgen/shgen_old.h"
 #include "thirdparty/shgen/sh_acn_n3d_o36.h"
 #include <vector>
 #include <iostream>
 #include <exception>
 
+
+/* Constants and indices */
+
+#define NUM_CARTESIAN_AXES 3
+#ifndef M_PI
+#define M_PI 3.14159265358979323846264338327950288
+#endif
+
+const int Real = 0; //!< Index for the real part of a complex array
+const int Imag = 1; //!< Index for the real part of a complex array
+const int X    = 0; //!< Index for the x component of the intensity or direction vector
+const int Y    = 1; //!< Index for the y component of the intensity or direction vector
+const int Z    = 2; //!< Index for the z component of the intensity or direction vector
+
+/* Weights file naming */
+
+const String NcWeightsEnding          = ".nc";
+const String NcWeightsWildcard        = "*.nc";
+const String NcWeightsDimBins         = "frequencyBins";
+const String NcWeightsDimShIn         = "shInput";
+const String NcWeightsDimShExp        = "shMax";
+const String NcWeightsDimEars         = "ears";
+const String NcWeightsVarWeights      = "weights";
+const String NcWeightsAttFs           = "sampling_frequency";
+const String NcWeightsAttExpOrder     = "expansion_order";
+const String NcWeightsAttOrderIn      = "max_input_order";
+
+
+/* Algorithm constants (that are not supposed to be changed) */
+
+// TODO: make sure this is used in every file!
+const int WeightsGenerationSampleRate = 48000.;
+const int MinAllowedExpansionOrder    = 4; /* match with sh evaluation code! */
+const int MaxAllowedExpansionOrder    = 30; /* match with sh evaluation code! */
+const int InputOrder                  = 1; /* match with sh evaluation code! */
+const int MinFFTSize                  = 512;
+
+
+/* Typedefs and resize functions for std::vector */
 
 typedef std::vector<int>           Vec1Int;
 typedef std::vector<Vec1Int>       Vec2Int;
@@ -45,89 +83,52 @@ typedef std::vector<Vec3Double> Vec4Double;
 typedef std::vector<Vec4Double> Vec5Double;
 
 
+template <typename VecType>
+void vecresize(VecType& v, const int d1)
+{
+    v.resize(d1);
+};
 
-/* Constants and indices */
-#define NUM_CARTESIAN_AXES 3
+template <typename VecType>
+void vecresize(VecType& v, const int d1, const int d2)
+{
+    v.resize(d1);
+    for (int d1c=0; d1c<d1; d1c++)
+        vecresize(v[d1c], d2);
+};
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846264338327950288
-#endif
+template <typename VecType>
+void vecresize(VecType& v, const int d1, const int d2, const int d3)
+{
+    v.resize(d1);
+    for (int d1c=0; d1c<d1; d1c++)
+        vecresize(v[d1c], d2, d3);
+};
 
-const int Real = 0; //!< Index for the real part of a complex array
-const int Imag = 1; //!< Index for the real part of a complex array
-const int X    = 0; //!< Index for the x component of the intensity or direction vector
-const int Y    = 1; //!< Index for the y component of the intensity or direction vector
-const int Z    = 2; //!< Index for the z component of the intensity or direction vector
+template <typename VecType>
+void vecresize(VecType& v, const int d1, const int d2, const int d3, const int d4)
+{
+    v.resize(d1);
+    for (int d1c=0; d1c<d1; d1c++)
+        vecresize(v[d1c], d2, d3, d4);
+};
 
-/* Weights file naming */
-const String NcWeightsEnding          = ".nc";
-const String NcWeightsWildcard        = "*.nc";
-const String NcWeightsDimBins         = "frequencyBins";
-const String NcWeightsDimShIn         = "shInput";
-const String NcWeightsDimShExp        = "shMax";
-const String NcWeightsDimEars         = "ears";
-const String NcWeightsVarWeights      = "weights";
-const String NcWeightsAttFs           = "sampling_frequency";
-const String NcWeightsAttExpOrder     = "expansion_order";
-const String NcWeightsAttOrderIn      = "max_input_order";
-
-
-/* Algorithm constants (that are not supposed to be changed) */
-// TODO: make sure this is used in every file!
-const int WeightsGenerationSampleRate = 48000.;
-const int MinAllowedExpansionOrder    = 4; /* match with sh evaluation code! */
-const int MaxAllowedExpansionOrder    = 30; /* match with sh evaluation code! */
-const int InputOrder                  = 1; /* match with sh evaluation code! */
-const int MinFFTSize                  = 512;
-
-// shgen_old:
-// #define SHEVAL_LAMBDA_PARAMS const float fX, const float fY, const float fZ, float *pSH
-// /**
-//  Call SHEval*() functions using a vector of lambdas since the order is not known
-//  at compile time.
-//  */
-//  const std::vector<std::function<void(SHEVAL_LAMBDA_PARAMS)>> SHEval = { 
-//     [](SHEVAL_LAMBDA_PARAMS){ throw std::out_of_range ("Invalid Order"); },
-//     [](SHEVAL_LAMBDA_PARAMS){  SHEval2(fX, fY, fZ, pSH); }, /* O1 */
-//     [](SHEVAL_LAMBDA_PARAMS){  SHEval3(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){  SHEval4(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){  SHEval5(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){  SHEval6(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){  SHEval7(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){  SHEval8(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){  SHEval9(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval10(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval11(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval12(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval13(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval14(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval15(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval16(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval17(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval18(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval19(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval20(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval21(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval22(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval23(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval24(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval25(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval26(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval27(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval28(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval29(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval30(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval31(fX, fY, fZ, pSH); },
-//     [](SHEVAL_LAMBDA_PARAMS){ SHEval32(fX, fY, fZ, pSH); }, /* O31 */
-// };
+template <typename VecType>
+void vecresize(VecType& v, const int d1, const int d2, const int d3, const int d4, const int d5)
+{
+    v.resize(d1);
+    for (int d1c=0; d1c<d1; d1c++)
+        vecresize(v[d1c], d2, d3, d4, d5);
+};
 
 
-#define SHEVAL_ARG_DEF const float fX, const float fY, const float fZ, float *pSH
-#define SHEVAL_ARG fX, fY, fZ, pSH
-/**
+/*
  Call SHEval*() functions using a vector of lambdas since the order is not known
  at compile time.
  */
+
+#define SHEVAL_ARG_DEF const float fX, const float fY, const float fZ, float *pSH
+#define SHEVAL_ARG fX, fY, fZ, pSH
  const std::vector<std::function<void(SHEVAL_ARG_DEF)>> SHEval = { 
     [](SHEVAL_ARG_DEF){  SHEval0(SHEVAL_ARG); },
     [](SHEVAL_ARG_DEF){  SHEval1(SHEVAL_ARG); },
@@ -165,6 +166,7 @@ const int MinFFTSize                  = 512;
 };
 
 
+/* Custom exception class */
 
 class MyException : public std::exception
 {
@@ -207,5 +209,6 @@ public:
                                  "probably caused by a insufficient measurement " \
                                  "point density of the HRTF)."
 #define ERR_NETCDF               "netCDF error"
+
 
 
