@@ -105,7 +105,7 @@ oscParameterInterface (parameters)
                                      [](float value) { return value < 0.5f ? "OFF" : "ON"; }, nullptr);
 
 
-    parameters.state = ValueTree(Identifier("StereoEncoder"));
+    parameters.state = ValueTree (Identifier("StereoEncoder"));
 
     parameters.addParameterListener("qw", this);
     parameters.addParameterListener("qx", this);
