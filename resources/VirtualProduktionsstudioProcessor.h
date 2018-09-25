@@ -8,22 +8,22 @@ class VirtualProduktionsstudioProcessor : public ProcessorBase
 public:
 	VirtualProduktionsstudioProcessor()
     {
-		ConvolutionArr[0].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR01_FL_wav, BinaryData::Produktionsstudio_BRIR01_FL_wavSize, true, false, 0, false);
-		ConvolutionArr[1].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR02_FR_wav, BinaryData::Produktionsstudio_BRIR02_FR_wavSize, true, false, 0, false);
-		ConvolutionArr[2].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR03_C_wav, BinaryData::Produktionsstudio_BRIR03_C_wavSize, true, false, 0, false);
-		ConvolutionArr[3].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR04_LFE_wav, BinaryData::Produktionsstudio_BRIR04_LFE_wavSize, true, false, 0, false);
-		ConvolutionArr[4].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR05_RL_wav, BinaryData::Produktionsstudio_BRIR05_RL_wavSize, true, false, 0, false);
-		ConvolutionArr[5].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR06_RR_wav, BinaryData::Produktionsstudio_BRIR06_RR_wavSize, true, false, 0, false);
-		ConvolutionArr[6].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR07_SL_wav, BinaryData::Produktionsstudio_BRIR07_SL_wavSize, true, false, 0, false);
-		ConvolutionArr[7].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR08_SR_wav, BinaryData::Produktionsstudio_BRIR08_SR_wavSize, true, false, 0, false);
-		ConvolutionArr[8].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR09_TFL_wav, BinaryData::Produktionsstudio_BRIR09_TFL_wavSize, true, false, 0, false);
-		ConvolutionArr[9].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR10_TFR_wav, BinaryData::Produktionsstudio_BRIR10_TFR_wavSize, true, false, 0, false);
-		ConvolutionArr[10].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR11_TRL_wav, BinaryData::Produktionsstudio_BRIR11_TRL_wavSize, true, false, 0, false);
-		ConvolutionArr[11].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR12_TRR_wav, BinaryData::Produktionsstudio_BRIR12_TRR_wavSize, true, false, 0, false);
-		ConvolutionArr[12].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR13_VOG_wav, BinaryData::Produktionsstudio_BRIR13_VOG_wavSize, true, false, 0, false);
-        ConvolutionArr[13].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR14_Behringer_wav, BinaryData::Produktionsstudio_BRIR14_Behringer_wavSize, true, false, 0, false);
-        ConvolutionArr[14].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR15_TannoyL_wav, BinaryData::Produktionsstudio_BRIR15_TannoyL_wavSize, true, false, 0, false);
-        ConvolutionArr[15].loadImpulseResponse(BinaryData::Produktionsstudio_BRIR16_TannoyR_wav, BinaryData::Produktionsstudio_BRIR16_TannoyR_wavSize, true, false, 0, false);
+		ConvolutionArr[0].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_01_FrontLeft_wav, BinaryData::Produktionsstudio_KU100_01_FrontLeft_wavSize, true, false, 0, false);
+		ConvolutionArr[1].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_02_FrontRight_wav, BinaryData::Produktionsstudio_KU100_02_FrontRight_wavSize, true, false, 0, false);
+		ConvolutionArr[2].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_03_Center_wav, BinaryData::Produktionsstudio_KU100_03_Center_wavSize, true, false, 0, false);
+		ConvolutionArr[3].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_04_LFE_wav, BinaryData::Produktionsstudio_KU100_04_LFE_wavSize, true, false, 0, false);
+		ConvolutionArr[4].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_05_RearLeft_wav, BinaryData::Produktionsstudio_KU100_05_RearLeft_wavSize, true, false, 0, false);
+		ConvolutionArr[5].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_06_RearRight_wav, BinaryData::Produktionsstudio_KU100_06_RearRight_wavSize, true, false, 0, false);
+		ConvolutionArr[6].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_07_SideLeft_wav, BinaryData::Produktionsstudio_KU100_07_SideLeft_wavSize, true, false, 0, false);
+		ConvolutionArr[7].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_08_SideRight_wav, BinaryData::Produktionsstudio_KU100_08_SideRight_wavSize, true, false, 0, false);
+		ConvolutionArr[8].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_09_TopFrontLeft_wav, BinaryData::Produktionsstudio_KU100_09_TopFrontLeft_wavSize, true, false, 0, false);
+		ConvolutionArr[9].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_10_TopFrontRight_wav, BinaryData::Produktionsstudio_KU100_10_TopFrontRight_wavSize, true, false, 0, false);
+		ConvolutionArr[10].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_11_TopRearLeft_wav, BinaryData::Produktionsstudio_KU100_11_TopRearLeft_wavSize, true, false, 0, false);
+		ConvolutionArr[11].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_12_TopRearRight_wav, BinaryData::Produktionsstudio_KU100_12_TopRearRight_wavSize, true, false, 0, false);
+		ConvolutionArr[12].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_13_VOG_wav, BinaryData::Produktionsstudio_KU100_13_VOG_wavSize, true, false, 0, false);
+        ConvolutionArr[13].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_14_Behritone_wav, BinaryData::Produktionsstudio_KU100_14_Behritone_wavSize, true, false, 0, false);
+        ConvolutionArr[14].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_15_TannoyLeft_wav, BinaryData::Produktionsstudio_KU100_15_TannoyLeft_wavSize, true, false, 0, false);
+        ConvolutionArr[15].loadImpulseResponse(BinaryData::Produktionsstudio_KU100_16_TannoyRight_wav, BinaryData::Produktionsstudio_KU100_16_TannoyRight_wavSize, true, false, 0, false);
 	};
 
 	void prepare(const ProcessSpec & spec)

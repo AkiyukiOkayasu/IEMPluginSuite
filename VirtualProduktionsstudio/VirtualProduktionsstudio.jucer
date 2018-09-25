@@ -34,38 +34,38 @@
       <FILE id="Ur0OCo" name="PluginEditor.h" compile="0" resource="0" file="Source/PluginEditor.h"/>
     </GROUP>
     <GROUP id="{848318E3-7280-2A9B-B6E8-284187E3A440}" name="IRs">
-      <FILE id="rPHgDX" name="Produktionsstudio_BRIR01_FL.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR01_FL.wav"/>
-      <FILE id="gHfmuB" name="Produktionsstudio_BRIR02_FR.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR02_FR.wav"/>
-      <FILE id="FvnmWc" name="Produktionsstudio_BRIR03_C.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR03_C.wav"/>
-      <FILE id="p32y1m" name="Produktionsstudio_BRIR04_LFE.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR04_LFE.wav"/>
-      <FILE id="wW8LEu" name="Produktionsstudio_BRIR05_RL.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR05_RL.wav"/>
-      <FILE id="O7F3By" name="Produktionsstudio_BRIR06_RR.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR06_RR.wav"/>
-      <FILE id="UmHXav" name="Produktionsstudio_BRIR07_SL.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR07_SL.wav"/>
-      <FILE id="YWThlP" name="Produktionsstudio_BRIR08_SR.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR08_SR.wav"/>
-      <FILE id="agsNOj" name="Produktionsstudio_BRIR09_TFL.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR09_TFL.wav"/>
-      <FILE id="iGwZ4M" name="Produktionsstudio_BRIR10_TFR.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR10_TFR.wav"/>
-      <FILE id="mDPx3U" name="Produktionsstudio_BRIR11_TRL.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR11_TRL.wav"/>
-      <FILE id="gcxIrg" name="Produktionsstudio_BRIR12_TRR.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR12_TRR.wav"/>
-      <FILE id="IA9129" name="Produktionsstudio_BRIR13_VOG.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR13_VOG.wav"/>
-      <FILE id="KiXsW3" name="Produktionsstudio_BRIR14_Behringer.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR14_Behringer.wav"/>
-      <FILE id="vAJZ3k" name="Produktionsstudio_BRIR15_TannoyL.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR15_TannoyL.wav"/>
-      <FILE id="X8HRdT" name="Produktionsstudio_BRIR16_TannoyR.wav" compile="0"
-            resource="1" file="../resources/IRs/Produktionsstudio_BRIR16_TannoyR.wav"/>
+      <FILE id="FuhCUZ" name="Produktionsstudio_KU100_01_FrontLeft.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_01_FrontLeft.wav"/>
+      <FILE id="NYqa8K" name="Produktionsstudio_KU100_02_FrontRight.wav"
+            compile="0" resource="1" file="../resources/IRs/Produktionsstudio_KU100_02_FrontRight.wav"/>
+      <FILE id="SR5tll" name="Produktionsstudio_KU100_03_Center.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_03_Center.wav"/>
+      <FILE id="XeFPoh" name="Produktionsstudio_KU100_04_LFE.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_04_LFE.wav"/>
+      <FILE id="nU86BC" name="Produktionsstudio_KU100_05_RearLeft.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_05_RearLeft.wav"/>
+      <FILE id="GOzxDE" name="Produktionsstudio_KU100_06_RearRight.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_06_RearRight.wav"/>
+      <FILE id="z7bcNb" name="Produktionsstudio_KU100_07_SideLeft.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_07_SideLeft.wav"/>
+      <FILE id="MDzAEK" name="Produktionsstudio_KU100_08_SideRight.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_08_SideRight.wav"/>
+      <FILE id="frbOrp" name="Produktionsstudio_KU100_09_TopFrontLeft.wav"
+            compile="0" resource="1" file="../resources/IRs/Produktionsstudio_KU100_09_TopFrontLeft.wav"/>
+      <FILE id="PE91FX" name="Produktionsstudio_KU100_10_TopFrontRight.wav"
+            compile="0" resource="1" file="../resources/IRs/Produktionsstudio_KU100_10_TopFrontRight.wav"/>
+      <FILE id="mcUMnu" name="Produktionsstudio_KU100_11_TopRearLeft.wav"
+            compile="0" resource="1" file="../resources/IRs/Produktionsstudio_KU100_11_TopRearLeft.wav"/>
+      <FILE id="uvMk02" name="Produktionsstudio_KU100_12_TopRearRight.wav"
+            compile="0" resource="1" file="../resources/IRs/Produktionsstudio_KU100_12_TopRearRight.wav"/>
+      <FILE id="ptCo3n" name="Produktionsstudio_KU100_13_VOG.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_13_VOG.wav"/>
+      <FILE id="NedmAq" name="Produktionsstudio_KU100_14_Behritone.wav" compile="0"
+            resource="1" file="../resources/IRs/Produktionsstudio_KU100_14_Behritone.wav"/>
+      <FILE id="uHSlCQ" name="Produktionsstudio_KU100_15_TannoyLeft.wav"
+            compile="0" resource="1" file="../resources/IRs/Produktionsstudio_KU100_15_TannoyLeft.wav"/>
+      <FILE id="cKLhmV" name="Produktionsstudio_KU100_16_TannoyRight.wav"
+            compile="0" resource="1" file="../resources/IRs/Produktionsstudio_KU100_16_TannoyRight.wav"/>
     </GROUP>
   </MAINGROUP>
   <EXPORTFORMATS>
