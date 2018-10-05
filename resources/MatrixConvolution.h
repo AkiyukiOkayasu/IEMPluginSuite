@@ -200,7 +200,7 @@ public:
         numPartitions.reset (new Matrix<int> (matrixSize.inputs, matrixSize.outputs));
 
         irBufferResampledSampleRate = -1;
-        irBufferResampled.clear();
+        irBufferResampled.setSize(0, 0);
 
         irHasChanged = true;
         prepare (specs);
@@ -235,7 +235,6 @@ public:
             forwardImpulseResponsesToWorkersAndCreateFFTs();
         }
 
-
         savedInput.setSize (matrixSize.inputs, fftSize / 2);
         savedInput.clear();
 
@@ -243,7 +242,6 @@ public:
         ringBuffer.clear();
 
         ringBufferReadPos = 0;
-
     }
 
     void resetAll()
