@@ -29,6 +29,9 @@
 #include "../../resources/OSCParameterInterface.h"
 #include "../../resources/OSCReceiverPlus.h"
 
+#define CONFIGURATIONHELPER_ENABLE_MATRIXCONVOLUTION_METHODS 1
+#include "../../resources/ConfigurationHelper.h"
+
 #include "../../resources/MatrixConvolution.h"
 using namespace dsp;
 //==============================================================================

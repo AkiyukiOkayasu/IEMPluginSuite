@@ -22,45 +22,52 @@
 
 #pragma once
 
-#ifndef CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
-    #define CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS 0
+#ifndef CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS
+#define CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS 0
+#endif
+
+#ifndef CONFIGURATIONHELPER_ENABLE_MATRIXCONVOLUTION_METHODS
+#define CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS 0
 #endif
 
 #ifndef CONFIGURATIONHELPER_ENABLE_DECODER_METHODS
-    #define CONFIGURATIONHELPER_ENABLE_DECODER_METHODS 0
+#define CONFIGURATIONHELPER_ENABLE_DECODER_METHODS 0
 #endif
 
 #ifndef CONFIGURATIONHELPER_ENABLE_LOUDSPEAKERLAYOUT_METHODS
-    #define CONFIGURATIONHELPER_ENABLE_LOUDSPEAKERLAYOUT_METHODS 0
+#define CONFIGURATIONHELPER_ENABLE_LOUDSPEAKERLAYOUT_METHODS 0
 #endif
 
 #ifndef CONFIGURATIONHELPER_ENABLE_ALL_METHODS
-    #define CONFIGURATIONHELPER_ENABLE_ALL_METHODS 0
+#define CONFIGURATIONHELPER_ENABLE_ALL_METHODS 0
 #endif
 
 
 #if CONFIGURATIONHELPER_ENABLE_DECODER_METHODS
-    #undef CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
-    #define CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS 1
+#undef CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS
+#define CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS 1
 #endif
 
 #if CONFIGURATIONHELPER_ENABLE_ALL_METHODS
-    #undef CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
-    #define CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS 1
+#undef CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS
+#define CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS 1
 
-    #undef CONFIGURATIONHELPER_ENABLE_DECODER_METHODS
-    #define CONFIGURATIONHELPER_ENABLE_DECODER_METHODS 1
+#undef CONFIGURATIONHELPER_ENABLE_MATRIXCONVOLUTION_METHODS
+#define CONFIGURATIONHELPER_ENABLE_MATRIXCONVOLUTION_METHODS 1
 
-    #undef CONFIGURATIONHELPER_ENABLE_LOUDSPEAKERLAYOUT_METHODS
-    #define CONFIGURATIONHELPER_ENABLE_LOUDSPEAKERLAYOUT_METHODS 1
+#undef CONFIGURATIONHELPER_ENABLE_DECODER_METHODS
+#define CONFIGURATIONHELPER_ENABLE_DECODER_METHODS 1
+
+#undef CONFIGURATIONHELPER_ENABLE_LOUDSPEAKERLAYOUT_METHODS
+#define CONFIGURATIONHELPER_ENABLE_LOUDSPEAKERLAYOUT_METHODS 1
 #endif
 
-#if CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
-    #include "ReferenceCountedMatrix.h"
+#if CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS
+#include "ReferenceCountedMatrix.h"
 #endif
 
 #if CONFIGURATIONHELPER_ENABLE_DECODER_METHODS
-    #include "ReferenceCountedDecoder.h"
+#include "ReferenceCountedDecoder.h"
 #endif
 //==============================================================================
 /**
@@ -89,7 +96,7 @@ public:
         return Result::ok();
     }
 
-#if CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
+#if CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS
     /**
      Loads a JSON-file (fileToParse) and tries to parse for a TransformationMatrix object. If successful, writes the matrix into the destination (dest).
      */
@@ -108,7 +115,7 @@ public:
         // looking for a 'TransformationMatrix' object
         var tmVar = parsedJson.getProperty("TransformationMatrix", parsedJson);
         Result result = convertTransformationMatrixVarToMatrix (tmVar, dest,
-                                                         parsedJson.getProperty("Name", var("")), parsedJson.getProperty("Description", var("")));
+                                                                parsedJson.getProperty("Name", var("")), parsedJson.getProperty("Description", var("")));
 
         if (! result.wasOk())
             return Result::fail (result.getErrorMessage());
@@ -185,7 +192,61 @@ public:
 
     
 
-#endif // #if CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
+#endif // #if CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS
+
+#if CONFIGURATIONHELPER_ENABLE_MATRIXCONVOLUTION_METHODS
+    /**
+     Loads a JSON-file (fileToParse) and tries to parse for a ConvolutionMatrix object. If successful, writes the convolution data into the destination AudioBuffer (dest).
+     */
+    static Result parseFileForConvolutionMatrix (const File& fileToParse, AudioBuffer<float>& dest, String* name = nullptr, String* description = nullptr)
+    {
+        // parsing configuration file
+        var parsedJson;
+        {
+            Result result = parseFile (fileToParse, parsedJson);
+            if (! result.wasOk())
+                return Result::fail(result.getErrorMessage());
+        }
+
+        // looking for a 'ConvolutionMatrix' object
+        if (! parsedJson.hasProperty ("Decoder"))
+            return Result::fail ("No 'ConvolutionMatrix' object found in the configuration file.");
+
+        var cmVar = parsedJson.getProperty ("ConvolutionMatrix", parsedJson);
+        Result result = getDataFromConvolutionMatrix (cmVar, dest);
+
+        if (! result.wasOk())
+            return Result::fail (result.getErrorMessage());
+
+        if (name != nullptr)
+        {
+            var nameVar = cmVar.getProperty ("Name", parsedJson.getProperty ("Name", var("")));
+            if (nameVar.isString())
+                *name = nameVar.toString();
+        }
+
+        if (description != nullptr)
+        {
+            var descriptionVar = cmVar.getProperty ("Description", parsedJson.getProperty ("Description", var("")));
+            if (descriptionVar.isString())
+                *description = descriptionVar.toString();
+        }
+        //parsedJson.getProperty("Name", var("")), parsedJson.getProperty("Description", var(""))
+
+        return Result::ok();
+    }
+
+    static Result getDataFromConvolutionMatrix (var cmVar, AudioBuffer<float>& dest)
+    {
+        // not yet implemented
+        return Result::ok();
+    }
+
+
+
+#endif // #if CONFIGURATIONHELPER_ENABLE_MATRIXCONVOLUTION_METHODS
+
+
 
 #if CONFIGURATIONHELPER_ENABLE_DECODER_METHODS
     /**
@@ -330,7 +391,7 @@ public:
 
         var decoderObject = parsedJson.getProperty ("Decoder", parsedJson);
         result = DecoderVar (decoderObject, decoder,
-                                         parsedJson.getProperty ("Name", var("")), parsedJson.getProperty ("Description", var("")));
+                             parsedJson.getProperty ("Name", var("")), parsedJson.getProperty ("Description", var("")));
 
         if (! result.wasOk())
             return Result::fail (result.getErrorMessage());
@@ -483,7 +544,7 @@ public:
 
         const int subwooferChannel = settings.subwooferChannel;
         if (subwooferChannel > 0)
-          obj->setProperty ("SubwooferCHannel", subwooferChannel);
+            obj->setProperty ("SubwooferCHannel", subwooferChannel);
 
         // decoder matrix
         var decoderMatrix = convertMatrixToVar (decoder->getMatrix());
@@ -502,7 +563,7 @@ public:
 
 #endif // #if CONFIGURATIONHELPER_ENABLE_DECODER_METHODS
 
-#if CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
+#if CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS
     /**
      Converts a Matrix<float> object to a var object.
      */
@@ -539,7 +600,7 @@ public:
         return var(obj);
     }
 
-#endif // #if CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
+#endif // #if CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS
 
 #if CONFIGURATIONHELPER_ENABLE_LOUDSPEAKERLAYOUT_METHODS
     /**
@@ -578,12 +639,12 @@ public:
     /**
      Writes a configuration var to a JSON file.
      Example use-case:
-        DynamicObject* configuration = new DynamicObject();
-        configuration->setProperty("Name", var("Configuration Name"));
-        configuration->setProperty("Description", var("Description"));
-        configuration->setProperty ("Decoder", ConfigurationHelper::convertDecoderToVar (referenceCountedDecoder));
-        configuration->setProperty ("LoudspeakerLayout", ConfigurationHelper::convertLoudspeakersToVar (loudspeakersValueTree));
-        ConfigurationHelper::writeConfigurationToFile (fileName, var (configuration));
+     DynamicObject* configuration = new DynamicObject();
+     configuration->setProperty("Name", var("Configuration Name"));
+     configuration->setProperty("Description", var("Description"));
+     configuration->setProperty ("Decoder", ConfigurationHelper::convertDecoderToVar (referenceCountedDecoder));
+     configuration->setProperty ("LoudspeakerLayout", ConfigurationHelper::convertLoudspeakersToVar (loudspeakersValueTree));
+     ConfigurationHelper::writeConfigurationToFile (fileName, var (configuration));
      */
     static Result writeConfigurationToFile (File& fileToWrite, var configuration)
     {

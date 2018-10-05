@@ -26,7 +26,7 @@
 #include "../../resources/IOHelper.h"
 #include "../../resources/MatrixMultiplication.h"
 
-#define CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS 1
+#define CONFIGURATIONHELPER_ENABLE_MATRIXMULTIPLICATION_METHODS 1
 #include "../../resources/ConfigurationHelper.h"
 
 
