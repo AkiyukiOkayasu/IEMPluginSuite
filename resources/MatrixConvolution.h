@@ -168,6 +168,7 @@ public:
         const int irLength = 40000;
         irBuffer.setSize (4, irLength);
         irBuffer.clear();
+        irBufferSampleRate = 48000;
 
         float amp = 1.0f;
         for (int i = 0; i < irLength; i += 1000)
@@ -182,6 +183,10 @@ public:
         // dummy size
         matrixSize = {2, 2};
 
+        irWasLoaded = true;
+
+
+        // TODO this should become a separat method
         // create workers
         workers.resize (matrixSize.inputs);
         for (int i = 0; i < matrixSize.inputs; ++i)
@@ -193,6 +198,9 @@ public:
 
         // allocate memory for numPartitions matrix
         numPartitions.reset (new Matrix<int> (matrixSize.inputs, matrixSize.outputs));
+
+        irBufferResampledSampleRate = -1;
+        irBufferResampled.clear();
 
         irHasChanged = true;
         prepare (specs);
@@ -206,9 +214,20 @@ public:
 
         this->specs = specs;
 
+        if (! irWasLoaded)
+            return;
+
+        // TODO: what if two things change? add flag to call forwardImpulseResponses only once per prepare call
         if (sampleRateHasChanged)
         {
-            // TODO: resample IRs
+            if (specs.sampleRate == irBufferSampleRate)
+                forwardImpulseResponsesToWorkersAndCreateFFTs();
+            else // we need to use resampled IRs
+            {
+                if (specs.sampleRate != irBufferResampledSampleRate)
+                    resampleIRs (specs.sampleRate);
+                forwardImpulseResponsesToWorkersAndCreateFFTs (true);
+            }
         }
 
         if (irHasChanged || blockSizeHasChanged)
@@ -223,6 +242,16 @@ public:
         ringBuffer.setSize (matrixSize.outputs, maxNumberPartitions * fftSize / 2);
         ringBuffer.clear();
 
+        ringBufferReadPos = 0;
+
+    }
+
+    void resetAll()
+    {
+        workersReady = false;  // TODO Lock!
+        irBuffer.setSize (0, 0);
+        irBufferResampled.setSize (0, 0);
+        irWasLoaded = false;
     }
 
     void forwardImpulseResponsesToWorkersAndCreateFFTs (bool useResampled = false)
@@ -459,15 +488,38 @@ private:
         }
     };
 
+    void resampleIRs (const double targetSampleRate)
+    {
+        DBG ("Resampling IRs!");
+        const int nCh = irBuffer.getNumChannels();
+        double factorReading = irBufferSampleRate / targetSampleRate;
+        const int targetIrLength = ceil (irBuffer.getNumSamples() / factorReading);
 
+        MemoryAudioSource memorySource (irBuffer, false);
+        ResamplingAudioSource resamplingSource (&memorySource, false, nCh);
+
+        resamplingSource.setResamplingRatio (factorReading);
+        resamplingSource.prepareToPlay (targetIrLength, targetSampleRate);
+
+        irBufferResampled.setSize (nCh, targetIrLength);
+        AudioSourceChannelInfo info;
+        info.startSample = 0;
+        info.numSamples = targetIrLength;
+        info.buffer = &irBufferResampled;
+
+        resamplingSource.getNextAudioBlock (info);
+
+        irBufferResampledSampleRate = targetSampleRate;
+    }
 
 private:
     // ---- layout and impulse response buffers --
     MatrixSize matrixSize {0, 0};
     AudioBuffer<float> irBuffer; // first all inputs for output 0, then all inputs for output 1, ...
-    double irBufferSamplingRate = -1;
+    double irBufferSampleRate = -1;
     AudioBuffer<float> irBufferResampled; // first all inputs for output 0, then all inputs for output 1, ...
-    double irBufferResampledSamplingRate = -1;
+    double irBufferResampledSampleRate = -1;
+    bool irWasLoaded = false;
     bool irHasChanged = false;
 
     bool workersReady = false; // is true, if at least one worker has at least one partition
