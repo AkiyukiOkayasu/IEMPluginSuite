@@ -57,8 +57,11 @@ using namespace std;
 //[/MiscUserDefs]
 
 //==============================================================================
-BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcessor* ownerFilter)
-    : AudioProcessorEditor(ownerFilter)
+BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcessor& p, AudioProcessorValueTreeState& vts)
+    : AudioProcessorEditor(p),
+      m_processor(p),
+      m_valueTreeState(vts),
+      m_footer(p.getOSCReceiver())
 {
     //[Constructor_pre] You can add your own custom stuff here..
     //[/Constructor_pre]
@@ -157,7 +160,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     //[UserPreSize]
     //[/UserPreSize]
 
-    setSize (410, 200);
+    setSize (430, 200);
 
 
     //[Constructor] You can add your own custom stuff here..
@@ -168,7 +171,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     addAndMakeVisible(&m_title);
     m_title.setTitle(String("Adaptive"),String("BinauralDecoder"));
     m_title.setFont(m_globalLaF.robotoBold, m_globalLaF.robotoLight);
-    addAndMakeVisible (&footer);
+    addAndMakeVisible (&m_footer);
 
     // ============ BEGIN: header and footer ============
     const int leftRightMargin = 30;
@@ -177,7 +180,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     Rectangle<int> area (getLocalBounds());
 
     Rectangle<int> footerArea (area.removeFromBottom(footerHeight));
-    footer.setBounds(footerArea);
+    m_footer.setBounds(footerArea);
 
     area.removeFromLeft(leftRightMargin);
     area.removeFromRight(leftRightMargin);
@@ -186,6 +189,10 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     area.removeFromTop(10);
     area.removeFromBottom(5);
     // =========== END: header and footer =================
+
+    // create the connection between title component's comboBoxes and parameters
+    m_cbOrderSettingAttachment = new ComboBoxAttachment(m_valueTreeState, "inputOrderSetting", *m_title.getInputWidgetPtr()->getOrderCbPointer());
+    m_cbNormalizationSettingAttachment = new ComboBoxAttachment(m_valueTreeState, "useSN3D", *m_title.getInputWidgetPtr()->getNormCbPointer());
 
 
     /* custom components */
@@ -230,22 +237,22 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
 
     /* standard component adjustments */
     m_slFFTSize->setChangeNotificationOnlyOnRelease(true);
-    m_slFFTSize->setRange ((int)ownerFilter->getMinFftSize(), (int)ownerFilter->getMaxFftSize(),
-                             (int)ownerFilter->getFftSizeStep());
-    m_slFFTSize->setValue((int)ownerFilter->getFftSize());
+    m_slFFTSize->setRange ((int)m_processor.getMinFftSize(), (int)m_processor.getMaxFftSize(),
+                             (int)m_processor.getFftSizeStep());
+    m_slFFTSize->setValue((int)m_processor.getFftSize());
     m_slFFTSize->valueChanged();
     m_slFFTSize->setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[1]);
 
     m_slOrder->setChangeNotificationOnlyOnRelease(true);
-    m_slOrder->setRange (1, ownerFilter->getMaxShOrderToDisplay(), 1);
-    m_slOrder->setValue(ownerFilter->getShOrder());
+    m_slOrder->setRange (1, m_processor.getMaxShOrderToDisplay(), 1);
+    m_slOrder->setValue(m_processor.getShOrder());
     m_slOrder->setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[0]);
 
 
     // fill preset ComboBox
-    File dir = ownerFilter->getCurSearchPath();
+    File dir = m_processor.getCurSearchPath();
     if (dir.getFullPathName().isNotEmpty()) {
-        String restoredFln = ownerFilter->getWeightsFln();
+        String restoredFln = m_processor.getWeightsFln();
         fillPresetComboBox(dir);
         // select the right file
         for (int id=1; id<=m_cbSelPreset->getNumItems(); id++) {
@@ -476,9 +483,10 @@ BEGIN_JUCER_METADATA
 
 <JUCER_COMPONENT documentType="Component" className="BinauralAudioProcessorEditor"
                  componentName="" parentClasses="public AudioProcessorEditor, public Timer"
-                 constructorParams="BinauralAudioProcessor* ownerFilter" variableInitialisers="AudioProcessorEditor(ownerFilter) "
+                 constructorParams="BinauralAudioProcessor&amp; p, AudioProcessorValueTreeState&amp; vts"
+                 variableInitialisers="AudioProcessorEditor(p),&#10;m_processor(p),&#10;m_valueTreeState(vts),&#10;m_footer(p.getOSCReceiver())"
                  snapPixels="8" snapActive="1" snapShown="1" overlayOpacity="0.330"
-                 fixedSize="1" initialWidth="410" initialHeight="200">
+                 fixedSize="1" initialWidth="430" initialHeight="200">
   <BACKGROUND backgroundColour="0"/>
   <SLIDER name="new slider" id="35b3b41928608aff" memberName="m_slOrder"
           virtualName="" explicitFocusOrder="0" pos="250 97 55 55" min="1.00000000000000000000"

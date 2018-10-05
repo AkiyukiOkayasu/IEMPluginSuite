@@ -48,6 +48,12 @@
 #include "../../resources/lookAndFeel/IEM_LaF.h"
 #include "../../resources/customComponents/TitleBar.h"
 #include "../../resources/customComponents/SimpleLabel.h"
+//#include "../../resources/customComponents/ReverseSlider.h"
+
+
+//typedef ReverseSlider::SliderAttachment SliderAttachment; // all ReverseSliders will make use of the parameters' valueToText() function
+typedef AudioProcessorValueTreeState::ComboBoxAttachment ComboBoxAttachment;
+typedef AudioProcessorValueTreeState::ButtonAttachment ButtonAttachment;
 //[/Headers]
 
 
@@ -68,7 +74,7 @@ class BinauralAudioProcessorEditor  : public AudioProcessorEditor,
 {
 public:
     //==============================================================================
-    BinauralAudioProcessorEditor (BinauralAudioProcessor* ownerFilter);
+    BinauralAudioProcessorEditor (BinauralAudioProcessor& p, AudioProcessorValueTreeState& vts);
     ~BinauralAudioProcessorEditor();
 
     //==============================================================================
@@ -114,9 +120,16 @@ private:
 
     // lookAndFeel class with the IEM plug-in suite design
     LaF m_globalLaF;
-    TitleBar<NoIOWidget, NoIOWidget> m_title;
-//    TitleBar<AmbisonicIOWidget<MaxAllowedInputOrder>, BinauralIOWidget> title;
-    Footer footer;
+    BinauralAudioProcessor& m_processor;
+    AudioProcessorValueTreeState& m_valueTreeState;
+    TitleBar<AmbisonicIOWidget<InputOrder>, BinauralIOWidget> m_title;
+    OSCFooter m_footer;
+
+    // Attachments to create a connection between IOWidgets comboboxes
+    // and the associated parameters
+    ScopedPointer<ComboBoxAttachment> m_cbOrderSettingAttachment;
+    ScopedPointer<ComboBoxAttachment> m_cbNormalizationSettingAttachment;
+
     GroupComponent m_group1, m_group2, m_group3;
     SimpleLabel m_silFft, m_silFFTSlider, m_silOsamp, m_silOrder, m_silInfo,
     m_silWeightsInfo, m_silSofaInfo;

@@ -41,7 +41,9 @@ AudioProcessor (BusesProperties()
 //                .withOutput("Output", AudioChannelSet::discreteChannels(64), true)),
 //m_parameters (*this, nullptr),
 //m_oscParams (m_parameters),
-AdaptiveBinauralizer(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate())
+AdaptiveBinauralizer(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
+parameters(*this, nullptr),
+oscParams(parameters)
 {
 //    m_oscParams.createAndAddParameter ("roomZ", "room size z", "m",
 //                                     NormalisableRange<float> (1.0f, 20.0f, 0.01f), 7.0f,
@@ -125,6 +127,28 @@ void BinauralAudioProcessor::setStateInformation (const void* data, int sizeInBy
          }
      }
      paramRestoreProcedure();
+}
+
+
+
+//==============================================================================
+void BinauralAudioProcessor::parameterChanged (const String &parameterID, float newValue)
+{
+//    if (parameterID == "inputOrderSetting")
+//        userChangedIOSettings = true;
+//    else if (parameterID == "applyHeadphoneEq")
+//    {
+//        const int sel (roundToInt(newValue));
+//        if (sel > 0)
+//        {
+//            int sourceDataSize;
+//            String name = headphoneEQs[sel-1].replace("-", "") + "_wav";
+//            auto* sourceData = BinaryData::getNamedResource(name.toUTF8(), sourceDataSize);
+//            if (sourceData == nullptr)
+//                DBG("error");
+//            EQ.loadImpulseResponse(sourceData, sourceDataSize, true, false, 2048, false);
+//        }
+//    }
 }
 
 
@@ -228,7 +252,7 @@ bool BinauralAudioProcessor::hasEditor() const
 
 AudioProcessorEditor* BinauralAudioProcessor::createEditor()
 {
-    return new BinauralAudioProcessorEditor (this);
+    return new BinauralAudioProcessorEditor (*this, parameters);
 }
 
 
@@ -237,4 +261,42 @@ AudioProcessorEditor* BinauralAudioProcessor::createEditor()
 AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new BinauralAudioProcessor();
+}
+
+
+//==============================================================================
+pointer_sized_int BinauralAudioProcessor::handleVstPluginCanDo (int32 index,
+                                                                       pointer_sized_int value, void* ptr, float opt)
+{
+    auto text = (const char*) ptr;
+    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
+    
+    if (matches ("wantsChannelCountNotifications"))
+        return 1;
+    return 0;
+}
+
+//==============================================================================
+void BinauralAudioProcessor::oscMessageReceived (const OSCMessage &message)
+{
+    String prefix ("/" + String(JucePlugin_Name));
+    if (! message.getAddressPattern().toString().startsWith (prefix))
+        return;
+    
+    OSCMessage msg (message);
+    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
+    
+    oscParams.processOSCMessage (msg);
+}
+
+void BinauralAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
+{
+    for (int i = 0; i < bundle.size(); ++i)
+    {
+        auto elem = bundle[i];
+        if (elem.isMessage())
+            oscMessageReceived (elem.getMessage());
+        else if (elem.isBundle())
+            oscBundleReceived (elem.getBundle());
+    }
 }

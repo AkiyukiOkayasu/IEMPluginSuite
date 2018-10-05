@@ -23,16 +23,24 @@
 
 #include "AdaptiveBinauralizer.h"
 
-// ===== OSC ====
-//#include "../../resources/OSCParameterInterface.h"
-//#include "../../resources/OSCReceiverPlus.h"
+#include "../JuceLibraryCode/JuceHeader.h"
+#include "../../resources/IOHelper.h"
+#include <fftw3.h>
 
+// ===== OSC ====
+#include "../../resources/OSCParameterInterface.h"
+#include "../../resources/OSCReceiverPlus.h"
+
+using namespace dsp;
 
 /**
  */
 class BinauralAudioProcessor  : public AudioProcessor,
-                                public AdaptiveBinauralizer
-//                                private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
+                                public AdaptiveBinauralizer,
+                                public AudioProcessorValueTreeState::Listener,
+                                public IOHelper<IOTypes::Ambisonics<>, IOTypes::AudioChannels<2>>,
+                                public VSTCallbackHandler,
+                                private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
 {
     
 public:
@@ -87,12 +95,27 @@ public:
         suspendProcessing(false);
     };
     //==============================================================================
-
+    void parameterChanged (const String &parameterID, float newValue) override;
+    
+    //======== PluginCanDo =========================================================
+    pointer_sized_int handleVstManufacturerSpecific (int32 index, pointer_sized_int value,
+                                                     void* ptr, float opt) override { return 0; };
+    pointer_sized_int handleVstPluginCanDo (int32 index, pointer_sized_int value,
+                                            void* ptr, float opt) override;
+    //==============================================================================
+    
+    //======== OSC =================================================================
+    void oscMessageReceived (const OSCMessage &message) override;
+    void oscBundleReceived (const OSCBundle &bundle) override;
+    OSCReceiverPlus& getOSCReceiver () { return oscReceiver; }
+    
 private:
+    
+    // ====== parameters
+    AudioProcessorValueTreeState parameters;
+    OSCParameterInterface oscParams;
+    OSCReceiverPlus oscReceiver;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BinauralAudioProcessor)
     
-//    AudioProcessorValueTreeState m_parameters;
-//    OSCParameterInterface m_oscParams;
-//    OSCReceiverPlus m_oscReceiver;
 };
