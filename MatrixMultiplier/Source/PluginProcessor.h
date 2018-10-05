@@ -103,10 +103,6 @@ public:
     OSCReceiverPlus& getOSCReceiver () { return oscReceiver; }
     //==============================================================================
 
-    void setMatrix(ReferenceCountedMatrix::Ptr newMatrixToUse)
-    {
-        matTrans.setMatrix(newMatrixToUse);
-    }
 
     File getLastDir() {return lastDir;}
     void setLastDir(File newLastDir);

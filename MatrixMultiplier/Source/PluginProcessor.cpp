@@ -64,7 +64,6 @@ void MatrixMultiplierAudioProcessor::setLastDir(File newLastDir)
     lastDir = newLastDir;
     const var v (lastDir.getFullPathName());
     properties->setValue("configurationFolder", v);
-
 }
 
 //==============================================================================
