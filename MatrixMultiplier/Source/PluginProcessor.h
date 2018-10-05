@@ -112,7 +112,7 @@ public:
     void setLastDir(File newLastDir);
     void loadConfiguration(const File& configurationFile);
 
-    bool messageChanged {true};
+    bool updateMatrixInfo {true};
     String getMessageForEditor() {return messageForEditor;}
 
     ReferenceCountedMatrix::Ptr getCurrentMatrix() {return currentMatrix;}
@@ -133,7 +133,7 @@ private:
     File lastFile;
     ScopedPointer<PropertiesFile> properties;
 
-    String messageForEditor {"Please load a configuration."};
+    String messageForEditor {"Please load a configuration!"};
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MatrixMultiplierAudioProcessor)
 };

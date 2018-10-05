@@ -26,45 +26,44 @@
 
 //==============================================================================
 MatrixMultiplierAudioProcessorEditor::MatrixMultiplierAudioProcessorEditor (MatrixMultiplierAudioProcessor& p, AudioProcessorValueTreeState& vts)
-    : AudioProcessorEditor (&p), processor (p), valueTreeState(vts), footer (p.getOSCReceiver())
+    : AudioProcessorEditor (&p), processor (p), valueTreeState (vts), footer (p.getOSCReceiver())
 {
     // ============== BEGIN: essentials ======================
     // set GUI size and lookAndFeel
-    setResizeLimits(500, 200, 800, 500); // use this to create a resizable GUI
+    setResizeLimits (500, 280, 800, 500); // use this to create a resizable GUI
     setLookAndFeel (&globalLaF);
 
     // make title and footer visible, and set the PluginName
-    addAndMakeVisible(&title);
-    title.setTitle(String("Matrix"),String("Multiplier"));
-    title.setFont(globalLaF.robotoBold, globalLaF.robotoLight);
+    addAndMakeVisible (&title);
+    title.setTitle (String ("Matrix"), String ("Multiplier"));
+    title.setFont (globalLaF.robotoBold, globalLaF.robotoLight);
     addAndMakeVisible (&footer);
     // ============= END: essentials ========================
 
 
     // create the connection between title component's comboBoxes and parameters
-//    cbInputChannelsSettingAttachment = new ComboBoxAttachment(valueTreeState, "inputChannelsSetting", *title.getInputWidgetPtr()->getChannelsCbPointer());
-//    cbOutputChannelsSettingAttachment = new ComboBoxAttachment(valueTreeState, "outputChannelsSetting", *title.getOutputWidgetPtr()->getChannelsCbPointer());
+//    cbInputChannelsSettingAttachment = new ComboBoxAttachment (valueTreeState, "inputChannelsSetting", *title.getInputWidgetPtr()->getChannelsCbPointer());
+//    cbOutputChannelsSettingAttachment = new ComboBoxAttachment (valueTreeState, "outputChannelsSetting", *title.getOutputWidgetPtr()->getChannelsCbPointer());
+
+    addAndMakeVisible(gcConfiguration);
+    gcConfiguration.setText("Matrix Configuration");
 
     addAndMakeVisible(btLoadFile);
     btLoadFile.setButtonText("Load configuration");
-    btLoadFile.setColour(TextButton::buttonColourId, Colours::cornflowerblue);
+    btLoadFile.setColour(TextButton::buttonColourId, Colours::orange);
     btLoadFile.addListener(this);
 
-    addAndMakeVisible(edOutput);
-    edOutput.setMultiLine(true);
-    edOutput.setReadOnly(true);
-    edOutput.setTabKeyUsedAsCharacter(true);
-    edOutput.clear();
-    edOutput.setText(processor.getMessageForEditor());
-    edOutput.setColour(TextEditor::backgroundColourId, Colours::cornflowerblue.withMultipliedAlpha(0.2f));
+    infoBox.setErrorMessage (processor.getMessageForEditor());
+    addAndMakeVisible (infoBox);
+    infoBox.setMatrixConfig (processor.getCurrentMatrix());
 
     // start timer after everything is set up properly
-    startTimer(20);
+    startTimer (20);
 }
 
 MatrixMultiplierAudioProcessorEditor::~MatrixMultiplierAudioProcessorEditor()
 {
-    setLookAndFeel(nullptr);
+    setLookAndFeel (nullptr);
 }
 
 //==============================================================================
@@ -81,50 +80,50 @@ void MatrixMultiplierAudioProcessorEditor::resized()
     const int footerHeight = 25;
     Rectangle<int> area (getLocalBounds());
 
-    Rectangle<int> footerArea (area.removeFromBottom(footerHeight));
-    footer.setBounds(footerArea);
+    Rectangle<int> footerArea (area.removeFromBottom (footerHeight));
+    footer.setBounds (footerArea);
 
-    area.removeFromLeft(leftRightMargin);
-    area.removeFromRight(leftRightMargin);
-    Rectangle<int> headerArea = area.removeFromTop(headerHeight);
+    area.removeFromLeft (leftRightMargin);
+    area.removeFromRight (leftRightMargin);
+    Rectangle<int> headerArea = area.removeFromTop (headerHeight);
     title.setBounds (headerArea);
-    area.removeFromTop(10);
-    area.removeFromBottom(5);
+    area.removeFromTop (10);
+    area.removeFromBottom (5);
     // =========== END: header and footer =================
 
 
+    gcConfiguration.setBounds(area);
+    area.removeFromTop(25);
+    auto buttonArea = area.removeFromTop (21).removeFromLeft (130);
+    btLoadFile.setBounds (buttonArea);
 
-    Rectangle<int> sliderRow = area.removeFromRight(120);
-    btLoadFile.setBounds(sliderRow.removeFromTop(30));
-
-    area.removeFromRight(10);
-    edOutput.setBounds(area);
+    infoBox.setBounds (area);
 }
 
 void MatrixMultiplierAudioProcessorEditor::timerCallback()
 {
     // === update titleBar widgets according to available input/output channel counts
     int maxInSize, maxOutSize;
-    processor.getMaxSize(maxInSize, maxOutSize);
-    title.setMaxSize(maxInSize, maxOutSize);
+    processor.getMaxSize (maxInSize, maxOutSize);
+    title.setMaxSize (maxInSize, maxOutSize);
     // ==========================================
 
-    if (processor.messageChanged)
+    if (processor.updateMatrixInfo)
     {
-        edOutput.clear();
-        edOutput.setText(processor.getMessageForEditor());
-        processor.messageChanged = false;
+        infoBox.setErrorMessage (processor.getMessageForEditor());
+        infoBox.setMatrixConfig (processor.getCurrentMatrix());
+        processor.updateMatrixInfo = false;
     }
 
     ReferenceCountedMatrix::Ptr currentMatrix = processor.getCurrentMatrix();
     if (currentMatrix != nullptr)
     {
-        title.getOutputWidgetPtr()->setSizeIfUnselectable(currentMatrix->getNumOutputChannels());
-        title.getInputWidgetPtr()->setSizeIfUnselectable(currentMatrix->getNumInputChannels());
+        title.getOutputWidgetPtr()->setSizeIfUnselectable (currentMatrix->getNumOutputChannels());
+        title.getInputWidgetPtr()->setSizeIfUnselectable (currentMatrix->getNumInputChannels());
     }
 }
 
-void MatrixMultiplierAudioProcessorEditor::buttonClicked(Button* button)
+void MatrixMultiplierAudioProcessorEditor::buttonClicked (Button* button)
 {
     if (button == &btLoadFile)
     {
@@ -132,7 +131,7 @@ void MatrixMultiplierAudioProcessorEditor::buttonClicked(Button* button)
     }
 }
 
-void MatrixMultiplierAudioProcessorEditor::buttonStateChanged(juce::Button *button)
+void MatrixMultiplierAudioProcessorEditor::buttonStateChanged (juce::Button *button)
 {
 
 }
@@ -145,10 +144,7 @@ void MatrixMultiplierAudioProcessorEditor::loadConfigurationFile()
     if (myChooser.browseForFileToOpen())
     {
         File configurationFile (myChooser.getResult());
-        processor.setLastDir(configurationFile.getParentDirectory());
+        processor.setLastDir (configurationFile.getParentDirectory());
         processor.loadConfiguration (configurationFile);
-
-        edOutput.clear();
-        edOutput.setText(processor.getMessageForEditor());
     }
 }

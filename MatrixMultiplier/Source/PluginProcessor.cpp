@@ -234,33 +234,24 @@ AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 }
 
 
-void MatrixMultiplierAudioProcessor::loadConfiguration(const File& configurationFile)
+void MatrixMultiplierAudioProcessor::loadConfiguration (const File& configurationFile)
 {
     ReferenceCountedMatrix::Ptr tempMatrix = nullptr;
-
-    Result result = ConfigurationHelper::parseFileForTransformationMatrix(configurationFile, &tempMatrix);
-    if (!result.wasOk()) {
-        messageForEditor = result.getErrorMessage();
-        return;
-    }
-
-    lastFile = configurationFile;
-
     String output;
-    if (tempMatrix != nullptr)
+
+    Result result = ConfigurationHelper::parseFileForTransformationMatrix (configurationFile, &tempMatrix);
+    if (! result.wasOk())
     {
-        matTrans.setMatrix(tempMatrix);
-        output += "Configuration loaded successfully!\n";
-        output += "    Name: \t" + tempMatrix->getName() + "\n";
-        output += "    Size: " + String(tempMatrix->getMatrix().getNumRows()) + "x" + String(tempMatrix->getMatrix().getNumColumns()) + " (output x input)\n";
-        output += "    Description: \t" + tempMatrix->getDescription() + "\n";
+        output = "ERROR: Configuration couldn't be loaded!\n";
+        output += result.getErrorMessage();
     }
     else
-        output = "ERROR: something went wrong!";
+        lastFile = configurationFile;
 
+    matTrans.setMatrix (tempMatrix);
     currentMatrix = tempMatrix;
     messageForEditor = output;
-    messageChanged = true;
+    updateMatrixInfo = true;
 }
 
 //==============================================================================

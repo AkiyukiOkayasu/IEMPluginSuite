@@ -32,6 +32,7 @@
 //Custom Components
 #include "../../resources/customComponents/ReverseSlider.h"
 #include "../../resources/customComponents/SimpleLabel.h"
+#include "../../resources/customComponents/MatrixMultiplicationInfoBox.h"
 
 
 typedef ReverseSlider::SliderAttachment SliderAttachment; // all ReverseSliders will make use of the parameters' valueToText() function
@@ -75,17 +76,15 @@ private:
         - AmbisonicIOWidget
         - DirectivitiyIOWidget
      */
-    TitleBar<AudioChannelsIOWidget<0,false>, AudioChannelsIOWidget<0,false>> title;
+    TitleBar<AudioChannelsIOWidget<0, false>, AudioChannelsIOWidget<0, false>> title;
     OSCFooter footer;
     // =============== end essentials ============
 
-    // Attachments to create a connection between IOWidgets comboboxes
-    // and the associated parameters
-//    ScopedPointer<ComboBoxAttachment> cbInputChannelsSettingAttachment;
-//    ScopedPointer<ComboBoxAttachment> cbOutputChannelsSettingAttachment;
-
+    GroupComponent gcConfiguration;
     TextButton btLoadFile;
-    TextEditor edOutput;
+
+    ReferenceCountedDecoder::Ptr lastMatrix = nullptr;
+    MatrixMultiplicationInfoBox infoBox;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MatrixMultiplierAudioProcessorEditor)
 };
