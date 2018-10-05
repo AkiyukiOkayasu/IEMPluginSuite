@@ -25,6 +25,17 @@
 #include <fftw3.h>
 using namespace dsp;
 
+struct MatrixConvolutionInformation
+{
+    int numInputChannels = 0;
+    int numOutputChannels = 0;
+    int partitionSize = 0;
+    int maxNumPartitions = 0;
+    bool isValid = false;
+    String name = "";
+    String description = "";
+};
+
 class MatrixConvolution
 {
 private:
@@ -206,6 +217,21 @@ public:
         prepare (specs);
     }
 
+    const MatrixConvolutionInformation getInfo()
+    {
+        MatrixConvolutionInformation info;
+        info.numInputChannels = matrixSize.inputs;
+        info.numOutputChannels = matrixSize.outputs;
+
+        info.partitionSize = fftSize / 2;
+        info.maxNumPartitions = maxNumPartitions;
+        info.name = "DummyName";
+        info.description = "This is a dummy description!";
+        info.isValid = true;
+
+        return info;
+    }
+
     void prepare (const ProcessSpec& specs)
     {
         const bool blockSizeHasChanged = this->specs.maximumBlockSize != specs.maximumBlockSize;
@@ -217,28 +243,36 @@ public:
         if (! irWasLoaded)
             return;
 
+
+        bool forwardImpulseResponses = false;
+        bool useResampled = specs.sampleRate != irBufferSampleRate;
+
         // TODO: what if two things change? add flag to call forwardImpulseResponses only once per prepare call
-        if (sampleRateHasChanged)
+        if (irHasChanged || sampleRateHasChanged)
         {
-            if (specs.sampleRate == irBufferSampleRate)
-                forwardImpulseResponsesToWorkersAndCreateFFTs();
+            forwardImpulseResponses = true;
+            if (specs.sampleRate == irBufferSampleRate) // no need for resampling
+                useResampled = false;
             else // we need to use resampled IRs
             {
-                if (specs.sampleRate != irBufferResampledSampleRate)
+                if (specs.sampleRate != irBufferResampledSampleRate) // we first need to resample
                     resampleIRs (specs.sampleRate);
-                forwardImpulseResponsesToWorkersAndCreateFFTs (true);
+                useResampled = true;
             }
         }
 
-        if (irHasChanged || blockSizeHasChanged)
+        if (blockSizeHasChanged)
         {
-            forwardImpulseResponsesToWorkersAndCreateFFTs();
+            forwardImpulseResponses = true;
         }
+
+        if (forwardImpulseResponses)
+            forwardImpulseResponsesToWorkersAndCreateFFTs (useResampled);
 
         savedInput.setSize (matrixSize.inputs, fftSize / 2);
         savedInput.clear();
 
-        ringBuffer.setSize (matrixSize.outputs, maxNumberPartitions * fftSize / 2);
+        ringBuffer.setSize (matrixSize.outputs, maxNumPartitions * fftSize / 2);
         ringBuffer.clear();
 
         ringBufferReadPos = 0;
@@ -254,9 +288,15 @@ public:
 
     void forwardImpulseResponsesToWorkersAndCreateFFTs (bool useResampled = false)
     {
+        { // this will prevent the audio thread to process data during an IR change
+            const ScopedLock lock (irChangeLock);
+            workersReady = false;
+        }
+
+
         fftSize = -1;
-        maxNumberPartitions = 0;
-        workersReady = false;
+        maxNumPartitions = 0;
+
 
         const float** channelPointers = useResampled ? irBufferResampled.getArrayOfReadPointers() : irBuffer.getArrayOfReadPointers();
         const int irLength = useResampled ? irBufferResampled.getNumSamples() : irBuffer.getNumSamples();
@@ -270,14 +310,14 @@ public:
             {
                 const int thisWorkersNumPartitions = workers[inCh][outCh]->prepare (channelPointers[channel++], irLength, specs.maximumBlockSize);
                 numPartitions->operator()(inCh, outCh) = thisWorkersNumPartitions;
-
+                DBG(thisWorkersNumPartitions);
                 if (thisWorkersNumPartitions > 0)
                     fftSize = workers[inCh][outCh].get()->getFftSize();
                 else
                     continue;
 
-                if (thisWorkersNumPartitions > maxNumberPartitions)
-                    maxNumberPartitions = thisWorkersNumPartitions;
+                if (thisWorkersNumPartitions > maxNumPartitions)
+                    maxNumPartitions = thisWorkersNumPartitions;
                 if (thisWorkersNumPartitions > tempMaxNumPartitionsPerOutputChannel)
                     tempMaxNumPartitionsPerOutputChannel = thisWorkersNumPartitions;
             }
@@ -285,12 +325,14 @@ public:
         }
 
         irHasChanged = false;
-        if (maxNumberPartitions > 0)
+        if (maxNumPartitions > 0)
         {
             prepareFFTs();
-            workersReady = true;
+            { // this will prevent the audio thread to process data during an IR change
+                const ScopedLock lock (irChangeLock);
+                workersReady = true;
+            }
         }
-
     }
 
     void process (const ProcessContextReplacing<float>& replacingContext)
@@ -306,6 +348,8 @@ public:
         const int numChIn = static_cast<int> (inBlock.getNumChannels());
         const int numChOut = static_cast<int> (outBlock.getNumChannels());
         const int numSamples = static_cast<int> (inBlock.getNumSamples());
+
+        const ScopedLock lock (irChangeLock);
 
         if (! workersReady) // TODO: maybe using locks to prevent IR update during processing
         {
@@ -542,12 +586,11 @@ private:
     std::vector<std::vector<fftwf_plan>> inverseTransforms;
     bool inverseTransformIsPlanned = false;
 
-
-
+    CriticalSection irChangeLock;
 
     // buffers
     AudioBuffer<float> savedInput;
     AudioBuffer<float> ringBuffer;
     int ringBufferReadPos = 0;
-    int maxNumberPartitions = 0;
+    int maxNumPartitions = 0;
 };

@@ -102,17 +102,27 @@ public:
     OSCReceiverPlus& getOSCReceiver () { return oscReceiver; }
     //==============================================================================
 
+    File getLastDir() {return lastDir;}
+    void setLastDir (File newLastDir);
+    void loadConfiguration (const File& configurationFile);
+
+    bool updateInfo {true};
+    const MatrixConvolutionInformation getCurrentInfo() {return matrixConvolution.getInfo();}
+    String getMessageForEditor() {return messageForEditor;}
 
 private:
     // ====== parameters
     AudioProcessorValueTreeState parameters;
     OSCParameterInterface oscParams;
     OSCReceiverPlus oscReceiver;
-    
-    // list of used audio parameters
-    float *inputChannelsSetting, *outputOrderSetting, *useSN3D, *param1, *param2;
+
+    File lastDir;
+    File lastFile;
+    ScopedPointer<PropertiesFile> properties;
 
     MatrixConvolution matrixConvolution;
+
+    String messageForEditor {"Please load a configuration!"};
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MatrixConvolverAudioProcessor)
 };

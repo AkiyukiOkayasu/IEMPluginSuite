@@ -32,6 +32,7 @@
 //Custom Components
 #include "../../resources/customComponents/ReverseSlider.h"
 #include "../../resources/customComponents/SimpleLabel.h"
+#include "../../resources/customComponents/MatrixConvolutionInfoBox.h"
 
 
 typedef ReverseSlider::SliderAttachment SliderAttachment; // all ReverseSliders will make use of the parameters' valueToText() function
@@ -41,7 +42,7 @@ typedef AudioProcessorValueTreeState::ButtonAttachment ButtonAttachment;
 //==============================================================================
 /**
 */
-class MatrixConvolverAudioProcessorEditor  : public AudioProcessorEditor, private Timer
+class MatrixConvolverAudioProcessorEditor  : public AudioProcessorEditor, private Timer, private Button::Listener
 {
 public:
     MatrixConvolverAudioProcessorEditor (MatrixConvolverAudioProcessor&, AudioProcessorValueTreeState&);
@@ -53,6 +54,9 @@ public:
 
 
     void timerCallback() override;
+    void buttonClicked (Button* button) override;
+    void buttonStateChanged (Button* button) override;
+    void loadConfigurationFile();
 
 private:
     // ====================== begin essentials ==================
@@ -75,8 +79,11 @@ private:
     OSCFooter footer;
     // =============== end essentials ============
 
+    GroupComponent gcConfiguration;
+    TextButton btLoadFile;
 
-
+    MatrixConvolutionInfoBox infoBox;
+    MatrixConvolutionInformation info;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MatrixConvolverAudioProcessorEditor)
 };

@@ -38,63 +38,32 @@ MatrixConvolverAudioProcessor::MatrixConvolverAudioProcessor()
 #endif
 parameters (*this, nullptr), oscParams (parameters)
 {
-    oscParams.createAndAddParameter ("inputChannelsSetting", "Number of input channels ", "",
-                                     NormalisableRange<float> (0.0f, 10.0f, 1.0f), 0.0f,
-                                     [](float value) {return value < 0.5f ? "Auto" : String (value);}, nullptr);
-
-    oscParams.createAndAddParameter ("outputOrderSetting", "Ambisonic Order", "",
-                                      NormalisableRange<float> (0.0f, 8.0f, 1.0f), 0.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f && value < 1.5f) return "0th";
-                                          else if (value >= 1.5f && value < 2.5f) return "1st";
-                                          else if (value >= 2.5f && value < 3.5f) return "2nd";
-                                          else if (value >= 3.5f && value < 4.5f) return "3rd";
-                                          else if (value >= 4.5f && value < 5.5f) return "4th";
-                                          else if (value >= 5.5f && value < 6.5f) return "5th";
-                                          else if (value >= 6.5f && value < 7.5f) return "6th";
-                                          else if (value >= 7.5f) return "7th";
-                                          else return "Auto";},
-                                      nullptr);
-    oscParams.createAndAddParameter ("useSN3D", "Normalization", "",
-                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f) return "SN3D";
-                                         else return "N3D";
-                                     }, nullptr);
-
-    oscParams.createAndAddParameter ("param1", "Parameter 1", "",
-                                     NormalisableRange<float> (-10.0f, 10.0f, 0.1f), 0.0,
-                                     [](float value) {return String (value);}, nullptr);
-
-    oscParams.createAndAddParameter ("param2", "Parameter 2", "dB",
-                                     NormalisableRange<float> (-50.0f, 0.0f, 0.1f), -10.0,
-                                     [](float value) {return String (value, 1);}, nullptr);
-
     // this must be initialised after all calls to createAndAddParameter().
     parameters.state = ValueTree (Identifier ("MatrixConvolver"));
     // tip: you can also add other values to parameters.state, which are also saved and restored when the session is closed/reopened
 
 
-    // get pointers to the parameters
-    inputChannelsSetting = parameters.getRawParameterValue ("inputChannelsSetting");
-    outputOrderSetting = parameters.getRawParameterValue ("outputOrderSetting");
-    useSN3D = parameters.getRawParameterValue ("useSN3D");
-    param1 = parameters.getRawParameterValue ("param1");
-    param2 = parameters.getRawParameterValue ("param2");
+    PropertiesFile::Options options;
+    options.applicationName     = "MatrixConvolver";
+    options.filenameSuffix      = "settings";
+    options.folderName          = "IEM";
+    options.osxLibrarySubFolder = "Preferences";
 
-
-    // add listeners to parameter changes
-    parameters.addParameterListener ("inputChannelsSetting", this);
-    parameters.addParameterListener ("outputOrderSetting", this);
-    parameters.addParameterListener ("useSN3D", this);
-    parameters.addParameterListener ("param1", this);
-    parameters.addParameterListener ("param2", this);
+    properties = new PropertiesFile (options);
+    lastDir = File(properties->getValue ("configurationFolder"));
 
     oscReceiver.addListener (this);
 }
 
 MatrixConvolverAudioProcessor::~MatrixConvolverAudioProcessor()
 {
+}
+
+void MatrixConvolverAudioProcessor::setLastDir (File newLastDir)
+{
+    lastDir = newLastDir;
+    const var v (lastDir.getFullPathName());
+    properties->setValue ("configurationFolder", v);
 }
 
 //==============================================================================
@@ -162,7 +131,7 @@ void MatrixConvolverAudioProcessor::changeProgramName (int index, const String& 
 //==============================================================================
 void MatrixConvolverAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    checkInputAndOutput (this, *inputChannelsSetting, *outputOrderSetting, true);
+    checkInputAndOutput (this, 0, 0, true);
 
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
@@ -174,7 +143,7 @@ void MatrixConvolverAudioProcessor::prepareToPlay (double sampleRate, int sample
 
     matrixConvolution.loadImpulseResponses();
     matrixConvolution.prepare (specs);
-
+    updateInfo = true;
 }
 
 void MatrixConvolverAudioProcessor::releaseResources()
@@ -192,7 +161,7 @@ bool MatrixConvolverAudioProcessor::isBusesLayoutSupported (const BusesLayout& l
 
 void MatrixConvolverAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
-    checkInputAndOutput (this, *inputChannelsSetting, *outputOrderSetting, false);
+    checkInputAndOutput (this, 0, 0, false);
     ScopedNoDenormals noDenormals;
 
     const int totalNumInputChannels  = getTotalNumInputChannels();
@@ -222,6 +191,7 @@ void MatrixConvolverAudioProcessor::getStateInformation (MemoryBlock& destData)
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
     auto state = parameters.copyState();
+    state.setProperty("lastOpenedConfigurationFile", var(lastFile.getFullPathName()), nullptr);
     state.setProperty ("OSCPort", var (oscReceiver.getPortNumber()), nullptr);
     std::unique_ptr<XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
@@ -237,6 +207,15 @@ void MatrixConvolverAudioProcessor::setStateInformation (const void* data, int s
         if (xmlState->hasTagName (parameters.state.getType()))
         {
             parameters.replaceState (ValueTree::fromXml (*xmlState));
+            if (parameters.state.hasProperty ("lastOpenedConfigurationFile"))
+            {
+                Value val = parameters.state.getPropertyAsValue ("lastOpenedConfigurationFile", nullptr);
+                if (val.getValue().toString() != "")
+                {
+                    const File f (val.getValue().toString());
+                    loadConfiguration (f);
+                }
+            }
             if (parameters.state.hasProperty ("OSCPort"))
             {
                 oscReceiver.connect (parameters.state.getProperty ("OSCPort", var (-1)));
@@ -258,6 +237,28 @@ void MatrixConvolverAudioProcessor::updateBuffers()
     DBG ("IOHelper:  input size: " << input.getSize());
     DBG ("IOHelper: output size: " << output.getSize());
 }
+
+//==============================================================================
+void MatrixConvolverAudioProcessor::loadConfiguration (const File& configurationFile)
+{
+//    ReferenceCountedMatrix::Ptr tempMatrix = nullptr;
+//    String output;
+//
+//    Result result = ConfigurationHelper::parseFileForTransformationMatrix (configurationFile, &tempMatrix);
+//    if (! result.wasOk())
+//    {
+//        output = "ERROR: Configuration couldn't be loaded!\n";
+//        output += result.getErrorMessage();
+//    }
+//    else
+//        lastFile = configurationFile;
+//
+//    matTrans.setMatrix (tempMatrix);
+//    currentMatrix = tempMatrix;
+//    messageForEditor = output;
+//    updateMatrixInfo = true;
+}
+
 
 //==============================================================================
 pointer_sized_int MatrixConvolverAudioProcessor::handleVstPluginCanDo (int32 index,

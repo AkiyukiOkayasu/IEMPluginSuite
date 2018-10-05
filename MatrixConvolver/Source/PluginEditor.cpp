@@ -41,7 +41,17 @@ MatrixConvolverAudioProcessorEditor::MatrixConvolverAudioProcessorEditor (Matrix
     addAndMakeVisible (&footer);
     // ============= END: essentials ========================
 
+    addAndMakeVisible (gcConfiguration);
+    gcConfiguration.setText ("Matrix Configuration");
 
+    addAndMakeVisible (btLoadFile);
+    btLoadFile.setButtonText ("Load configuration");
+    btLoadFile.setColour (TextButton::buttonColourId, Colours::orange);
+    btLoadFile.addListener (this);
+
+    infoBox.setErrorMessage (processor.getMessageForEditor());
+    addAndMakeVisible (infoBox);
+    infoBox.setInformation (processor.getCurrentInfo());
 
     // start timer after everything is set up properly
     startTimer (20);
@@ -78,13 +88,12 @@ void MatrixConvolverAudioProcessorEditor::resized()
     // =========== END: header and footer =================
 
 
-    // try to not use explicit coordinates to position your GUI components
-    // the removeFrom...() methods are quite handy to create scalable areas
-    // best practice would be the use of flexBoxes...
-    // the following is medium level practice ;-)
-    Rectangle<int> sliderRow = area.removeFromTop (50);
+    gcConfiguration.setBounds(area);
+    area.removeFromTop(25);
+    auto buttonArea = area.removeFromTop (21).removeFromLeft (130);
+    btLoadFile.setBounds (buttonArea);
 
-
+    infoBox.setBounds (area);
 }
 
 void MatrixConvolverAudioProcessorEditor::timerCallback()
@@ -95,5 +104,42 @@ void MatrixConvolverAudioProcessorEditor::timerCallback()
     title.setMaxSize (maxInSize, maxOutSize);
     // ==========================================
 
-    // insert stuff you want to do be done at every timer callback
+    if (processor.updateInfo)
+    {
+        info = processor.getCurrentInfo();
+        infoBox.setErrorMessage (processor.getMessageForEditor());
+        infoBox.setInformation (info);
+        processor.updateInfo = false;
+    }
+
+    title.getOutputWidgetPtr()->setSizeIfUnselectable (info.numOutputChannels);
+    title.getInputWidgetPtr()->setSizeIfUnselectable (info.numInputChannels);
 }
+
+void MatrixConvolverAudioProcessorEditor::buttonClicked (Button* button)
+{
+    if (button == &btLoadFile)
+    {
+        loadConfigurationFile();
+    }
+}
+
+
+void MatrixConvolverAudioProcessorEditor::buttonStateChanged (juce::Button *button)
+{
+
+}
+
+void MatrixConvolverAudioProcessorEditor::loadConfigurationFile()
+{
+    FileChooser myChooser ("Please select the configuration you want to load...",
+                           processor.getLastDir().exists() ? processor.getLastDir() : File::getSpecialLocation (File::userHomeDirectory),
+                           "*.json");
+    if (myChooser.browseForFileToOpen())
+    {
+        File configurationFile (myChooser.getResult());
+        processor.setLastDir (configurationFile.getParentDirectory());
+        processor.loadConfiguration (configurationFile);
+    }
+}
+
