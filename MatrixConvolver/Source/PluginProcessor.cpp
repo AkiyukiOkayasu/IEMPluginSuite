@@ -241,6 +241,18 @@ void MatrixConvolverAudioProcessor::updateBuffers()
 //==============================================================================
 void MatrixConvolverAudioProcessor::loadConfiguration (const File& configurationFile)
 {
+    AudioBuffer<float> buffer;
+    double sampleRate;
+    String name;
+    String description;
+    String output;
+
+    Result result = ConfigurationHelper::parseFileForConvolutionMatrix (configurationFile, buffer, sampleRate, &name, &description);
+    if (! result.wasOk())
+        DBG (result.getErrorMessage());
+    else
+        DBG ("everything went fine!");
+    
 //    ReferenceCountedMatrix::Ptr tempMatrix = nullptr;
 //    String output;
 //
@@ -255,8 +267,8 @@ void MatrixConvolverAudioProcessor::loadConfiguration (const File& configuration
 //
 //    matTrans.setMatrix (tempMatrix);
 //    currentMatrix = tempMatrix;
-//    messageForEditor = output;
-//    updateMatrixInfo = true;
+    messageForEditor = output;
+    updateInfo = true;
 }
 
 

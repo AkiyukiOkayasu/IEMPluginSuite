@@ -35,6 +35,8 @@
     </GROUP>
     <FILE id="XV2IXz" name="MatrixConvolution.h" compile="0" resource="0"
           file="../resources/MatrixConvolution.h"/>
+    <FILE id="M4PDYb" name="ConfigurationHelper.h" compile="0" resource="0"
+          file="../resources/ConfigurationHelper.h"/>
   </MAINGROUP>
   <EXPORTFORMATS>
     <XCODE_MAC targetFolder="Builds/MacOSX" externalLibraries="fftw3f">

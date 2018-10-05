@@ -198,7 +198,7 @@ public:
     /**
      Loads a JSON-file (fileToParse) and tries to parse for a ConvolutionMatrix object. If successful, writes the convolution data into the destination AudioBuffer (dest).
      */
-    static Result parseFileForConvolutionMatrix (const File& fileToParse, AudioBuffer<float>& dest, String* name = nullptr, String* description = nullptr)
+    static Result parseFileForConvolutionMatrix (const File& fileToParse, AudioBuffer<float>& dest, double& sampleRate, String* name = nullptr, String* description = nullptr)
     {
         // parsing configuration file
         var parsedJson;
@@ -209,11 +209,11 @@ public:
         }
 
         // looking for a 'ConvolutionMatrix' object
-        if (! parsedJson.hasProperty ("Decoder"))
+        if (! parsedJson.hasProperty ("ConvolutionMatrix"))
             return Result::fail ("No 'ConvolutionMatrix' object found in the configuration file.");
 
-        var cmVar = parsedJson.getProperty ("ConvolutionMatrix", parsedJson);
-        Result result = getDataFromConvolutionMatrix (cmVar, dest);
+        var cmVar = parsedJson.getProperty ("ConvolutionMatrix", var(""));
+        Result result = getDataFromConvolutionMatrix (cmVar, fileToParse.getParentDirectory(), dest, sampleRate);
 
         if (! result.wasOk())
             return Result::fail (result.getErrorMessage());
@@ -231,17 +231,160 @@ public:
             if (descriptionVar.isString())
                 *description = descriptionVar.toString();
         }
-        //parsedJson.getProperty("Name", var("")), parsedJson.getProperty("Description", var(""))
 
         return Result::ok();
     }
 
-    static Result getDataFromConvolutionMatrix (var cmVar, AudioBuffer<float>& dest)
+    /**
+     Parses a 'ConvolutionMatrix' object for ConvolutionData and loads its content into the AudioBuffer (dest).
+     */
+    static Result getDataFromConvolutionMatrix (var cmVar, File directory, AudioBuffer<float>& dest, double& sampleRate)
     {
-        // not yet implemented
+        if (! cmVar.hasProperty ("ConvolutionData"))
+            return Result::fail ("No 'ConvolutionData' object found within the 'ConvolutionMatrix' object.");
+
+        var convData = cmVar.getProperty ("ConvolutionData", var(""));
+
+        // scan audio files
+        std::vector<File> fileList;
+        std::vector<std::vector<std::pair<int, int>>> inOutChannels;
+        Result fileScanResult = getListOfAudioFilesFromConvolutionData (convData, directory, fileList, inOutChannels);
+        if (! fileScanResult.wasOk())
+            return Result::fail (fileScanResult.getErrorMessage());
+
+        const int nFiles = static_cast<int> (fileList.size());
+        const int nRawData = 0;
+
+        if (nFiles + nRawData == 0)
+            return Result::fail ("Couldn't find any data in 'ConvolutionData' object.");
+
+        // read files, check length
+        int maxFileSamples = 0;
+        int numInputChannels = 0;
+        int numOutputChannels = 0;
+        sampleRate = -1;
+
+        AudioFormatManager formatManager;
+        formatManager.registerBasicFormats();
+        for (int f = 0; f < nFiles; ++f)
+        {
+            auto reader = formatManager.createReaderFor (fileList[f]);
+            if (reader == nullptr)
+                return Result::fail ("Could not read format of file " + fileList[f].getFullPathName() + "!");
+
+            if (reader->lengthInSamples > maxFileSamples)
+                maxFileSamples = static_cast<int> (reader->lengthInSamples);
+
+            if (reader->numChannels != inOutChannels[f].size())
+                return Result::fail ("Number of channels (" + String (reader->numChannels) + ") of file " + fileList[f].getFullPathName() + " does not match number of channel-pairs (" + String (inOutChannels[f].size()) + ")!");
+
+            if (f == 0)
+                sampleRate = reader->sampleRate;
+            else if (sampleRate != reader->sampleRate)
+                return Result::fail ("Audiofile with index " + String (f + 1) + " has a different samplerate (" + String (reader->sampleRate) + ") than the other files (" + String (sampleRate) + ")!");
+
+            for (int c = 0; c < reader->numChannels; ++c)
+            {
+                auto pair = inOutChannels[f][c];
+                if (pair.first > numInputChannels)
+                    numInputChannels = pair.first;
+                if (pair.second > numOutputChannels)
+                    numOutputChannels = pair.second;
+            }
+            delete reader;
+        }
+        DBG ("maxFileSamples: " << maxFileSamples << " numInputChannels: " << numInputChannels << " numOutputChannels: " << numOutputChannels);
+
+        // < insert code for raw data here >
+        const int numChannels = numInputChannels * numOutputChannels;
+        if (numChannels > 4096 && ! convData.hasProperty ("IKnowWhatIAmDoingPleaseLetMeCreateSoManyConvolutionEngines"))
+            return Result::fail ("This configuration file would create more than 4096 convolution engines. If you are really willing to do this, add a 'IKnowWhatIAmDoingPleaseLetMeCreateSoManyConvolutionEngines' attribute to the 'ConvolutionData' object!");
+
+        dest.setSize (numChannels, maxFileSamples);
+        dest.clear();
+
+        for (int f = 0; f < nFiles; ++f)
+        {
+            auto reader = formatManager.createReaderFor (fileList[f]);
+            AudioBuffer<float> fileContent;
+            fileContent.setSize (static_cast<int> (reader->numChannels), static_cast<int> (reader->lengthInSamples));
+            reader->read (&fileContent, 0, static_cast<int> (reader->lengthInSamples), 0, true, true);
+
+            for (int ch = 0; ch < reader->numChannels; ++ch)
+            {
+                auto pair = inOutChannels[f][ch];
+                const int destChannel = numOutputChannels * (pair.first - 1) + (pair.second - 1);
+                dest.copyFrom (destChannel, 0, fileContent, ch, 0, fileContent.getNumSamples());
+            }
+
+            delete reader;
+        }
+
         return Result::ok();
     }
 
+    static Result getListOfAudioFilesFromConvolutionData (var convData, File directory, std::vector<File>& fileList, std::vector<std::vector<std::pair<int, int>>>& inOutChannels)
+    {
+        if (! convData.hasProperty ("AudioFiles"))
+            return Result::ok(); // no audio files, that's okay!
+
+        var fileArray = convData.getProperty ("AudioFiles", var(""));
+        if (! fileArray.isArray())
+            return Result::fail ("'AudioFiles' is not an array.");
+
+        const int nFiles = fileArray.size();
+        fileList.resize (nFiles);
+        inOutChannels.resize (nFiles);
+
+        for (int f = 0; f < nFiles; ++f)
+        {
+            var fileInfo = fileArray[f];
+            if (! fileInfo.hasProperty ("FilePath"))
+                return Result::fail ("File with index " + String (f + 1) + " has no attribute 'FilePath'!");
+            if (! fileInfo.hasProperty ("InOutChannelMapping"))
+                return Result::fail ("File with index " + String (f + 1) + " has no attribute 'InOutChannelMapping'!");
+
+            var filePath = fileInfo.getProperty ("FilePath", var(""));
+            if (! filePath.isString())
+                return Result::fail ("'FilePath' attribute of file with index" + String (f + 1) + "is not a string!");
+
+            File file (String (directory.getFullPathName() + File::getSeparatorString() + filePath.toString()));
+
+            if (! file.exists())
+                return Result::fail ("File '" + file.getFullPathName() + "' does not exist!");
+
+            fileList[f] = file;
+
+            var channelList = fileInfo.getProperty ("InOutChannelMapping", var(""));
+            if (! channelList.isArray())
+                return Result::fail ("'InOutChannelMapping' of file with index " + String (f + 1) + "is not an array!");
+
+            const int nChannels = channelList.size();
+            if (nChannels == 0)
+                return Result::fail ("'InOutChannelMapping' array is empty!");
+
+            inOutChannels[f].resize (nChannels);
+
+            for (int c = 0; c < nChannels; ++c)
+            {
+                var channels = channelList[c];
+                if (! channels.isArray())
+                    return Result::fail ("'InOutChannelMapping' of file " + String (f + 1) + " and channel pair " + String (c + 1) + " is not an array!");
+
+                if (channels.size() != 2)
+                    return Result::fail ("'InOutChannelMapping' array elements of file " + String (f + 1) + " need to have exactly two sub-elements!");
+
+                if ((channels[0].isInt() || channels[0].isInt64()) && (channels[1].isInt() || channels[1].isInt64()))
+                {
+                    inOutChannels[f][c].first = channels[0];
+                    inOutChannels[f][c].second = channels[1];
+                }
+                else
+                    return Result::fail ("'InOutChannelMapping' array sub-elements have to be integer!");
+            }
+        }
+        return Result::ok();
+    }
 
 
 #endif // #if CONFIGURATIONHELPER_ENABLE_MATRIXCONVOLUTION_METHODS

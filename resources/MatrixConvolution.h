@@ -243,11 +243,9 @@ public:
         if (! irWasLoaded)
             return;
 
-
         bool forwardImpulseResponses = false;
         bool useResampled = specs.sampleRate != irBufferSampleRate;
 
-        // TODO: what if two things change? add flag to call forwardImpulseResponses only once per prepare call
         if (irHasChanged || sampleRateHasChanged)
         {
             forwardImpulseResponses = true;
@@ -310,7 +308,6 @@ public:
             {
                 const int thisWorkersNumPartitions = workers[inCh][outCh]->prepare (channelPointers[channel++], irLength, specs.maximumBlockSize);
                 numPartitions->operator()(inCh, outCh) = thisWorkersNumPartitions;
-                DBG(thisWorkersNumPartitions);
                 if (thisWorkersNumPartitions > 0)
                     fftSize = workers[inCh][outCh].get()->getFftSize();
                 else
