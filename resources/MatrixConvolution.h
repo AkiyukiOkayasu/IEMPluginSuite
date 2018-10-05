@@ -27,31 +27,12 @@ using namespace dsp;
 
 class MatrixConvolution
 {
-    float calculateSumAbs (float* src, int numSamples)
-    {
-        float sum = 0.0f;
-        for (int i = 0; i < numSamples; ++i)
-        {
-            sum += abs (src[i]);
-        }
-        return sum;
-    }
-
+private:
     class Worker
     {
     public:
         Worker() {};
         ~Worker() {};
-
-        float calculateSumAbs (float* src, int numSamples)
-        {
-            float sum = 0.0f;
-            for (int i = 0; i < numSamples; ++i)
-            {
-                sum += abs (src[i]);
-            }
-            return sum;
-        }
 
         /*
          Init worker with a new IR of length numSamples and a partition size expectedBlocksize;
@@ -72,7 +53,6 @@ class MatrixConvolution
             if (expectedBlocksize == 0) // are you kidding me?
                 return 0;
 
-
             // to be efficient, use a power-of-2 partition size
             partitionSize = nextPowerOfTwo (expectedBlocksize);
             numPartitions = static_cast<int> (ceil (static_cast<float> (irLength) / static_cast<float> (partitionSize)));
@@ -85,12 +65,10 @@ class MatrixConvolution
                 frequencyDomainPartitions.push_back (static_cast<fftwf_complex*> (fftwf_malloc (sizeof (fftwf_complex) * (fftSize / 2 + 1))));
             }
 
-
             // prepare fftw (malloc and plan)
             float* fftInput = static_cast<float*> (fftwf_malloc (sizeof(float) * fftSize));
             fftwf_complex* fftOutput = static_cast<fftwf_complex*> (fftwf_malloc (sizeof(fftwf_complex) * (fftSize / 2 + 1)));
             fftwf_plan forwardTransform = fftwf_plan_dft_r2c_1d (fftSize, fftInput, fftOutput, FFTW_ESTIMATE);
-
 
             // transform ir partitions
             int numSamplesLeft = irLength;
@@ -113,7 +91,7 @@ class MatrixConvolution
 
                 // copy transformed data
                 FloatVectorOperations::copy (reinterpret_cast<float*> (frequencyDomainPartitions[p]), reinterpret_cast<float*> (fftOutput), fftSize + 2);
-                DBG("IRs to freq: " << calculateSumAbs (reinterpret_cast<float*> (frequencyDomainPartitions[p]), fftSize + 2));
+
                 numSamplesLeft -= numRead;
             }
 
@@ -138,7 +116,6 @@ class MatrixConvolution
         void process (fftwf_complex* input, std::vector<fftwf_complex*>& outputs)
         {
             const int numSamples = fftSize / 2 + 1;
-            DBG("input: " << calculateSumAbs(reinterpret_cast<float*> (input), fftSize + 2));
             for (int p = 0; p < numPartitions; ++p)
             {
                 fftwf_complex* dest = outputs[p];
@@ -148,7 +125,6 @@ class MatrixConvolution
                     dest[smpl][0] += input[smpl][0] * fact[smpl][0] - input[smpl][1] * fact[smpl][1];
                     dest[smpl][1] += input[smpl][0] * fact[smpl][1] + input[smpl][1] * fact[smpl][0];
                 }
-
             }
         };
 
@@ -164,7 +140,6 @@ class MatrixConvolution
                 fftwf_free(*iter);
             }
             frequencyDomainPartitions.clear();
-
         }
 
     private:
@@ -172,8 +147,6 @@ class MatrixConvolution
         int partitionSize = 0;
         int fftSize = 0;
         std::vector<fftwf_complex*> frequencyDomainPartitions;
-
-
     };
 
     struct MatrixSize
@@ -183,36 +156,31 @@ class MatrixConvolution
     };
 
 public:
-    MatrixConvolution()
-    {
-        //loadImpulseResponses();
-    };
+    MatrixConvolution() {};
 
-    ~MatrixConvolution()
-    {
+    ~MatrixConvolution() {};
 
-    };
-
-    void loadImpulseResponses ()
+    void loadImpulseResponses()
     {
-        referenceWorker = nullptr;
         workers.clear();
 
         // == create dummy IR for testing ==
         const int irLength = 40000;
-        ir.setSize (1, irLength);
-        ir.clear();
+        irBuffer.setSize (4, irLength);
+        irBuffer.clear();
 
         float amp = 1.0f;
         for (int i = 0; i < irLength; i += 1000)
         {
-            ir.setSample (0, i, amp);
+            irBuffer.setSample (0, i, amp);
+            irBuffer.setSample (2, i, 1 - amp);
             amp = amp * 0.9;
         }
-        //ir.setSample (0, 0, 1.0f);
+        irBuffer.setSample (1, 0, 1.0);
+        irBuffer.setSample (3, 0, 1.0);
 
         // dummy size
-        matrixSize = {1, 1};
+        matrixSize = {2, 2};
 
         // create workers
         workers.resize (matrixSize.inputs);
@@ -220,7 +188,7 @@ public:
         {
             workers[i].resize(matrixSize.outputs);
             for (int o = 0; o < matrixSize.outputs; ++o)
-                workers[i][i].reset (new Worker());
+                workers[i][o].reset (new Worker());
         }
 
         // allocate memory for numPartitions matrix
@@ -228,59 +196,75 @@ public:
 
         irHasChanged = true;
         prepare (specs);
-
-
     }
+
     void prepare (const ProcessSpec& specs)
     {
         const bool blockSizeHasChanged = this->specs.maximumBlockSize != specs.maximumBlockSize;
         const bool sampleRateHasChanged = this->specs.sampleRate != specs.sampleRate;
         const bool numberOfChannelsHasChanged = this->specs.numChannels != specs.numChannels;
 
-        referenceWorker = nullptr;
+        this->specs = specs;
 
         if (sampleRateHasChanged)
         {
             // TODO: resample IRs
         }
 
-
         if (irHasChanged || blockSizeHasChanged)
         {
-            maxNumberPartitions = 0;
-            DBG ("Preparing workers");
-            maxNumPartitionsPerOutputChannel.clear();
-            for (int outCh = 0; outCh < matrixSize.outputs; ++outCh)
-            {
-                int tempMaxNumPartitionsPerOutputChannel = 0;
-                for (int inCh = 0; inCh < matrixSize.inputs; ++inCh)
-                {
-                    const int thisWorkersNumPartitions = workers[inCh][outCh]->prepare (ir.getReadPointer(0), 40000 , specs.maximumBlockSize);
-                    numPartitions->operator()(inCh, outCh) = thisWorkersNumPartitions;
-                    if (thisWorkersNumPartitions > maxNumberPartitions)
-                        maxNumberPartitions = thisWorkersNumPartitions;
-                    if (thisWorkersNumPartitions > tempMaxNumPartitionsPerOutputChannel)
-                        tempMaxNumPartitionsPerOutputChannel = thisWorkersNumPartitions;
-
-                    if (referenceWorker == nullptr || thisWorkersNumPartitions > 0)
-                        referenceWorker = workers[inCh][outCh].get(); // TODO: maybe replace this strategy by just getting the necessary information
-                }
-                maxNumPartitionsPerOutputChannel.push_back (tempMaxNumPartitionsPerOutputChannel);
-            }
-            prepareFFTs();
-            irHasChanged = false;
+            forwardImpulseResponsesToWorkersAndCreateFFTs();
         }
 
 
-        savedInput.setSize (specs.numChannels, fftSize / 2);
+        savedInput.setSize (matrixSize.inputs, fftSize / 2);
         savedInput.clear();
 
         ringBuffer.setSize (matrixSize.outputs, maxNumberPartitions * fftSize / 2);
         ringBuffer.clear();
-        this->specs = specs;
+
     }
 
+    void forwardImpulseResponsesToWorkersAndCreateFFTs (bool useResampled = false)
+    {
+        fftSize = -1;
+        maxNumberPartitions = 0;
+        workersReady = false;
 
+        const float** channelPointers = useResampled ? irBufferResampled.getArrayOfReadPointers() : irBuffer.getArrayOfReadPointers();
+        const int irLength = useResampled ? irBufferResampled.getNumSamples() : irBuffer.getNumSamples();
+
+        int channel = 0; // impulse response buffer iterator
+        maxNumPartitionsPerOutputChannel.clear();
+        for (int outCh = 0; outCh < matrixSize.outputs; ++outCh)
+        {
+            int tempMaxNumPartitionsPerOutputChannel = 0;
+            for (int inCh = 0; inCh < matrixSize.inputs; ++inCh)
+            {
+                const int thisWorkersNumPartitions = workers[inCh][outCh]->prepare (channelPointers[channel++], irLength, specs.maximumBlockSize);
+                numPartitions->operator()(inCh, outCh) = thisWorkersNumPartitions;
+
+                if (thisWorkersNumPartitions > 0)
+                    fftSize = workers[inCh][outCh].get()->getFftSize();
+                else
+                    continue;
+
+                if (thisWorkersNumPartitions > maxNumberPartitions)
+                    maxNumberPartitions = thisWorkersNumPartitions;
+                if (thisWorkersNumPartitions > tempMaxNumPartitionsPerOutputChannel)
+                    tempMaxNumPartitionsPerOutputChannel = thisWorkersNumPartitions;
+            }
+            maxNumPartitionsPerOutputChannel.push_back (tempMaxNumPartitionsPerOutputChannel);
+        }
+
+        irHasChanged = false;
+        if (maxNumberPartitions > 0)
+        {
+            prepareFFTs();
+            workersReady = true;
+        }
+
+    }
 
     void process (const ProcessContextReplacing<float>& replacingContext)
     {
@@ -296,6 +280,11 @@ public:
         const int numChOut = static_cast<int> (outBlock.getNumChannels());
         const int numSamples = static_cast<int> (inBlock.getNumSamples());
 
+        if (! workersReady) // TODO: maybe using locks to prevent IR update during processing
+        {
+            outBlock.clear();
+            return;
+        }
 
 
         // ==== convolve each input channel
@@ -303,6 +292,16 @@ public:
         const int numOutputChannelsToProcess = jmin (matrixSize.outputs, numChOut);
         const int numZerosToPad = jmax (0, fftSize / 2 - numSamples);
         const int partitionSize = fftSize / 2;
+
+        // ==== clear the complex sum buffers
+        for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)
+        {
+            auto currentBuffers = complexSumBuffers[chOut];
+            for (auto iter = currentBuffers.begin(); iter != currentBuffers.end(); ++iter)
+                FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize + 2);
+        }
+
+        // ==== process inputs =====
         for (int ch = 0; ch < numInputChannelsToProcess; ++ch)
         {
             // == transform input ==
@@ -319,17 +318,13 @@ public:
             FloatVectorOperations::copy (savedInput.getWritePointer(ch), forwardTimeDomainBuffer + numSamples, partitionSize);
 
             // forward transform
-            fftwf_execute(forwardTransform);
+            fftwf_execute (forwardTransform);
 
+            // convolution in frequency domain
             for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)
             {
-                auto currentBuffers = complexSumBuffers[chOut];
-                // clear complex sum buffers ==
-                for (auto iter = currentBuffers.begin(); iter != currentBuffers.end(); ++iter)
-                    FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize + 2);
-
                 // let worker do the complex multiplications and add results to the complex sum buffers
-                workers[ch][chOut]->process (forwardFrequencyDomainBuffer, currentBuffers);
+                workers[ch][chOut]->process (forwardFrequencyDomainBuffer, complexSumBuffers[chOut]);
             }
         }
 
@@ -355,11 +350,10 @@ public:
                 FloatVectorOperations::add (ringBuffer.getWritePointer (chOut) + start2, inverseTimeDomainBuffer + partitionSize + num1, num2);
             }
 
-
         }
 
 
-        // == read from ringbuffers == TODO: I am very positive that this can be merged with the for loop above
+        // == read from ringbuffers ==
         const int start1 = ringBufferReadPos;
         const int smplsToEnd = ringBuffer.getNumSamples() - start1;
         const int num1 = smplsToEnd > numSamples ? numSamples : smplsToEnd;
@@ -379,19 +373,14 @@ public:
         if (ringBufferReadPos > ringBuffer.getNumSamples())
             ringBufferReadPos -= ringBuffer.getNumSamples();
 
-
     };
 
-    void reset()
-    {
-    }
 
 private:
     void prepareFFTs()
     {
         DBG ("Preparing FFTs");
         resetFFTs();
-        fftSize = referenceWorker->getFftSize(); // get this from referece worker TODO: what if nullptr?
 
         // == forward transforms (input) ==
         // allocate input buffer
@@ -416,7 +405,7 @@ private:
             for (int p = 0; p < maxNumPartitionsPerOutputChannel[outCh]; ++p)
             {
                 complexSumBuffers[outCh].push_back (static_cast<fftwf_complex*> (fftwf_malloc (sizeof(fftwf_complex) * (fftSize / 2 + 1))));
-                inverseTransforms[outCh][p] = fftwf_plan_dft_c2r_1d (fftSize, complexSumBuffers[outCh].back(), inverseTimeDomainBuffer, FFTW_MEASURE);
+                inverseTransforms[outCh][p] = fftwf_plan_dft_c2r_1d (fftSize, complexSumBuffers[outCh][p], inverseTimeDomainBuffer, FFTW_MEASURE);
             }
         }
     };
@@ -437,11 +426,9 @@ private:
         }
 
         // == free inverse transforms
-
         if (inverseTimeDomainBuffer != nullptr)
             fftwf_free (inverseTimeDomainBuffer);
 
-        //std::vector<std::vector<std::vector<fftwf_complex*>>> complexSumBuffers;
         while (complexSumBuffers.size() > 0)
         {
             const auto& outputs = &complexSumBuffers.back();
@@ -454,28 +441,37 @@ private:
             complexSumBuffers.pop_back();
         }
 
-        // std::vector<std::vector<std::vector<fftwf_plan>>> fftwPlans;
-
-        for (auto iterOuts = inverseTransforms.begin(); iterOuts != inverseTransforms.end() ; ++iterOuts)
+        if (inverseTransformIsPlanned)
         {
-            for (auto iterParts = iterOuts->begin(); iterParts != iterOuts->end(); ++iterParts)
+            for (auto iterOuts = inverseTransforms.begin(); iterOuts != inverseTransforms.end() ; ++iterOuts)
             {
-                fftwf_destroy_plan (*iterParts);
+                for (auto iterParts = iterOuts->begin(); iterParts != iterOuts->end(); ++iterParts)
+                {
+                    fftwf_destroy_plan (*iterParts);
+                }
             }
+            inverseTransforms.clear();
+            inverseTransformIsPlanned = false;
         }
-        inverseTransforms.clear();
-
     };
 
 
 
 private:
+    // ---- layout and impulse response buffers --
     MatrixSize matrixSize {0, 0};
-    AudioBuffer<float> ir;
+    AudioBuffer<float> irBuffer; // first all inputs for output 0, then all inputs for output 1, ...
+    double irBufferSamplingRate = -1;
+    AudioBuffer<float> irBufferResampled; // first all inputs for output 0, then all inputs for output 1, ...
+    double irBufferResampledSamplingRate = -1;
+    bool irHasChanged = false;
+
+    bool workersReady = false; // is true, if at least one worker has at least one partition
+
+    ProcessSpec specs {48000.0, 0, 1};
+
     std::vector<std::vector<std::unique_ptr<Worker>>> workers;
 
-    Worker *referenceWorker = nullptr;
-    ProcessSpec specs {48000.0, 0, 1};
     int fftSize = 0;
     std::unique_ptr<Matrix<int>> numPartitions;
     std::vector<int> maxNumPartitionsPerOutputChannel;
@@ -493,10 +489,10 @@ private:
     bool inverseTransformIsPlanned = false;
 
 
-    bool irHasChanged = false;
 
+
+    // buffers
     AudioBuffer<float> savedInput;
-
     AudioBuffer<float> ringBuffer;
     int ringBufferReadPos = 0;
     int maxNumberPartitions = 0;

@@ -198,14 +198,10 @@ void MatrixConvolverAudioProcessor::processBlock (AudioSampleBuffer& buffer, Mid
     const int totalNumInputChannels  = getTotalNumInputChannels();
     const int totalNumOutputChannels = getTotalNumOutputChannels();
 
-
-    AudioBlock<float> abIn (buffer.getArrayOfWritePointers(), 1, buffer.getNumSamples());
-    AudioBlock<float> abOut (buffer.getArrayOfWritePointers() + 1, 1, buffer.getNumSamples());
+    AudioBlock<float> abIn (buffer);
+    AudioBlock<float> abOut (buffer);
     ProcessContextNonReplacing<float> context (abIn, abOut);
     matrixConvolution.process (context);
-
-    float rms = buffer.getRMSLevel (0, 0, buffer.getNumSamples());
-    DBG("RMS: " << rms);
 }
 
 //==============================================================================
