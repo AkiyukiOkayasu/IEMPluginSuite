@@ -21,42 +21,6 @@
  */
 
 
-/*
- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ TODO ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 
- Update parameters only once after starting the plugin!
- 
- partitions must be properly created, even if number of bins is not a multiple
- of NumThreads
- 
- float* m_timeManyFFTWIn; TODO: use buffer write pointer instead of copying...?
- 
- Reale Mikrofoncharakteristiken (eigenes Plugin?)
- 
- LR/FB tauschen Option
- 
- SN3D-Option (ambiX-Paper)
- 
- Alle runtime errors abfangen?
-
- kein resize mit new! (sh vector)
- 
- Was passiert wenn (1) DAW-fs und (2) sofa-fs sich ändern?
- 
- wpinv
- 
- gui error handling (invalid file etc)
- 
- use scoped pointers, don't use delete
- 
- HOA input, advanced generation settings
- 
- 29.03.18 falsche Ordnung angezeigt(30=m_gwOrderMax) beim ersten Oeffnen
- 
- ==============================================================================
- */
-
-
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
