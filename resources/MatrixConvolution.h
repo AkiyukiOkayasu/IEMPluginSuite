@@ -373,6 +373,10 @@ public:
         if (ringBufferReadPos > ringBuffer.getNumSamples())
             ringBufferReadPos -= ringBuffer.getNumSamples();
 
+        // == clear left over channels ==
+        for (int ch = numOutputChannelsToProcess; ch < numChOut; ++ch)
+            FloatVectorOperations::clear (outBlock.getChannelPointer(ch), numSamples);
+
     };
 
 
