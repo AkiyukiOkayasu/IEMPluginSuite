@@ -22,7 +22,6 @@
 
 #pragma once
 #include "../ReferenceCountedMatrix.h"
-#include "../ambisonicTools.h"
 
 //==============================================================================
 /*
