@@ -141,7 +141,6 @@ void MatrixConvolverAudioProcessor::prepareToPlay (double sampleRate, int sample
     specs.numChannels = 1;
     specs.sampleRate = sampleRate;
 
-    matrixConvolution.loadImpulseResponses();
     matrixConvolution.prepare (specs);
     updateInfo = true;
 }
@@ -246,27 +245,16 @@ void MatrixConvolverAudioProcessor::loadConfiguration (const File& configuration
     String name;
     String description;
     String output;
+    int numInputChannels;
+    int numOutputChannels;
 
-    Result result = ConfigurationHelper::parseFileForConvolutionMatrix (configurationFile, buffer, sampleRate, &name, &description);
+    Result result = ConfigurationHelper::parseFileForConvolutionMatrix (configurationFile, buffer, sampleRate, numInputChannels, numOutputChannels, &name, &description);
     if (! result.wasOk())
         DBG (result.getErrorMessage());
     else
-        DBG ("everything went fine!");
-    
-//    ReferenceCountedMatrix::Ptr tempMatrix = nullptr;
-//    String output;
-//
-//    Result result = ConfigurationHelper::parseFileForTransformationMatrix (configurationFile, &tempMatrix);
-//    if (! result.wasOk())
-//    {
-//        output = "ERROR: Configuration couldn't be loaded!\n";
-//        output += result.getErrorMessage();
-//    }
-//    else
-//        lastFile = configurationFile;
-//
-//    matTrans.setMatrix (tempMatrix);
-//    currentMatrix = tempMatrix;
+        matrixConvolution.loadImpulseResponses (buffer, sampleRate, numInputChannels, numOutputChannels);
+
+
     messageForEditor = output;
     updateInfo = true;
 }

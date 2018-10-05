@@ -198,7 +198,7 @@ public:
     /**
      Loads a JSON-file (fileToParse) and tries to parse for a ConvolutionMatrix object. If successful, writes the convolution data into the destination AudioBuffer (dest).
      */
-    static Result parseFileForConvolutionMatrix (const File& fileToParse, AudioBuffer<float>& dest, double& sampleRate, String* name = nullptr, String* description = nullptr)
+    static Result parseFileForConvolutionMatrix (const File& fileToParse, AudioBuffer<float>& dest, double& sampleRate, int& numInputChannels, int& numOutputChannels, String* name = nullptr, String* description = nullptr)
     {
         // parsing configuration file
         var parsedJson;
@@ -213,7 +213,7 @@ public:
             return Result::fail ("No 'ConvolutionMatrix' object found in the configuration file.");
 
         var cmVar = parsedJson.getProperty ("ConvolutionMatrix", var(""));
-        Result result = getDataFromConvolutionMatrix (cmVar, fileToParse.getParentDirectory(), dest, sampleRate);
+        Result result = getDataFromConvolutionMatrix (cmVar, fileToParse.getParentDirectory(), dest, sampleRate, numInputChannels, numOutputChannels);
 
         if (! result.wasOk())
             return Result::fail (result.getErrorMessage());
@@ -238,7 +238,7 @@ public:
     /**
      Parses a 'ConvolutionMatrix' object for ConvolutionData and loads its content into the AudioBuffer (dest).
      */
-    static Result getDataFromConvolutionMatrix (var cmVar, File directory, AudioBuffer<float>& dest, double& sampleRate)
+    static Result getDataFromConvolutionMatrix (var cmVar, File directory, AudioBuffer<float>& dest, double& sampleRate, int& nChIn, int& nChOut)
     {
         if (! cmVar.hasProperty ("ConvolutionData"))
             return Result::fail ("No 'ConvolutionData' object found within the 'ConvolutionMatrix' object.");
@@ -319,7 +319,9 @@ public:
 
             delete reader;
         }
-
+        
+        nChIn = numInputChannels;
+        nChOut = numOutputChannels;
         return Result::ok();
     }
 

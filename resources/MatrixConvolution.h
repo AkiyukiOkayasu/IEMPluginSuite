@@ -171,31 +171,18 @@ public:
 
     ~MatrixConvolution() {};
 
-    void loadImpulseResponses()
+    void loadImpulseResponses (AudioBuffer<float>& buffer, const double sampleRate, const int numInputChannels, const int numOutputChannels)
     {
+        { // prevent processor to use data during update
+            ScopedLock lock (irChangeLock);
+            workersReady = false;
+        }
+        irWasLoaded = false;
         workers.clear();
 
-        // == create dummy IR for testing ==
-        const int irLength = 40000;
-        irBuffer.setSize (4, irLength);
-        irBuffer.clear();
-        irBufferSampleRate = 48000;
-
-        float amp = 1.0f;
-        for (int i = 0; i < irLength; i += 1000)
-        {
-            irBuffer.setSample (0, i, amp);
-            irBuffer.setSample (2, i, 1 - amp);
-            amp = amp * 0.9;
-        }
-        irBuffer.setSample (1, 0, 1.0);
-        irBuffer.setSample (3, 0, 1.0);
-
-        // dummy size
-        matrixSize = {2, 2};
-
-        irWasLoaded = true;
-
+        irBuffer = buffer;
+        irBufferSampleRate = sampleRate;
+        matrixSize = {numInputChannels, numOutputChannels};
 
         // TODO this should become a separat method
         // create workers
@@ -206,6 +193,8 @@ public:
             for (int o = 0; o < matrixSize.outputs; ++o)
                 workers[i][o].reset (new Worker());
         }
+
+        irWasLoaded = true;
 
         // allocate memory for numPartitions matrix
         numPartitions.reset (new Matrix<int> (matrixSize.inputs, matrixSize.outputs));
