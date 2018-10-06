@@ -85,14 +85,16 @@ public:
             g.drawText ("INPUTS:", 0, descEnd, maxAttributeWidth, fontHeight, Justification::bottomRight);
             g.drawText ("OUTPUTS:", 0, descEnd + fontHeight, maxAttributeWidth, fontHeight, Justification::bottomRight);
             g.drawText ("PARTITIONSIZE:", 0, descEnd + 2 * fontHeight, maxAttributeWidth, fontHeight, Justification::bottomRight);
+            g.drawText ("MAX N. PARTS.:", 0, descEnd + 3 * fontHeight, maxAttributeWidth, fontHeight, Justification::bottomRight);
 
             font.setHeight (fontHeight);
             g.setFont (font);
             const int nChIn = info.numInputChannels;
             const int nChOut = info.numOutputChannels;
-            g.drawText (String (nChIn) + " channel" + (nChIn > 1 ? "s" : ""), resStart, descEnd + 1, resWidth, fontHeight, Justification::bottomLeft);
-            g.drawText (String (nChOut) + " channel" + (nChOut > 1 ? "s" : ""), resStart, descEnd + fontHeight + 1, resWidth, fontHeight, Justification::bottomLeft);
+            g.drawText (String (nChIn) + " channel" + (nChIn != 1 ? "s" : ""), resStart, descEnd + 1, resWidth, fontHeight, Justification::bottomLeft);
+            g.drawText (String (nChOut) + " channel" + (nChOut !=  1 ? "s" : ""), resStart, descEnd + fontHeight + 1, resWidth, fontHeight, Justification::bottomLeft);
             g.drawText (String (info.partitionSize) + " samples" , resStart, descEnd + 2 * fontHeight + 1, resWidth, fontHeight, Justification::bottomLeft);
+            g.drawText (String (info.maxNumPartitions) + " partitions" , resStart, descEnd + 3 * fontHeight + 1, resWidth, fontHeight, Justification::bottomLeft);
 
         }
         else
