@@ -313,7 +313,7 @@ public:
             for (int ch = 0; ch < reader->numChannels; ++ch)
             {
                 auto pair = inOutChannels[f][ch];
-                const int destChannel = numOutputChannels * (pair.first - 1) + (pair.second - 1);
+                const int destChannel = (pair.first - 1) + numInputChannels * (pair.second - 1);
                 dest.copyFrom (destChannel, 0, fileContent, ch, 0, fileContent.getNumSamples());
             }
 
