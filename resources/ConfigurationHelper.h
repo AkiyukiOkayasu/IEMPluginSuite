@@ -296,6 +296,8 @@ public:
         DBG ("maxFileSamples: " << maxFileSamples << " numInputChannels: " << numInputChannels << " numOutputChannels: " << numOutputChannels);
 
         // < insert code for raw data here >
+
+
         const int numChannels = numInputChannels * numOutputChannels;
         if (numChannels > 4096 && ! convData.hasProperty ("IKnowWhatIAmDoingPleaseLetMeCreateSoManyConvolutionEngines"))
             return Result::fail ("This configuration file would create more than 4096 convolution engines. If you are really willing to do this, add a 'IKnowWhatIAmDoingPleaseLetMeCreateSoManyConvolutionEngines' attribute to the 'ConvolutionData' object!");
@@ -303,6 +305,7 @@ public:
         dest.setSize (numChannels, maxFileSamples);
         dest.clear();
 
+        // reading from audio files
         for (int f = 0; f < nFiles; ++f)
         {
             auto reader = formatManager.createReaderFor (fileList[f]);
@@ -319,7 +322,10 @@ public:
 
             delete reader;
         }
-        
+
+        // reading raw data
+        // < insert code for raw data here >
+
         nChIn = numInputChannels;
         nChOut = numOutputChannels;
         return Result::ok();
