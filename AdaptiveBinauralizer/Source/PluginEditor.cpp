@@ -191,8 +191,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     // =========== END: header and footer =================
 
     // create the connection between title component's comboBoxes and parameters
-    m_cbOrderSettingAttachment = new ComboBoxAttachment(m_valueTreeState, "inputOrderSetting", *m_title.getInputWidgetPtr()->getOrderCbPointer());
-    m_cbNormalizationSettingAttachment = new ComboBoxAttachment(m_valueTreeState, "useSN3D", *m_title.getInputWidgetPtr()->getNormCbPointer());
+    m_cbNormalizationSettingAttachment = new ComboBoxAttachment(m_valueTreeState, UseSN3DID, *m_title.getInputWidgetPtr()->getNormCbPointer());
 
 
     /* custom components */

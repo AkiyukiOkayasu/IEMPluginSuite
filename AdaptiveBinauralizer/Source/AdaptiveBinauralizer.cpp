@@ -64,15 +64,21 @@ m_gwOrderMax(GenWeightsOrderMax), // HSH
 m_gwOrderMod(GenWeightsOrderMod), //TODO: too high?
 m_gwOrderOut(GenWeightsOrderOut),
 m_gwNumThreads(GenWeightsNumThreads), /* must be even or 0 */
-m_userDataPath("Library/binauralFileTest/"),
+m_userDataPath("Library/binauralFileTest/"),  /* must be followe by a "/" */
 m_eps(numeric_limits<float>::epsilon()),
 m_requestedShOrder(m_defaultSHOrder),
 m_requestedFftSize(DefaultFFTSize),
 m_weightMatMaxShOrd(MaxAllowedExpansionOrder),
+// Debugging:
 m_exTimeCnt(0),
 m_maxExTime(0),
 m_exTimeAcc(0),
-m_exTimeMean(0)
+m_exTimeMean(0),
+// OSC Params
+//m_useSN3D("useSN3D", "Input Normalization", 0.5f, "N3D", "SN3D")
+m_fftSize(nullptr),
+m_shOrder(nullptr),
+m_useSN3D(nullptr)
 {
     // TODO: automatic check
     /* Audio parameters need to be added in child class! */
@@ -178,7 +184,7 @@ void AdaptiveBinauralizer::frequencyProcessing(int task)
     
     /* evaluate spherical harmonics */
     for (int bin=m_startIdx[task]; bin<=m_stopIdx[task]; bin++)
-        SHEval.at(*a_shOrder)(m_doa[X][bin], m_doa[Y][bin], m_doa[Z][bin], m_sh[bin]);
+        SHEval.at(getShOrder())(m_doa[X][bin], m_doa[Y][bin], m_doa[Z][bin], m_sh[bin]);
     
     /* multiply weights */
     multiplyWeights(m_startIdx[task], m_stopIdx[task],
@@ -197,7 +203,7 @@ void AdaptiveBinauralizer::allocAndInit()
     /* freq dependent sh vector [sh][bin] */
     m_sh.resize(m_fftSize2Total+1);
     for (int bin=0; bin<m_fftSize2Total+1; bin++)
-        m_sh[bin] = new float [(int)p2(*a_shOrder+1)];
+        m_sh[bin] = new float [(int)p2(getShOrder()+1)];
 }
 
 
@@ -217,9 +223,9 @@ void AdaptiveBinauralizer::deallocate()
 //==============================================================================
 void AdaptiveBinauralizer::updateAlgorithmParams()
 {
-    *a_fftSize = m_requestedFftSize;
-    updateFFTSize(*a_fftSize);
-    *a_shOrder = m_requestedShOrder;
+    *m_fftSize = static_cast<float>(m_requestedFftSize);
+    updateFFTSize(getFftSize());
+    *m_shOrder = static_cast<float>(m_requestedShOrder);
     m_fs = m_requestedFs;
 }
 
@@ -228,9 +234,9 @@ void AdaptiveBinauralizer::updateAlgorithmParams()
 //==============================================================================
 void AdaptiveBinauralizer::restoreAlgorithmParams()
 {
-    m_requestedFftSize = *a_fftSize;
-    updateFFTSize(*a_fftSize);
-    m_requestedShOrder = *a_shOrder;
+    m_requestedFftSize = getFftSize();
+    updateFFTSize(getFftSize());
+    m_requestedShOrder = getShOrder();
     m_fs = m_requestedFs;
 }
 
@@ -241,7 +247,7 @@ void AdaptiveBinauralizer::loadWeightsAndHandleExceptions()
     if (!m_curWeightsPath.isEmpty()) {
         try {
             loadWeights(/* output: */ m_weightMatMaxShOrd,
-                        /* input:  */ m_curWeightsPath, m_fftSizeTotal, m_fs, *a_shOrder);
+                        /* input:  */ m_curWeightsPath, m_fftSizeTotal, m_fs, getShOrder());
         }
         catch (MyException& e) {
             clearWeights();
@@ -258,7 +264,7 @@ void AdaptiveBinauralizer::loadWeightsAndHandleExceptions()
         }
     }
     
-    if ((*a_shOrder > m_weightMatMaxShOrd) /*|| (*a_inputOrder > orderInMax)*/ ) {
+    if ((getShOrder() > m_weightMatMaxShOrd) /*|| (*a_inputOrder > orderInMax)*/ ) {
         setRequestedShOrder(m_weightMatMaxShOrd);
         updateAlgorithmParams();
     }

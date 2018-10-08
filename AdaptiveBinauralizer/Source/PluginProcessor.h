@@ -31,7 +31,19 @@
 #include "../../resources/OSCParameterInterface.h"
 #include "../../resources/OSCReceiverPlus.h"
 
-using namespace dsp;
+
+const String OSCPortID = "OSCPortID";
+const String WeightsFlnID = "WeightsFlnID";
+const String SearchpathID = "SearchpathID";
+const String UseSN3DID = "UseSN3DID";
+const String UseSN3DName = "Input Normalization";
+const String UseSN3DTrueSetting = "SN3D";
+const String UseSN3DFalseSetting = "N3D";
+const String FFTSizeID = "FFTSizeID";
+const String FFTSizeName = "FFTSizeName";
+const String SHOrderID = "SHOrderID";
+const String SHOrderName = "SHOrderName";
+
 
 /**
  */
@@ -107,14 +119,16 @@ public:
     //======== OSC =================================================================
     void oscMessageReceived (const OSCMessage &message) override;
     void oscBundleReceived (const OSCBundle &bundle) override;
-    OSCReceiverPlus& getOSCReceiver () { return oscReceiver; }
+    OSCReceiverPlus& getOSCReceiver () { return m_oscReceiver; }
     
 private:
     
-    // ====== parameters
-    AudioProcessorValueTreeState parameters;
-    OSCParameterInterface oscParams;
-    OSCReceiverPlus oscReceiver;
+// ====== parameters
+    float* m_useSN3Dptr;
+    float* inputOrderSetting;
+AudioProcessorValueTreeState m_parameters;
+OSCParameterInterface m_oscParams;
+OSCReceiverPlus m_oscReceiver;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BinauralAudioProcessor)
     

@@ -26,10 +26,10 @@
 #include "PluginEditor.h"
 
 
-#define WEIGHTS_FLN_ID "WEIGHTS_FLN_ID"
-#define CUR_SEARCHPATH_ID "CUR_SEARCHPATH_ID"
 
 using namespace std;
+
+
 
 
 //==============================================================================
@@ -37,23 +37,41 @@ BinauralAudioProcessor::BinauralAudioProcessor() :
 AudioProcessor (BusesProperties()
                 .withInput("Input", AudioChannelSet::canonicalChannelSet(pow(InputOrder+1,2)), true)  // W,Y,Z,X
                 .withOutput("Output", AudioChannelSet::stereo(), true)), // L,R
-//                .withInput("Input", AudioChannelSet::discreteChannels(64), true)
-//                .withOutput("Output", AudioChannelSet::discreteChannels(64), true)),
-//m_parameters (*this, nullptr),
-//m_oscParams (m_parameters),
 AdaptiveBinauralizer(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
-parameters(*this, nullptr),
-oscParams(parameters)
+m_parameters(*this, nullptr),
+m_oscParams(m_parameters)
 {
-//    m_oscParams.createAndAddParameter ("roomZ", "room size z", "m",
-//                                     NormalisableRange<float> (1.0f, 20.0f, 0.01f), 7.0f,
-//                                     [](float value) { return String(value, 2); }, nullptr);
-    /* Audio parameters */
-    addParameter(a_fftSize = new AudioParameterInt ("fftSize", "fftSize", m_minFftSize, m_maxFftSize, m_defaultFftSize));
-    addParameter(a_shOrder = new AudioParameterInt ("shOrder", "shOrder", 1, MaxAllowedExpansionOrder, m_defaultSHOrder));
-    allocAfterAddAudioParams();
+    m_oscParams.createAndAddParameter (UseSN3DID, UseSN3DName, "",
+                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return UseSN3DTrueSetting; // SN3D input
+                                         else return UseSN3DFalseSetting; // N3D input
+                                     }, nullptr);
     
-//    m_oscReceiver.addListener (this);
+    m_oscParams.createAndAddParameter (SHOrderID, SHOrderName, "",
+                                       NormalisableRange<float>(1.0f, 100.0f, 1.0f),
+                                       static_cast<float>(getDefaultShOrder()),
+                                       [](float value) { return String(value, 0); }, nullptr);
+
+    m_oscParams.createAndAddParameter (FFTSizeID, FFTSizeName, "",
+                                       NormalisableRange<float>(static_cast<float>(getMinFftSize()),
+                                                                static_cast<float>(getMaxFftSize()),
+                                                                static_cast<float>(getFftSizeStep())),
+                                       static_cast<float>(getDefaultFftSize()),
+                                       [](float value) { return String(value, 0); }, nullptr);
+    
+    // this must be initialised after all calls to createAndAddParameter().
+    m_parameters.state = ValueTree(Identifier ("AdaptiveBinauralizer"));
+    m_useSN3D = m_parameters.getRawParameterValue(UseSN3DID);
+    m_shOrder = m_parameters.getRawParameterValue(SHOrderID);
+    m_fftSize = m_parameters.getRawParameterValue(FFTSizeID);
+
+    m_parameters.addParameterListener(SHOrderID, this);
+    m_parameters.addParameterListener(FFTSizeID, this);
+    
+    m_oscReceiver.addListener (this);
+    
+    allocAfterAddAudioParams();
 }
 
 //==============================================================================
@@ -66,7 +84,7 @@ BinauralAudioProcessor::~BinauralAudioProcessor()
 void BinauralAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     // Use this method as the place to do any pre-playback
-    setLatencySamples(*a_fftSize);
+    setLatencySamples(static_cast<int>(*m_fftSize));
     if (getFs() != sampleRate) {
         setRequestedFs(sampleRate);
         paramChangeProcedure();
@@ -77,6 +95,13 @@ void BinauralAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
 //==============================================================================
 void BinauralAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
+    // Convert SN3D to N3D if selected
+    if (*m_useSN3D >= 0.5f) {
+        for (int ch = 1; ch < buffer.getNumChannels(); ch++)
+            buffer.applyGain(ch, 0, buffer.getNumSamples(), sn3d2n3d[ch]);
+    }
+    
+    // Process samples
     process(buffer);
 }
 
@@ -98,13 +123,11 @@ void BinauralAudioProcessor::getStateInformation (MemoryBlock& destData)
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
     
-    //MemoryOutputStream(destData, true).writeInt(*a_fftSize);
-
-    ScopedPointer<XmlElement> xml (new XmlElement ("FilterParameters"));
-    xml->setAttribute (a_fftSize->name, (int) *a_fftSize);
-    xml->setAttribute (a_shOrder->name, (int) *a_shOrder);
-    xml->setAttribute (WEIGHTS_FLN_ID, m_curWeightsPath);
-    xml->setAttribute (CUR_SEARCHPATH_ID, m_curSearchPath.getFullPathName());
+    auto state = m_parameters.copyState();
+    state.setProperty (OSCPortID, var(m_oscReceiver.getPortNumber()), nullptr);
+    state.setProperty (WeightsFlnID, var(m_curWeightsPath), nullptr);
+    state.setProperty (SearchpathID, var(m_curSearchPath.getFullPathName()), nullptr);
+    std::unique_ptr<XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
 }
 
@@ -115,18 +138,20 @@ void BinauralAudioProcessor::setStateInformation (const void* data, int sizeInBy
     // You should use this method to restore your parameters from this memory block,
     // whose contents will have been created by the getStateInformation() call.
     
-     ScopedPointer<XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
-     if (xmlState != nullptr) {
-         if (xmlState->hasTagName ("FilterParameters")) {
-             *a_fftSize = xmlState->getIntAttribute (a_fftSize->name);
-             *a_shOrder = xmlState->getIntAttribute(a_shOrder->name);
-             m_curWeightsPath = xmlState->getStringAttribute(WEIGHTS_FLN_ID);
-             m_curSearchPath = File(xmlState->getStringAttribute(CUR_SEARCHPATH_ID));
-             cout << "weights file from xml: " <<  xmlState->getStringAttribute(WEIGHTS_FLN_ID) << endl;
-             
-         }
-     }
-     paramRestoreProcedure();
+    
+    std::unique_ptr<XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
+    if (xmlState.get() != nullptr) {
+        if (xmlState->hasTagName (m_parameters.state.getType())) {
+            m_parameters.replaceState (ValueTree::fromXml (*xmlState));
+            if (m_parameters.state.hasProperty (OSCPortID))
+                m_oscReceiver.connect (m_parameters.state.getProperty (OSCPortID, var (-1)));
+            if (m_parameters.state.hasProperty (WeightsFlnID))
+               m_curWeightsPath = xmlState->getStringAttribute(WeightsFlnID);
+            if (m_parameters.state.hasProperty (SearchpathID))
+                m_curSearchPath = xmlState->getStringAttribute(SearchpathID);
+        }
+    }
+    paramRestoreProcedure();
 }
 
 
@@ -151,20 +176,6 @@ void BinauralAudioProcessor::parameterChanged (const String &parameterID, float 
 //    }
 }
 
-
-
-//==============================================================================
-//void BinauralAudioProcessor::oscMessageReceived (const OSCMessage &message)
-//{
-//    String prefix ("/" + String(JucePlugin_Name));
-//    if (! message.getAddressPattern().toString().startsWith (prefix))
-//        return;
-//    
-//    OSCMessage msg (message);
-//    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
-//    
-//    m_oscParams.processOSCMessage (msg);
-//}
 
 
 //==============================================================================
@@ -252,7 +263,7 @@ bool BinauralAudioProcessor::hasEditor() const
 
 AudioProcessorEditor* BinauralAudioProcessor::createEditor()
 {
-    return new BinauralAudioProcessorEditor (*this, parameters);
+    return new BinauralAudioProcessorEditor (*this, m_parameters);
 }
 
 
@@ -286,7 +297,7 @@ void BinauralAudioProcessor::oscMessageReceived (const OSCMessage &message)
     OSCMessage msg (message);
     msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
     
-    oscParams.processOSCMessage (msg);
+    m_oscParams.processOSCMessage (msg);
 }
 
 void BinauralAudioProcessor::oscBundleReceived (const OSCBundle &bundle)

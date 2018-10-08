@@ -29,6 +29,98 @@
 #include <stdexcept>
 
 
+
+
+
+//class ParamSetBase
+//{
+//public:
+//    
+//    ParamSetBase(std::string ID, std::string name) :
+//    m_ID(ID),
+//    m_name(name),
+//    m_ptr(nullptr)
+//    {}
+//    
+//    std::string getID() const { return m_ID; }
+//    std::string getName() const { return m_name; }
+//    float* getPtr() const { return m_ptr; }
+//    void setPtr(float* ptr) { m_ptr = ptr; }
+//    
+//protected:
+//    float* m_ptr;
+//    
+//private:
+//    std::string m_ID;
+//    std::string m_name;
+//};
+//
+//
+//class ParamSetBool : public ParamSetBase
+//{
+//public:
+//    ParamSetBool(std::string ID, std::string name, float thresh, std::string lower, std::string upper) :
+//    ParamSetBase(ID, name),
+//    m_thresh(thresh),
+//    m_lower(lower),
+//    m_upper(upper),
+//    m_normRange(0.0f, 1.0f, 1.0f),
+//    m_default(1.0f)
+//    {}
+//    
+//    bool isTrue() const { return (*m_ptr >= m_thresh) ? true : false; }
+//    std::string getStr() const { return (*m_ptr >= m_thresh) ? getTrue() : getFalse(); }
+//    float getThresh() { return m_thresh; }
+//    std::string getFalse() const { return m_lower; }
+//    std::string getTrue() const { return m_upper; }
+//    NormalisableRange<float> getNormRange() const { return m_normRange; }
+//    
+//
+//private:
+//    NormalisableRange<float> m_normRange;
+//    const float m_default;
+//    float m_thresh;
+//    std::string m_lower;
+//    std::string m_upper;
+//    
+//    
+//};
+
+
+//class ParamSetInt : public ParamSetBase
+//{
+//public:
+//    ParamSetInt(std::string ID, std::string name, int min, int max, int def, int step) :
+//    ParamSetBase(ID, name),
+//    m_normRange(0.0f, 1.0f, 1.0f),
+//    m_min(min),
+//    m_max(max),
+//    m_default(def)
+//    {}
+//    
+//    NormalisableRange<float> getNormRange() const { return m_normRange; }
+//    int getMin() const { return m_min; }
+//    int getMax() const { return m_max; }
+//    int getDefault() const { return m_default; }
+//    
+//    
+//private:
+//    NormalisableRange<float> m_normRange;
+//    const int m_min;
+//    const int m_max;
+//    const int m_default;
+//    
+//    
+//};
+
+
+
+
+
+
+
+
+
 class AdaptiveBinauralizer : public STFT,
                              public ProcessWeights
 {
@@ -42,17 +134,20 @@ public:
     void setRequestedFs(int newValue) { m_requestedFs = newValue; }
     int getRequestedFs() const { return m_requestedFs; }
     
-    int getFftSize() const { return a_fftSize->get(); }
+    int getFftSize() const { return round(*m_fftSize); }
+    
     void setRequestedFftSize(int newValue) { m_requestedFftSize = newValue; }
     int getRequestedFftSize() const { return m_requestedFftSize; }
     
-    int getMinFftSize() { return m_minFftSize; }
-    int getMaxFftSize() { return m_maxFftSize; }
-    int getFftSizeStep() { return m_fftSizeStep; }
+    int getMinFftSize() const { return m_minFftSize; }
+    int getMaxFftSize() const { return m_maxFftSize; }
+    int getFftSizeStep() const { return m_fftSizeStep; }
+    int getDefaultFftSize() const { return m_defaultFftSize; }
     
-    int getShOrder() const { return a_shOrder->get(); }
+    int getShOrder() const { return round(*m_shOrder); }
     void setRequestedShOrder(int newValue) { m_requestedShOrder = newValue; }
     int getRequestedShOrder() const { return m_requestedShOrder; }
+    int getDefaultShOrder() const {return m_defaultSHOrder; }
     
 //    float getDoaAvgIIRTimeConst() const { return (double)getStepSize()*((double)m_fs*log(a_doaAvgIIR->get())); }
 //    void setDoaAvgIIRCoeff(float newTimeConstant) { *a_doaAvgIIR = exp(-1.0/((double)m_fs/(double)getStepSize() * newTimeConstant)); }
@@ -73,6 +168,7 @@ public:
     
     void printMaxExTime();
 
+    
 protected:
     
     void allocAfterAddAudioParams();
@@ -80,9 +176,10 @@ protected:
     void paramChangeProcedureNoSuspend();
     
     bool m_allocAfterAddAudioParamsWasCalled;
-    AudioParameterInt* a_fftSize;
-//    AudioParameterFloat* a_doaAvgIIR;
-    AudioParameterInt* a_shOrder;
+
+    float* m_shOrder;
+    float* m_fftSize;
+    float* m_useSN3D;
     
     int m_fs;
     int m_requestedFs;
@@ -93,11 +190,14 @@ protected:
     const int m_minFftSize;
     const int m_maxFftSize;
     const int m_fftSizeStep;
+    
     // TODO: check if initialized:
     const File m_initialSearchPath;
     File m_curSearchPath;
     String m_curWeightsPath;
     String m_curSofa;
+    
+
     
 private:
     
