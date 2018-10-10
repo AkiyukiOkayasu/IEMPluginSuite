@@ -27,19 +27,20 @@ using namespace chrono;
 
 
 /* Algorithm Parameters */
-const unsigned NumThreads            = 4;
-const bool DoubleWindowing           = true;
-const bool Use2xZeroPadding          = false;
-const unsigned HopsPerFrame          = 2;
-const unsigned DefaultFFTSize        = 1024;
-const unsigned DefaultSHOrder        = 12;
-const unsigned MaxFFTSize            = 4096;
-const unsigned FFTSizeStep           = 512;
-const unsigned GenWeightsNFFT        = 512; // must be even
-const unsigned GenWeightsOrderMax    = 31;  // Original HRTF
-const unsigned GenWeightsOrderMod    = 26;  // Modified HRTF //TODO: too high?
-const unsigned GenWeightsOrderOut    = 20;  // Max. Order of weights
-const unsigned GenWeightsNumThreads  = 4;   // must be even or 0
+const int NumThreads            = 4;   // must be even or 0
+
+const bool DoubleWindowing      = true;
+const bool Use2xZeroPadding     = false;
+const int HopsPerFrame          = 2;
+const int DefaultFFTSize        = 1024;
+const int DefaultSHOrder        = 12;
+const int MaxFFTSize            = 4096;
+const int FFTSizeStep           = 512;
+const int GenWeightsNFFT        = 512; // must be even
+const int GenWeightsOrderMax    = 31;  // Original HRTF
+const int GenWeightsOrderMod    = 26;  // Modified HRTF //TODO: too high?
+const int GenWeightsOrderOut    = 20;  // Max. Order of weights
+const int GenWeightsNumThreads  = 4;   // must be even or 0
 
 
 //==============================================================================
@@ -73,12 +74,7 @@ m_weightMatMaxShOrd(MaxAllowedExpansionOrder),
 m_exTimeCnt(0),
 m_maxExTime(0),
 m_exTimeAcc(0),
-m_exTimeMean(0),
-// OSC Params
-//m_useSN3D("useSN3D", "Input Normalization", 0.5f, "N3D", "SN3D")
-m_fftSize(nullptr),
-m_shOrder(nullptr),
-m_useSN3D(nullptr)
+m_exTimeMean(0)
 {
     // TODO: automatic check
     /* Audio parameters need to be added in child class! */
@@ -223,9 +219,9 @@ void AdaptiveBinauralizer::deallocate()
 //==============================================================================
 void AdaptiveBinauralizer::updateAlgorithmParams()
 {
-    *m_fftSize = static_cast<float>(m_requestedFftSize);
+    setJuceParam(FFTSizeID, m_requestedFftSize);
     updateFFTSize(getFftSize());
-    *m_shOrder = static_cast<float>(m_requestedShOrder);
+    setJuceParam(SHOrderID, m_requestedShOrder);
     m_fs = m_requestedFs;
 }
 

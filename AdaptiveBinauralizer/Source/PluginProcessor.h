@@ -32,18 +32,6 @@
 #include "../../resources/OSCReceiverPlus.h"
 
 
-const String OSCPortID = "OSCPortID";
-const String WeightsFlnID = "WeightsFlnID";
-const String SearchpathID = "SearchpathID";
-const String UseSN3DID = "UseSN3DID";
-const String UseSN3DName = "Input Normalization";
-const String UseSN3DTrueSetting = "SN3D";
-const String UseSN3DFalseSetting = "N3D";
-const String FFTSizeID = "FFTSizeID";
-const String FFTSizeName = "FFTSizeName";
-const String SHOrderID = "SHOrderID";
-const String SHOrderName = "SHOrderName";
-
 
 /**
  */
@@ -86,12 +74,6 @@ public:
     void getStateInformation(MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
     
-    
-    //======== OSC =================================================================
-//    void oscMessageReceived (const OSCMessage &message) override;
-//    OSCReceiverPlus& getOSCReceiver () { return m_oscReceiver; }
-    //==============================================================================
-    
     //======== Parameter (re-)allocation ===========================================
     void paramRestoreProcedure()
     {
@@ -121,14 +103,26 @@ public:
     void oscBundleReceived (const OSCBundle &bundle) override;
     OSCReceiverPlus& getOSCReceiver () { return m_oscReceiver; }
     
+    void setJuceParam(juce::String paramID, int newVal) override
+    {
+        float f = m_parameters.getParameterRange(paramID).convertTo0to1(static_cast<float>(newVal));
+        m_parameters.getParameter(paramID)->setValue(f);
+    }
+    
+    int getJuceParam(juce::String paramID) const override
+    {
+        return static_cast<int>(*(m_parameters.getRawParameterValue(paramID)));
+    }
+    
 private:
     
-// ====== parameters
-    float* m_useSN3Dptr;
-    float* inputOrderSetting;
-AudioProcessorValueTreeState m_parameters;
-OSCParameterInterface m_oscParams;
-OSCReceiverPlus m_oscReceiver;
+// ====== parameters    
+    float* m_shOrderParamPtr;
+    float* m_fftSizeParamPtr;
+    float* m_useSN3DParamPtr;
+    AudioProcessorValueTreeState m_parameters;
+    OSCParameterInterface m_oscParams;
+    OSCReceiverPlus m_oscReceiver;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BinauralAudioProcessor)
     

@@ -37,6 +37,20 @@
 #define M_PI 3.14159265358979323846264338327950288
 #endif
 
+/* JUCE parameter IDs and names */
+const String ValueTreeIdentifier = "AdaptiveBinauralizer";
+const String OSCPortID = "OSCPortID";
+const String WeightsFlnID = "WeightsFlnID";
+const String SearchpathID = "SearchpathID";
+const String UseSN3DID = "UseSN3DID";
+const String UseSN3DName = "Input Normalization";
+const String UseSN3DTrueSetting = "SN3D";
+const String UseSN3DFalseSetting = "N3D";
+const String FFTSizeID = "FFTSizeID";
+const String FFTSizeName = "FFTSizeName";
+const String SHOrderID = "SHOrderID";
+const String SHOrderName = "SHOrderName";
+
 const int Real = 0; //!< Index for the real part of a complex array
 const int Imag = 1; //!< Index for the real part of a complex array
 const int X    = 0; //!< Index for the x component of the intensity or direction vector

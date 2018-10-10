@@ -134,7 +134,7 @@ public:
     void setRequestedFs(int newValue) { m_requestedFs = newValue; }
     int getRequestedFs() const { return m_requestedFs; }
     
-    int getFftSize() const { return round(*m_fftSize); }
+    int getFftSize() const { return getJuceParam(FFTSizeID); }
     
     void setRequestedFftSize(int newValue) { m_requestedFftSize = newValue; }
     int getRequestedFftSize() const { return m_requestedFftSize; }
@@ -144,13 +144,10 @@ public:
     int getFftSizeStep() const { return m_fftSizeStep; }
     int getDefaultFftSize() const { return m_defaultFftSize; }
     
-    int getShOrder() const { return round(*m_shOrder); }
+    int getShOrder() const { return getJuceParam(SHOrderID); }
     void setRequestedShOrder(int newValue) { m_requestedShOrder = newValue; }
     int getRequestedShOrder() const { return m_requestedShOrder; }
     int getDefaultShOrder() const {return m_defaultSHOrder; }
-    
-//    float getDoaAvgIIRTimeConst() const { return (double)getStepSize()*((double)m_fs*log(a_doaAvgIIR->get())); }
-//    void setDoaAvgIIRCoeff(float newTimeConstant) { *a_doaAvgIIR = exp(-1.0/((double)m_fs/(double)getStepSize() * newTimeConstant)); }
 
     int getMaxShOrderToDisplay() const { return m_weightMatMaxShOrd; };
     
@@ -171,15 +168,22 @@ public:
     
 protected:
     
+    //==============================================================================
+    // This must be overridden in order to use JUCE parameter values using the following code:
+    // float f = m_parameters.getParameterRange(paramID).convertTo0to1(static_cast<float>(newVal));
+    // m_parameters.getParameter(paramID)->setValue(f);
+    virtual void setJuceParam(juce::String paramID, int newVal) = 0;
+
+    //==============================================================================
+    // This must be overridden in order to use JUCE parameter values using the following code:
+    // return static_cast<int>(*(m_parameters.getRawParameterValue(paramID)));
+    virtual int getJuceParam(juce::String paramID) const = 0;
+    
     void allocAfterAddAudioParams();
     void paramRestoreProcedureNoSuspend();
     void paramChangeProcedureNoSuspend();
     
     bool m_allocAfterAddAudioParamsWasCalled;
-
-    float* m_shOrder;
-    float* m_fftSize;
-    float* m_useSN3D;
     
     int m_fs;
     int m_requestedFs;

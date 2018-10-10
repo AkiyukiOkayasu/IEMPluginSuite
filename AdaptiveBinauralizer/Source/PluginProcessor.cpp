@@ -38,6 +38,9 @@ AudioProcessor (BusesProperties()
                 .withInput("Input", AudioChannelSet::canonicalChannelSet(pow(InputOrder+1,2)), true)  // W,Y,Z,X
                 .withOutput("Output", AudioChannelSet::stereo(), true)), // L,R
 AdaptiveBinauralizer(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
+m_fftSizeParamPtr(nullptr),
+m_shOrderParamPtr(nullptr),
+m_useSN3DParamPtr(nullptr),
 m_parameters(*this, nullptr),
 m_oscParams(m_parameters)
 {
@@ -61,14 +64,14 @@ m_oscParams(m_parameters)
                                        [](float value) { return String(value, 0); }, nullptr);
     
     // this must be initialised after all calls to createAndAddParameter().
-    m_parameters.state = ValueTree(Identifier ("AdaptiveBinauralizer"));
-    m_useSN3D = m_parameters.getRawParameterValue(UseSN3DID);
-    m_shOrder = m_parameters.getRawParameterValue(SHOrderID);
-    m_fftSize = m_parameters.getRawParameterValue(FFTSizeID);
-
+    m_parameters.state = ValueTree(Identifier (ValueTreeIdentifier));
+    
+    m_useSN3DParamPtr = m_parameters.getRawParameterValue(UseSN3DID);
+    m_shOrderParamPtr = m_parameters.getRawParameterValue(SHOrderID);
+    m_fftSizeParamPtr = m_parameters.getRawParameterValue(FFTSizeID);
+    
     m_parameters.addParameterListener(SHOrderID, this);
     m_parameters.addParameterListener(FFTSizeID, this);
-    
     m_oscReceiver.addListener (this);
     
     allocAfterAddAudioParams();
@@ -84,7 +87,7 @@ BinauralAudioProcessor::~BinauralAudioProcessor()
 void BinauralAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     // Use this method as the place to do any pre-playback
-    setLatencySamples(static_cast<int>(*m_fftSize));
+    setLatencySamples(static_cast<int>(*m_fftSizeParamPtr));
     if (getFs() != sampleRate) {
         setRequestedFs(sampleRate);
         paramChangeProcedure();
@@ -96,7 +99,7 @@ void BinauralAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
 void BinauralAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
     // Convert SN3D to N3D if selected
-    if (*m_useSN3D >= 0.5f) {
+    if (*m_useSN3DParamPtr >= 0.5f) {
         for (int ch = 1; ch < buffer.getNumChannels(); ch++)
             buffer.applyGain(ch, 0, buffer.getNumSamples(), sn3d2n3d[ch]);
     }
