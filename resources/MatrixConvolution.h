@@ -267,7 +267,10 @@ public:
 
     void resetAll()
     {
-        workersReady = false;  // TODO Lock!
+        { // this will prevent the audio thread to process data during an IR change
+            const ScopedLock lock (irChangeLock);
+            workersReady = false;
+        }
         irBuffer.setSize (0, 0);
         irBufferResampled.setSize (0, 0);
         irWasLoaded = false;
