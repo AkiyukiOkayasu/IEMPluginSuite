@@ -26,10 +26,7 @@
 #include "PluginEditor.h"
 
 
-
 using namespace std;
-
-
 
 
 //==============================================================================
@@ -52,17 +49,17 @@ m_oscParams(m_parameters)
                                      }, nullptr);
     
     m_oscParams.createAndAddParameter (SHOrderID, SHOrderName, "",
-                                       NormalisableRange<float>(1.0f, 100.0f, 1.0f),
-                                       static_cast<float>(getDefaultShOrder()),
+                                       NormalisableRange<float>(1.0f, static_cast<float>(MaxAllowedAccuracy), 1.0f),
+                                       static_cast<float>(m_defaultSHOrder),
                                        [](float value) { return String(value, 0); }, nullptr);
 
     m_oscParams.createAndAddParameter (FFTSizeID, FFTSizeName, "",
-                                       NormalisableRange<float>(static_cast<float>(getMinFftSize()),
-                                                                static_cast<float>(getMaxFftSize()),
-                                                                static_cast<float>(getFftSizeStep())),
-                                       static_cast<float>(getDefaultFftSize()),
+                                       NormalisableRange<float>(static_cast<float>(m_minFftSize),
+                                                                static_cast<float>(m_maxFftSize),
+                                                                static_cast<float>(m_fftSizeStep)),
+                                       static_cast<float>(m_defaultFftSize),
                                        [](float value) { return String(value, 0); }, nullptr);
-    
+
     // this must be initialised after all calls to createAndAddParameter().
     m_parameters.state = ValueTree(Identifier (ValueTreeIdentifier));
     
@@ -84,7 +81,7 @@ BinauralAudioProcessor::~BinauralAudioProcessor()
 
 
 //==============================================================================
-void BinauralAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void BinauralAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     // Use this method as the place to do any pre-playback
     setLatencySamples(static_cast<int>(*m_fftSizeParamPtr));
@@ -96,7 +93,7 @@ void BinauralAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
 
 
 //==============================================================================
-void BinauralAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
+void BinauralAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
     // Convert SN3D to N3D if selected
     if (*m_useSN3DParamPtr >= 0.5f) {
@@ -120,12 +117,11 @@ void BinauralAudioProcessor::releaseResources()
 
 
 //==============================================================================
-void BinauralAudioProcessor::getStateInformation (MemoryBlock& destData)
+void BinauralAudioProcessor::getStateInformation(MemoryBlock& destData)
 {
     // You should use this method to store your parameters in the memory block.
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
-    
     auto state = m_parameters.copyState();
     state.setProperty (OSCPortID, var(m_oscReceiver.getPortNumber()), nullptr);
     state.setProperty (WeightsFlnID, var(m_curWeightsPath), nullptr);
@@ -136,12 +132,10 @@ void BinauralAudioProcessor::getStateInformation (MemoryBlock& destData)
 
 
 //==============================================================================
-void BinauralAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+void BinauralAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
     // You should use this method to restore your parameters from this memory block,
     // whose contents will have been created by the getStateInformation() call.
-    
-    
     std::unique_ptr<XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
     if (xmlState.get() != nullptr) {
         if (xmlState->hasTagName (m_parameters.state.getType())) {
@@ -154,29 +148,42 @@ void BinauralAudioProcessor::setStateInformation (const void* data, int sizeInBy
                 m_curSearchPath = xmlState->getStringAttribute(SearchpathID);
         }
     }
-    paramRestoreProcedure();
+    paramChangeProcedure();
 }
 
 
+//==============================================================================
+void BinauralAudioProcessor::setJuceParam(juce::String paramID, int newVal, bool notify)
+{
+    float f = m_parameters.getParameterRange(paramID).convertTo0to1(static_cast<float>(newVal));
+    if (notify)
+        m_parameters.getParameter(paramID)->setValueNotifyingHost(f);
+    else
+        m_parameters.getParameter(paramID)->setValue(f);
+}
 
 //==============================================================================
-void BinauralAudioProcessor::parameterChanged (const String &parameterID, float newValue)
+int BinauralAudioProcessor::getJuceParam(juce::String paramID) const
 {
-//    if (parameterID == "inputOrderSetting")
-//        userChangedIOSettings = true;
-//    else if (parameterID == "applyHeadphoneEq")
-//    {
-//        const int sel (roundToInt(newValue));
-//        if (sel > 0)
-//        {
-//            int sourceDataSize;
-//            String name = headphoneEQs[sel-1].replace("-", "") + "_wav";
-//            auto* sourceData = BinaryData::getNamedResource(name.toUTF8(), sourceDataSize);
-//            if (sourceData == nullptr)
-//                DBG("error");
-//            EQ.loadImpulseResponse(sourceData, sourceDataSize, true, false, 2048, false);
-//        }
-//    }
+    return static_cast<int>(*(m_parameters.getRawParameterValue(paramID)));
+}
+
+
+//==============================================================================
+void BinauralAudioProcessor::parameterChanged(const String &parameterID, float newValue)
+{
+    if (parameterID == SHOrderID) {
+        suspendProcessing(true);
+        if (getJuceParam(SHOrderID) > getCurWeightsMaxSHOrder())
+            setJuceParam(SHOrderID, getCurWeightsMaxSHOrder(), true);
+        setSHOrder(getJuceParam(SHOrderID));
+        paramChangeProcedure();
+        suspendProcessing(false);
+    }
+    else if (parameterID == FFTSizeID) {
+        setFFTSize(getJuceParam(FFTSizeID));
+        paramChangeProcedure();
+    }
 }
 
 

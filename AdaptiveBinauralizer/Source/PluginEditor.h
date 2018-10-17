@@ -48,10 +48,10 @@
 #include "../../resources/lookAndFeel/IEM_LaF.h"
 #include "../../resources/customComponents/TitleBar.h"
 #include "../../resources/customComponents/SimpleLabel.h"
-//#include "../../resources/customComponents/ReverseSlider.h"
+#include "../../resources/customComponents/ReverseSlider.h"
 
 
-//typedef ReverseSlider::SliderAttachment SliderAttachment; // all ReverseSliders will make use of the parameters' valueToText() function
+typedef ReverseSlider::SliderAttachment SliderAttachment;
 typedef AudioProcessorValueTreeState::ComboBoxAttachment ComboBoxAttachment;
 typedef AudioProcessorValueTreeState::ButtonAttachment ButtonAttachment;
 //[/Headers]
@@ -133,15 +133,17 @@ private:
     GroupComponent m_group1, m_group2, m_group3;
     SimpleLabel m_silFft, m_silFFTSlider, m_silOsamp, m_silOrder, m_silInfo,
     m_silWeightsInfo, m_silSofaInfo;
+    ReverseSlider m_slOrder, m_slFFTSize;
+    ScopedPointer<SliderAttachment> m_slOrderAttachment, m_slFFTSizeAttachment;
 
     //[/UserVariables]
 
     //==============================================================================
-    std::unique_ptr<Slider> m_slOrder;
+    std::unique_ptr<Slider> m_slPlaceholderOrder;
     std::unique_ptr<Label> m_lPlaceholderOrder;
     std::unique_ptr<Label> m_lPlaceholder3;
     std::unique_ptr<Label> m_lPlaceholder1;
-    std::unique_ptr<Slider> m_slFFTSize;
+    std::unique_ptr<Slider> m_slPlaceholderFFTSize;
     std::unique_ptr<Label> m_lPlaceholderFFTSlider;
     std::unique_ptr<ComboBox> m_cbSelPreset;
     std::unique_ptr<TextButton> m_tbSelDir;

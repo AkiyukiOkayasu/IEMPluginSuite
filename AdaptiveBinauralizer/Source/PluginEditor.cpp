@@ -66,14 +66,14 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     //[Constructor_pre] You can add your own custom stuff here..
     //[/Constructor_pre]
 
-    m_slOrder.reset (new Slider ("new slider"));
-    addAndMakeVisible (m_slOrder.get());
-    m_slOrder->setRange (1, 100, 1);
-    m_slOrder->setSliderStyle (Slider::RotaryVerticalDrag);
-    m_slOrder->setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);
-    m_slOrder->addListener (this);
+    m_slPlaceholderOrder.reset (new Slider ("new slider"));
+    addAndMakeVisible (m_slPlaceholderOrder.get());
+    m_slPlaceholderOrder->setRange (1, 2, 1);
+    m_slPlaceholderOrder->setSliderStyle (Slider::RotaryVerticalDrag);
+    m_slPlaceholderOrder->setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);
+    m_slPlaceholderOrder->addListener (this);
 
-    m_slOrder->setBounds (250, 97, 55, 55);
+    m_slPlaceholderOrder->setBounds (250, 97, 55, 55);
 
     m_lPlaceholderOrder.reset (new Label ("new label",
                                           TRANS("Accuracy")));
@@ -110,14 +110,14 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
 
     m_lPlaceholder1->setBounds (44, 69, 176, 24);
 
-    m_slFFTSize.reset (new Slider ("new slider"));
-    addAndMakeVisible (m_slFFTSize.get());
-    m_slFFTSize->setRange (1, 100, 1);
-    m_slFFTSize->setSliderStyle (Slider::RotaryVerticalDrag);
-    m_slFFTSize->setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);
-    m_slFFTSize->addListener (this);
+    m_slPlaceholderFFTSize.reset (new Slider ("new slider"));
+    addAndMakeVisible (m_slPlaceholderFFTSize.get());
+    m_slPlaceholderFFTSize->setRange (1, 2, 1);
+    m_slPlaceholderFFTSize->setSliderStyle (Slider::RotaryVerticalDrag);
+    m_slPlaceholderFFTSize->setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);
+    m_slPlaceholderFFTSize->addListener (this);
 
-    m_slFFTSize->setBounds (316, 97, 55, 55);
+    m_slPlaceholderFFTSize->setBounds (316, 97, 55, 55);
 
     m_lPlaceholderFFTSlider.reset (new Label ("label fftsize slider",
                                               TRANS("FFT Size")));
@@ -195,34 +195,21 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
 
 
     /* custom components */
-
     addAndMakeVisible(&m_group1);
     m_group1.setText(m_lPlaceholder1->getText());
     m_group1.setTextLabelPosition (Justification::centredLeft);
     m_group1.setColour (GroupComponent::outlineColourId, m_globalLaF.ClSeperator);
     m_group1.setColour (GroupComponent::textColourId, Colours::white);
-    //group1.setLookAndFeel(&globalLaF);
     m_group1.setVisible(true);
-
-//    addAndMakeVisible(&group2);
-//    group2.setText(m_lPlaceholder2->getText());
-//    group2.setTextLabelPosition (Justification::centredLeft);
-//    group2.setColour (GroupComponent::outlineColourId, globalLaF.ClSeperator);
-//    group2.setColour (GroupComponent::textColourId, Colours::white);
-//    //group2.setLookAndFeel(&globalLaF);
-//    group2.setVisible(true);
 
     addAndMakeVisible(&m_group3);
     m_group3.setText(m_lPlaceholder3->getText());
     m_group3.setTextLabelPosition (Justification::centredLeft);
     m_group3.setColour (GroupComponent::outlineColourId, m_globalLaF.ClSeperator);
     m_group3.setColour (GroupComponent::textColourId, Colours::white);
-    //group3.setLookAndFeel(&globalLaF);
     m_group3.setVisible(true);
 
 
-//    addAndMakeVisible(&m_silFft);
-//    m_silFft.setText(m_lPlaceholderFft->getText());
     addAndMakeVisible(&m_silFFTSlider);
     m_silFFTSlider.setText(m_lPlaceholderFFTSlider->getText());
     m_silFFTSlider.setJustification(m_lPlaceholderFFTSlider->getJustificationType());
@@ -231,21 +218,35 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_silOrder.setText(m_lPlaceholderOrder->getText());
     m_silOrder.setJustification(m_lPlaceholderOrder->getJustificationType());
     addAndMakeVisible(&m_silInfo);
-//    m_silInfo.setText(m_lPlaceholderInfo->getText());
 
 
-    /* standard component adjustments */
-    m_slFFTSize->setChangeNotificationOnlyOnRelease(true);
-    m_slFFTSize->setRange ((int)m_processor.getMinFftSize(), (int)m_processor.getMaxFftSize(),
-                             (int)m_processor.getFftSizeStep());
-    m_slFFTSize->setValue((int)m_processor.getFftSize());
-    m_slFFTSize->valueChanged();
-    m_slFFTSize->setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[1]);
+    /* reverse slider adjustments */
+    addAndMakeVisible(&m_slFFTSize);
+    m_slFFTSizeAttachment = new SliderAttachment(m_valueTreeState, FFTSizeID, m_slFFTSize);
+    m_slFFTSize.setBounds(m_slPlaceholderFFTSize->getBounds());
+    m_slFFTSize.setSliderStyle (m_slPlaceholderFFTSize->getSliderStyle());
+    m_slFFTSize.setTextBoxStyle (Slider::TextBoxBelow, false, m_slPlaceholderFFTSize->getTextBoxWidth(), m_slPlaceholderFFTSize->getTextBoxHeight());
+    m_slFFTSize.setColour (Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[0]);
+    m_slFFTSize.setTooltip("FFT Size");
+    m_slFFTSize.addListener(this);
 
-    m_slOrder->setChangeNotificationOnlyOnRelease(true);
-    m_slOrder->setRange (1, m_processor.getMaxShOrderToDisplay(), 1);
-    m_slOrder->setValue(m_processor.getShOrder());
-    m_slOrder->setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[0]);
+    m_slFFTSize.setChangeNotificationOnlyOnRelease(true);
+    m_slFFTSize.setValue((int)m_processor.getFftSize());
+    m_slFFTSize.valueChanged();
+    m_slFFTSize.setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[1]);
+
+    addAndMakeVisible(&m_slOrder);
+    m_slOrderAttachment = new SliderAttachment(m_valueTreeState, SHOrderID, m_slOrder);
+    m_slOrder.setBounds(m_slPlaceholderOrder->getBounds());
+    m_slOrder.setSliderStyle (m_slPlaceholderOrder->getSliderStyle());
+    m_slOrder.setTextBoxStyle (Slider::TextBoxBelow, false, m_slPlaceholderOrder->getTextBoxWidth(), m_slPlaceholderOrder->getTextBoxHeight());
+    m_slOrder.setColour (Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[0]);
+    m_slOrder.setTooltip("SH Order");
+    m_slOrder.addListener(this);
+
+    m_slOrder.setChangeNotificationOnlyOnRelease(true);
+    m_slOrder.setValue(m_processor.getSHOrder());
+    m_slOrder.setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[0]);
 
 
     // fill preset ComboBox
@@ -267,12 +268,11 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
 
     /* set placeholders invisible */
     m_lPlaceholder1->setVisible(false);
-//    m_lPlaceholder2->setVisible(false);
     m_lPlaceholder3->setVisible(false);
-//    m_lPlaceholderFft->setVisible(false);
     m_lPlaceholderFFTSlider->setVisible(false);
     m_lPlaceholderOrder->setVisible(false);
-//    m_lPlaceholderInfo->setVisible(false);
+    m_slPlaceholderOrder->setVisible(false);
+    m_slPlaceholderFFTSize->setVisible(false);
 
     startTimer(CALLBACK_INTERVAL); // update timer every N ms
 
@@ -284,11 +284,11 @@ BinauralAudioProcessorEditor::~BinauralAudioProcessorEditor()
     //[Destructor_pre]. You can add your own custom destruction code here..
     //[/Destructor_pre]
 
-    m_slOrder = nullptr;
+    m_slPlaceholderOrder = nullptr;
     m_lPlaceholderOrder = nullptr;
     m_lPlaceholder3 = nullptr;
     m_lPlaceholder1 = nullptr;
-    m_slFFTSize = nullptr;
+    m_slPlaceholderFFTSize = nullptr;
     m_lPlaceholderFFTSlider = nullptr;
     m_cbSelPreset = nullptr;
     m_tbSelDir = nullptr;
@@ -330,28 +330,17 @@ void BinauralAudioProcessorEditor::sliderValueChanged (Slider* sliderThatWasMove
 {
     //[UsersliderValueChanged_Pre]
     cout << "sliderValueChanged " << sliderThatWasMoved->getName() << endl;
-    BinauralAudioProcessor* ourProcessor = getProcesor();
     //[/UsersliderValueChanged_Pre]
 
-    if (sliderThatWasMoved == m_slOrder.get())
+    if (sliderThatWasMoved == m_slPlaceholderOrder.get())
     {
-        //[UserSliderCode_m_slOrder] -- add your slider handling code here..
-        int newValue = (int)m_slOrder->getValue();
-        if (newValue != ourProcessor->getShOrder()) {
-            ourProcessor->setRequestedShOrder(newValue);
-            ourProcessor->paramChangeProcedure();
-        }
-        //[/UserSliderCode_m_slOrder]
+        //[UserSliderCode_m_slPlaceholderOrder] -- add your slider handling code here..
+        //[/UserSliderCode_m_slPlaceholderOrder]
     }
-    else if (sliderThatWasMoved == m_slFFTSize.get())
+    else if (sliderThatWasMoved == m_slPlaceholderFFTSize.get())
     {
-        //[UserSliderCode_m_slFFTSize] -- add your slider handling code here..
-        int newFftSize = m_slFFTSize->getValue();
-        if (newFftSize != ourProcessor->getFftSize()) {
-            ourProcessor->setRequestedFftSize(newFftSize);
-            ourProcessor->paramChangeProcedure();
-        }
-        //[/UserSliderCode_m_slFFTSize]
+        //[UserSliderCode_m_slPlaceholderFFTSize] -- add your slider handling code here..
+        //[/UserSliderCode_m_slPlaceholderFFTSize]
     }
 
     //[UsersliderValueChanged_Post]
@@ -361,23 +350,23 @@ void BinauralAudioProcessorEditor::sliderValueChanged (Slider* sliderThatWasMove
 void BinauralAudioProcessorEditor::comboBoxChanged (ComboBox* comboBoxThatHasChanged)
 {
     //[UsercomboBoxChanged_Pre]
-    BinauralAudioProcessor* ourProcessor = getProcesor();
     //[/UsercomboBoxChanged_Pre]
 
     if (comboBoxThatHasChanged == m_cbSelPreset.get())
     {
         //[UserComboBoxCode_m_cbSelPreset] -- add your combo box handling code here..
         String fln = m_cbSelPreset->getItemText(m_cbSelPreset->getSelectedId()-1);
-        File preset = ourProcessor->getCurSearchPath().getChildFile(fln);
+        File preset = m_processor.getCurSearchPath().getChildFile(fln);
 
         if (preset.existsAsFile()) {
             cout << "Selected preset: " << preset.getFullPathName() << endl;
-            ourProcessor->setWeightsFln(preset.getFullPathName());
-            ourProcessor->paramChangeProcedure();
-            m_slOrder->setRange (1, ourProcessor->getMaxShOrderToDisplay(), 1);
+            m_processor.setWeightsFln(preset.getFullPathName());
+            m_processor.paramChangeProcedure();
+//            m_slOrder.setRange (1, m_processor.getMaxShOrderToDisplay(), 1);
+            // TODO: set slider limit
         }
         else {
-            ourProcessor->setWeightsFln("");
+            m_processor.setWeightsFln("");
         }
         //[/UserComboBoxCode_m_cbSelPreset]
     }
@@ -390,19 +379,19 @@ void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
 {
     //[UserbuttonClicked_Pre]
     cout << "buttonClicked " << buttonThatWasClicked->getName() << endl;
-    BinauralAudioProcessor* ourProcessor = getProcesor();
     //[/UserbuttonClicked_Pre]
 
     if (buttonThatWasClicked == m_tbSelDir.get())
     {
         //[UserButtonCode_m_tbSelDir] -- add your button handler code here..
         File newDir;
-        File oldDir = ourProcessor->getCurSearchPath();
-        FileChooser chooser ("Please select the SOFA file you want to process...", oldDir, "*.sofa");
+        File oldDir = m_processor.getCurSearchPath();
+        FileChooser chooser ("Please select the SOFA file you want to process...", oldDir, SofaWildcard);
+
         if (chooser.browseForDirectory()) {
             newDir = chooser.getResult();
             cout << "Selected directory: " << newDir.getFullPathName() << endl;
-            ourProcessor->setCurSearchPath(newDir);
+            m_processor.setCurSearchPath(newDir);
         }
         fillPresetComboBox(newDir);
         //[/UserButtonCode_m_tbSelDir]
@@ -437,29 +426,28 @@ void BinauralAudioProcessorEditor::fillPresetComboBox(File dir)
 //==============================================================================
 void BinauralAudioProcessorEditor::loadAndProcessSofa()
 {
-    BinauralAudioProcessor* ourProcessor = getProcesor();
     File sofa;
-    File whereToLook = ourProcessor->getCurSearchPath();
-    FileChooser myChooser ("Please select the SOFA file you want to process...", whereToLook, "*.sofa");
+    File whereToLook = m_processor.getCurSearchPath();
+    FileChooser myChooser ("Please select the SOFA file you want to process...", whereToLook, SofaWildcard);
 
     if (myChooser.browseForFileToOpen()) {
         sofa = myChooser.getResult();
         if (sofa.existsAsFile()) {
             cout << "Selected file: " << sofa.getFullPathName() << endl;
-            ourProcessor->setCurSearchPath(sofa.getParentDirectory());
+            m_processor.setCurSearchPath(sofa.getParentDirectory());
             m_silSofaInfo.setVisible(false);
-            ourProcessor->setCurSofa(sofa.getFullPathName());
+            m_processor.setCurSofa(sofa.getFullPathName());
 //            m_teCurSofa->setText(sofa.getFullPathName());
-            ourProcessor->genWeights();
+            m_processor.genWeights();
         }
         else{
             m_silSofaInfo.setVisible(true);
-            ourProcessor->setCurSofa("");
+            m_processor.setCurSofa("");
         }
     }
     else {
         m_silSofaInfo.setVisible(true);
-        ourProcessor->setCurSofa("");
+        m_processor.setCurSofa("");
     }
 }
 
@@ -487,9 +475,9 @@ BEGIN_JUCER_METADATA
                  snapPixels="8" snapActive="1" snapShown="1" overlayOpacity="0.330"
                  fixedSize="1" initialWidth="430" initialHeight="200">
   <BACKGROUND backgroundColour="0"/>
-  <SLIDER name="new slider" id="35b3b41928608aff" memberName="m_slOrder"
+  <SLIDER name="new slider" id="35b3b41928608aff" memberName="m_slPlaceholderOrder"
           virtualName="" explicitFocusOrder="0" pos="250 97 55 55" min="1.00000000000000000000"
-          max="100.00000000000000000000" int="1.00000000000000000000" style="RotaryVerticalDrag"
+          max="2.00000000000000000000" int="1.00000000000000000000" style="RotaryVerticalDrag"
           textBoxPos="TextBoxBelow" textBoxEditable="1" textBoxWidth="45"
           textBoxHeight="12" skewFactor="1.00000000000000000000" needsCallback="1"/>
   <LABEL name="new label" id="2fd354cba762eb5c" memberName="m_lPlaceholderOrder"
@@ -509,9 +497,9 @@ BEGIN_JUCER_METADATA
          editableDoubleClick="0" focusDiscardsChanges="0" fontname="Default font"
          fontsize="15.00000000000000000000" kerning="0.00000000000000000000"
          bold="0" italic="0" justification="36"/>
-  <SLIDER name="new slider" id="55444ef392dad61c" memberName="m_slFFTSize"
+  <SLIDER name="new slider" id="55444ef392dad61c" memberName="m_slPlaceholderFFTSize"
           virtualName="" explicitFocusOrder="0" pos="316 97 55 55" min="1.00000000000000000000"
-          max="100.00000000000000000000" int="1.00000000000000000000" style="RotaryVerticalDrag"
+          max="2.00000000000000000000" int="1.00000000000000000000" style="RotaryVerticalDrag"
           textBoxPos="TextBoxBelow" textBoxEditable="1" textBoxWidth="45"
           textBoxHeight="12" skewFactor="1.00000000000000000000" needsCallback="1"/>
   <LABEL name="label fftsize slider" id="63e1909b36bc73e6" memberName="m_lPlaceholderFFTSlider"

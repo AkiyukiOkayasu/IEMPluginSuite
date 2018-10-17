@@ -28,7 +28,6 @@ using namespace chrono;
 
 /* Algorithm Parameters */
 const int NumThreads            = 4;   // must be even or 0
-
 const bool DoubleWindowing      = true;
 const bool Use2xZeroPadding     = false;
 const int HopsPerFrame          = 2;
@@ -47,36 +46,37 @@ const int GenWeightsNumThreads  = 4;   // must be even or 0
 AdaptiveBinauralizer::AdaptiveBinauralizer(int numInCh, int numOutCh, int fs) :
 STFT(numInCh, numOutCh, NumThreads, DoubleWindowing, Use2xZeroPadding, HopsPerFrame, DefaultFFTSize),
 ProcessWeights(numInCh, numOutCh),
-m_allocAfterAddAudioParamsWasCalled(false),
-m_fs(fs),
-m_requestedFs(fs),
 m_defaultSHOrder(DefaultSHOrder),
 m_defaultFftSize(DefaultFFTSize),
 m_minFftSize(MinFFTSize),
 m_maxFftSize(MaxFFTSize),
 m_fftSizeStep(FFTSizeStep),
-m_initialSearchPath(File::getSpecialLocation(File::userHomeDirectory)),
-m_curSearchPath(m_initialSearchPath),
-m_curWeightsPath(""),
-m_curSofa(""),
 m_gwNfft(GenWeightsNFFT), /* must be even */
 m_gwnbins(m_gwNfft/2+1),
 m_gwOrderMax(GenWeightsOrderMax), // HSH
 m_gwOrderMod(GenWeightsOrderMod), //TODO: too high?
 m_gwOrderOut(GenWeightsOrderOut),
 m_gwNumThreads(GenWeightsNumThreads), /* must be even or 0 */
-m_userDataPath("Library/binauralFileTest/"),  /* must be followe by a "/" */
+m_userDataPath("Library/binauralFileTest/"),  /* must be followed by a "/" */
+m_initialSearchPath(File::getSpecialLocation(File::userHomeDirectory)),
+m_curSearchPath(m_initialSearchPath),
+m_curWeightsPath(""),
+m_curSofa(""),
 m_eps(numeric_limits<float>::epsilon()),
-m_requestedShOrder(m_defaultSHOrder),
-m_requestedFftSize(DefaultFFTSize),
-m_weightMatMaxShOrd(MaxAllowedExpansionOrder),
+m_allocAfterAddAudioParamsWasCalled(false),
+m_fs(fs),
+m_requestedFs(fs),
+m_curWeightsMaxSHOrder(MaxAllowedExpansionOrder),
 // Debugging:
 m_exTimeCnt(0),
 m_maxExTime(0),
 m_exTimeAcc(0),
 m_exTimeMean(0)
 {
-    // TODO: automatic check
+    static_assert(!(NumThreads % 2), "Must be even or zero.");
+    static_assert(!(GenWeightsNumThreads % 2), "Must be even or zero.");
+    static_assert(MaxAllowedAccuracy>=GenWeightsOrderMod, "Mod. HRTF order is limited by MaxAllowedAccuracy");
+    static_assert(GenWeightsOrderMod>=GenWeightsOrderOut, "Output order is limited by mod. HRTF order");
     /* Audio parameters need to be added in child class! */
 }
 
@@ -99,7 +99,7 @@ AdaptiveBinauralizer::~AdaptiveBinauralizer()
 void AdaptiveBinauralizer::allocAfterAddAudioParams()
 {
     updateAlgorithmParams();
-    allocAndInit();
+    allocSHAndDOA();
     m_allocAfterAddAudioParamsWasCalled = true;
 }
 
@@ -113,20 +113,7 @@ void AdaptiveBinauralizer::paramChangeProcedureNoSuspend()
     deallocate();
     updateAlgorithmParams();
     loadWeightsAndHandleExceptions(); // might change sh order
-    allocAndInit();
-}
-
-
-//==============================================================================
-/** Processing in the inheriting class should be suspended during execution of
- this method.
- */
-void AdaptiveBinauralizer::paramRestoreProcedureNoSuspend()
-{
-    deallocate();
-    restoreAlgorithmParams();
-    loadWeightsAndHandleExceptions(); // might change sh order
-    allocAndInit();
+    allocSHAndDOA();
 }
 
 
@@ -180,7 +167,7 @@ void AdaptiveBinauralizer::frequencyProcessing(int task)
     
     /* evaluate spherical harmonics */
     for (int bin=m_startIdx[task]; bin<=m_stopIdx[task]; bin++)
-        SHEval.at(getShOrder())(m_doa[X][bin], m_doa[Y][bin], m_doa[Z][bin], m_sh[bin]);
+        SHEval.at(m_shOrder)(m_doa[X][bin], m_doa[Y][bin], m_doa[Z][bin], m_sh[bin]);
     
     /* multiply weights */
     multiplyWeights(m_startIdx[task], m_stopIdx[task],
@@ -190,7 +177,7 @@ void AdaptiveBinauralizer::frequencyProcessing(int task)
 
 
 //==============================================================================
-void AdaptiveBinauralizer::allocAndInit()
+void AdaptiveBinauralizer::allocSHAndDOA()
 {
     /* direction accumulator for mean computation and current direction vector */
     vecresize(m_lastDoa,  NUM_CARTESIAN_AXES, m_fftSize2Total+1);
@@ -199,7 +186,7 @@ void AdaptiveBinauralizer::allocAndInit()
     /* freq dependent sh vector [sh][bin] */
     m_sh.resize(m_fftSize2Total+1);
     for (int bin=0; bin<m_fftSize2Total+1; bin++)
-        m_sh[bin] = new float [(int)p2(getShOrder()+1)];
+        m_sh[bin] = new float [(int)p2(m_shOrder+1)];
 }
 
 
@@ -219,22 +206,18 @@ void AdaptiveBinauralizer::deallocate()
 //==============================================================================
 void AdaptiveBinauralizer::updateAlgorithmParams()
 {
-    setJuceParam(FFTSizeID, m_requestedFftSize);
-    updateFFTSize(getFftSize());
-    setJuceParam(SHOrderID, m_requestedShOrder);
+    updateFFTSize(m_fftSize);
     m_fs = m_requestedFs;
 }
 
 
 
 //==============================================================================
-void AdaptiveBinauralizer::restoreAlgorithmParams()
-{
-    m_requestedFftSize = getFftSize();
-    updateFFTSize(getFftSize());
-    m_requestedShOrder = getShOrder();
-    m_fs = m_requestedFs;
-}
+//void AdaptiveBinauralizer::restoreAlgorithmParams()
+//{
+//    updateFFTSize(m_fftSize);
+//    m_fs = m_requestedFs;
+//}
 
 
 //==============================================================================
@@ -242,8 +225,8 @@ void AdaptiveBinauralizer::loadWeightsAndHandleExceptions()
 {
     if (!m_curWeightsPath.isEmpty()) {
         try {
-            loadWeights(/* output: */ m_weightMatMaxShOrd,
-                        /* input:  */ m_curWeightsPath, m_fftSizeTotal, m_fs, getShOrder());
+            loadWeights(/* output: */ m_curWeightsMaxSHOrder,
+                        /* input:  */ m_curWeightsPath, m_fftSizeTotal, m_fs, m_shOrder);
         }
         catch (MyException& e) {
             clearWeights();
@@ -260,9 +243,11 @@ void AdaptiveBinauralizer::loadWeightsAndHandleExceptions()
         }
     }
     
-    if ((getShOrder() > m_weightMatMaxShOrd) /*|| (*a_inputOrder > orderInMax)*/ ) {
-        setRequestedShOrder(m_weightMatMaxShOrd);
-        updateAlgorithmParams();
+//    cout << "m_weightMatMaxShOrd of loaded file: " << m_curWeightsMaxSHOrder << endl;
+    if (m_shOrder > m_curWeightsMaxSHOrder) {
+        m_shOrder = m_curWeightsMaxSHOrder;
+        
+        setJuceParam(SHOrderID, m_curWeightsMaxSHOrder, true);
     }
 }
 

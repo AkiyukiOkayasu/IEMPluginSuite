@@ -61,6 +61,7 @@ const int Z    = 2; //!< Index for the z component of the intensity or direction
 
 const String NcWeightsEnding          = ".nc";
 const String NcWeightsWildcard        = "*.nc";
+const String SofaWildcard             = "*.sofa";
 const String NcWeightsDimBins         = "frequencyBins";
 const String NcWeightsDimShIn         = "shInput";
 const String NcWeightsDimShExp        = "shMax";
@@ -77,6 +78,7 @@ const String NcWeightsAttOrderIn      = "max_input_order";
 const int WeightsGenerationSampleRate = 48000.;
 const int MinAllowedExpansionOrder    = 4; /* match with sh evaluation code! */
 const int MaxAllowedExpansionOrder    = 30; /* match with sh evaluation code! */
+const int MaxAllowedAccuracy          = 26;
 const int InputOrder                  = 1; /* match with sh evaluation code! */
 const int MinFFTSize                  = 512;
 
