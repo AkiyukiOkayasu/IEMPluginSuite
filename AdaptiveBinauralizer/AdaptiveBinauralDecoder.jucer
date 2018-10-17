@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<JUCERPROJECT id="DkdhYn" name="AdaptiveBinauralizer" displaySplashScreen="0"
+<JUCERPROJECT id="DkdhYn" name="AdaptiveBinauralDecoder" displaySplashScreen="0"
               reportAppUsage="1" splashScreenColour="Dark" projectType="audioplug"
-              version="0.0.0" bundleIdentifier="at.iem.AdaptiveBinauralizer"
+              version="0.0.0" bundleIdentifier="at.iem.AdaptiveBinauralDecoder"
               includeBinaryInAppConfig="1" buildVST="1" buildVST3="0" buildAU="0"
               buildAUv3="0" buildRTAS="0" buildAAX="0" buildStandalone="1"
-              enableIAA="0" pluginName="AdaptiveBinauralizer" pluginDesc="AdaptiveBinauralizer"
+              enableIAA="0" pluginName="AdaptiveBinauralDecoder" pluginDesc="AdaptiveBinauralDecoder"
               pluginManufacturer="IEM" pluginManufacturerCode="IEMA" pluginCode="AdBi"
               pluginChannelConfigs="" pluginIsSynth="0" pluginWantsMidiIn="0"
               pluginProducesMidiOut="0" pluginIsMidiEffectPlugin="0" pluginEditorRequiresKeys="0"
-              pluginAUExportPrefix="AdaptiveBinauralizerAU" pluginRTASCategory=""
-              aaxIdentifier="at.iem.AdaptiveBinauralizer" pluginAAXCategory="2"
+              pluginAUExportPrefix="AdaptiveBinauralDecoderAU" pluginRTASCategory=""
+              aaxIdentifier="at.iem.AdaptiveBinauralDecoder" pluginAAXCategory="2"
               jucerVersion="5.3.2" cppLanguageStandard="14" companyCopyright="IEM - Peter Maximilian Giller"
               pluginFormats="buildVST,buildStandalone" companyName="IEM" companyWebsite="iem.at">
-  <MAINGROUP id="TYVrbx" name="AdaptiveBinauralizer">
+  <MAINGROUP id="TYVrbx" name="AdaptiveBinauralDecoder">
     <GROUP id="{15F17074-9926-D8B2-DCCA-915E12FA7B7A}" name="resources">
       <GROUP id="{86F3C1E9-C4E4-645B-191A-C813DD374371}" name="customComponents">
         <FILE id="eidZCL" name="CompressorVisualizer.h" compile="0" resource="0"
@@ -640,10 +640,10 @@
             file="Source/ProcessWeights.cpp"/>
       <FILE id="bSIEuc" name="ProcessWeights.h" compile="0" resource="0"
             file="Source/ProcessWeights.h"/>
-      <FILE id="TvsDqe" name="AdaptiveBinauralizer.cpp" compile="1" resource="0"
-            file="Source/AdaptiveBinauralizer.cpp"/>
-      <FILE id="f56pTQ" name="AdaptiveBinauralizer.h" compile="0" resource="0"
-            file="Source/AdaptiveBinauralizer.h"/>
+      <FILE id="TvsDqe" name="AdaptiveBinauralDecoder.cpp" compile="1" resource="0"
+            file="Source/AdaptiveBinauralDecoder.cpp"/>
+      <FILE id="f56pTQ" name="AdaptiveBinauralDecoder.h" compile="0" resource="0"
+            file="Source/AdaptiveBinauralDecoder.h"/>
       <FILE id="sVPHtl" name="PluginProcessor.cpp" compile="1" resource="0"
             file="Source/PluginProcessor.cpp"/>
       <FILE id="GZjkgs" name="PluginProcessor.h" compile="0" resource="0"
@@ -657,18 +657,18 @@
     <XCODE_MAC targetFolder="Builds/MacOSX" vst3Folder="~/SDKs/VST3_SDK/" externalLibraries="c++&#10;boost_thread&#10;fftw3f&#10;fftw3&#10;netcdf_c++"
                extraCompilerFlags="" extraLinkerFlags="-lboost_system&#10;">
       <CONFIGURATIONS>
-        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralizer"
+        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoderDebug"
                        osxArchitecture="Native" headerPath="/usr/local/include&#10;/opt/local/include&#10;"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib" cppLanguageStandard="c++11"
                        cppLibType="libc++" linkTimeOptimisation="0" enablePluginBinaryCopyStep="1"/>
-        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="AdaptiveBinauralizer"
+        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="AdaptiveBinauralDecoder"
                        headerPath="/usr/local/include&#10;/opt/local/include&#10;/usr/local/include/threadpool/boost/threadpool"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib" osxCompatibility="10.10 SDK"
                        linkTimeOptimisation="1" osxArchitecture="64BitIntel" cppLibType="libc++"
                        enablePluginBinaryCopyStep="1"/>
         <CONFIGURATION name="Debug with opt." isDebug="1" optimisation="3" cppLibType="libc++"
                        linkTimeOptimisation="0" headerPath="/usr/local/include&#10;/opt/local/include&#10;/usr/local/include/threadpool/boost/threadpool"
-                       libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="AdaptiveBinauralizer"
+                       libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="AdaptiveBinauralDecoderDebugOpt"
                        enablePluginBinaryCopyStep="1" osxArchitecture="Native"/>
       </CONFIGURATIONS>
       <MODULEPATHS>

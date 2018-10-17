@@ -21,7 +21,7 @@
  */
 #pragma once
 
-#include "AdaptiveBinauralizer.h"
+#include "AdaptiveBinauralDecoder.h"
 
 #include "../JuceLibraryCode/JuceHeader.h"
 #include "../../resources/IOHelper.h"
@@ -36,7 +36,7 @@
 /**
  */
 class BinauralAudioProcessor  : public AudioProcessor,
-                                public AdaptiveBinauralizer,
+                                public AdaptiveBinauralDecoder,
                                 public AudioProcessorValueTreeState::Listener,
                                 public IOHelper<IOTypes::Ambisonics<>, IOTypes::AudioChannels<2>>,
                                 public VSTCallbackHandler,

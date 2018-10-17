@@ -34,7 +34,7 @@ BinauralAudioProcessor::BinauralAudioProcessor() :
 AudioProcessor (BusesProperties()
                 .withInput("Input", AudioChannelSet::canonicalChannelSet(pow(InputOrder+1,2)), true)  // W,Y,Z,X
                 .withOutput("Output", AudioChannelSet::stereo(), true)), // L,R
-AdaptiveBinauralizer(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
+AdaptiveBinauralDecoder(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
 m_fftSizeParamPtr(nullptr),
 m_shOrderParamPtr(nullptr),
 m_useSN3DParamPtr(nullptr),

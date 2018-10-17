@@ -31,14 +31,14 @@
 
 
 
-class AdaptiveBinauralizer : public STFT,
-                             public ProcessWeights
+class AdaptiveBinauralDecoder : public STFT,
+                                public ProcessWeights
 {
     
 public:
     
-    AdaptiveBinauralizer(int numInCh, int numOutCh, int fs);
-    virtual ~AdaptiveBinauralizer();
+    AdaptiveBinauralDecoder(int numInCh, int numOutCh, int fs);
+    virtual ~AdaptiveBinauralDecoder();
 
     int getFftSize() const { return m_fftSize; }
     int getFftSizeStep() const { return m_fftSizeStep; }
@@ -55,6 +55,8 @@ public:
     void setCurSearchPath(File newPath) { m_curSearchPath = newPath; }
 
     void genWeights();
+    
+    void paramChangeProcedureNoSuspend(int fftSize, int shOrder);
 
 protected:
     
@@ -62,8 +64,8 @@ protected:
     void setRequestedFs(int newValue) { m_requestedFs = newValue; }
     int getRequestedFs() const { return m_requestedFs; }
     
-    void setSHOrder(int newValue) { m_shOrder = newValue; }
-    void setFFTSize(int newValue) { m_fftSize = newValue; }
+//    void setSHOrder(int newValue) { m_shOrder = newValue; }
+//    void setFFTSize(int newValue) { m_fftSize = newValue; }
 
     void loadWeightsAndHandleExceptions();
     void genWeightsThread();
@@ -88,9 +90,9 @@ protected:
     //     return static_cast<int>(*(m_parameters.getRawParameterValue(paramID)));
     // }
 
-    void allocAfterAddAudioParams();
+//    void allocAfterAddAudioParams(int fftSize);
 //    void paramRestoreProcedureNoSuspend();
-    void paramChangeProcedureNoSuspend();
+    
 
     /* Algorithm parameters */
     const int m_defaultSHOrder;
@@ -119,7 +121,7 @@ private:
     
     void estimateDOA(int fstart, int fstop, Vec2Float& doa);// const;
     void frequencyProcessing(int task) override;
-    void updateAlgorithmParams();
+//    void updateAlgorithmParams();
     void allocSHAndDOA();
     void deallocate();
     float p2(const float& i) const { return powf(i, 2); }

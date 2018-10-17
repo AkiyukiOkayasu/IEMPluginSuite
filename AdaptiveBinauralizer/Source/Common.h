@@ -38,7 +38,7 @@
 #endif
 
 /* JUCE parameter IDs and names */
-const String ValueTreeIdentifier = "AdaptiveBinauralizer";
+const String ValueTreeIdentifier = "AdaptiveBinauralDecoder";
 const String OSCPortID = "OSCPortID";
 const String WeightsFlnID = "WeightsFlnID";
 const String SearchpathID = "SearchpathID";
