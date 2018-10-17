@@ -82,12 +82,12 @@ public:
 //        suspendProcessing(false);
 //    }
 //    
-    void paramChangeProcedure()
-    {
-        suspendProcessing(true);
-        paramChangeProcedureNoSuspend();
-        suspendProcessing(false);
-    }
+//    void paramChangeProcedure()
+//    {
+//        suspendProcessing(true);
+//        paramChangeProcedureNoSuspend();
+//        suspendProcessing(false);
+//    }
 
     //==============================================================================
     void parameterChanged (const String &parameterID, float newValue) override;

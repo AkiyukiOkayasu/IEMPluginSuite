@@ -27,7 +27,7 @@ using namespace chrono;
 
 
 /* Algorithm Parameters */
-const int NumThreads            = 4;   // must be even or 0
+const int NumThreads            = 0;   // must be even or 0
 const bool DoubleWindowing      = true;
 const bool Use2xZeroPadding     = false;
 const int HopsPerFrame          = 2;
@@ -63,10 +63,8 @@ m_curSearchPath(m_initialSearchPath),
 m_curWeightsPath(""),
 m_curSofa(""),
 m_eps(numeric_limits<float>::epsilon()),
-m_allocAfterAddAudioParamsWasCalled(false),
 m_fs(fs),
-m_requestedFs(fs),
-m_curWeightsMaxSHOrder(MaxAllowedExpansionOrder),
+m_shOrder(DefaultSHOrder),
 // Debugging:
 m_exTimeCnt(0),
 m_maxExTime(0),
@@ -79,11 +77,7 @@ m_exTimeMean(0)
     static_assert(GenWeightsOrderMod>=GenWeightsOrderOut, "Output order is limited by mod. HRTF order");
     /* Audio parameters need to be added in child class! */
     
-    
-    updateFFTSize(m_defaultFftSize);
-//    m_fs = m_requestedFs; // TODO
     allocSHAndDOA();
-    m_allocAfterAddAudioParamsWasCalled = true;
 }
 
 
@@ -92,37 +86,25 @@ AdaptiveBinauralDecoder::~AdaptiveBinauralDecoder()
 {
     // If allocAfterAddAudioParams() was not called by the inheriting class after adding
     // the audio parameters, deallocate() would produce an invalid memory access error.
-    assert(m_allocAfterAddAudioParamsWasCalled);
     deallocate();
 }
-
-
-//==============================================================================
-/** The AudioParameters should be added in the child class. After that this method
- should be called in order to make allocations that use these AudioParameters in order
- to avoid an access error if the destructor is called before allocation.
- */
-//void AdaptiveBinauralDecoder::allocAfterAddAudioParams(int fftSize)
-//{
-//    updateFFTSize(fftSize);
-//    m_fs = m_requestedFs; // TODO
-//    allocSHAndDOA();
-//    m_allocAfterAddAudioParamsWasCalled = true;
-//}
 
 
 //==============================================================================
 /** Processing in the inheriting class should be suspended during execution of
  this method.
  */
-void AdaptiveBinauralDecoder::paramChangeProcedureNoSuspend(int fftSize, int shOrder)
+void AdaptiveBinauralDecoder::paramChangeProcedureNoSuspend(int fs, int fftSize, int shOrder)
 {
     deallocate();
-    if (fftSize != 0)
-        updateFFTSize(fftSize);
-    m_fs = m_requestedFs; // TODO
+    m_fs = fs; // TODO
+    updateFFTSize(fftSize);
     m_shOrder = shOrder;
-    loadWeightsAndHandleExceptions(); // might change sh order
+    int possibleMaxSHOrder = loadWeightsAndHandleExceptions(); // might change sh order
+    if (m_shOrder > possibleMaxSHOrder) {
+        m_shOrder = possibleMaxSHOrder;
+        setJuceParam(SHOrderID, possibleMaxSHOrder, false);
+    }
     allocSHAndDOA();
 }
 
@@ -212,30 +194,14 @@ void AdaptiveBinauralDecoder::deallocate()
 }
 
 
-
 //==============================================================================
-//void AdaptiveBinauralDecoder::updateAlgorithmParams()
-//{
-//    updateFFTSize(m_fftSize);
-//    m_fs = m_requestedFs;
-//}
-
-
-
-//==============================================================================
-//void AdaptiveBinauralDecoder::restoreAlgorithmParams()
-//{
-//    updateFFTSize(m_fftSize);
-//    m_fs = m_requestedFs;
-//}
-
-
-//==============================================================================
-void AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions()
+int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions()
 {
+    // TODO: better set -1 or 0 and make check when allocating
+    int curWeightsMaxSHOrder = 1;
     if (!m_curWeightsPath.isEmpty()) {
         try {
-            loadWeights(/* output: */ m_curWeightsMaxSHOrder,
+            loadWeights(/* output: */ curWeightsMaxSHOrder,
                         /* input:  */ m_curWeightsPath, m_fftSizeTotal, m_fs, m_shOrder);
         }
         catch (MyException& e) {
@@ -252,13 +218,7 @@ void AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions()
                                              String("\nPlease let the developer know this error occured."));
         }
     }
-    
-//    cout << "m_weightMatMaxShOrd of loaded file: " << m_curWeightsMaxSHOrder << endl;
-    if (m_shOrder > m_curWeightsMaxSHOrder) {
-        m_shOrder = m_curWeightsMaxSHOrder;
-        
-        setJuceParam(SHOrderID, m_curWeightsMaxSHOrder, true);
-    }
+    return curWeightsMaxSHOrder;
 }
 
 

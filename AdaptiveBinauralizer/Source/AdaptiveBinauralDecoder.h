@@ -40,12 +40,12 @@ public:
     AdaptiveBinauralDecoder(int numInCh, int numOutCh, int fs);
     virtual ~AdaptiveBinauralDecoder();
 
-    int getFftSize() const { return m_fftSize; }
+    
     int getFftSizeStep() const { return m_fftSizeStep; }
     int getFs() const { return m_fs; }
 
     int getSHOrder() const { return m_shOrder; }
-    int getCurWeightsMaxSHOrder() const { return m_curWeightsMaxSHOrder; }
+//    int getCurWeightsMaxSHOrder() const { return m_curWeightsMaxSHOrder; }
     
     String getUserDataPath() const { return m_userDataPath; }
     String getWeightsFln() const { return m_curWeightsPath; }
@@ -56,18 +56,11 @@ public:
 
     void genWeights();
     
-    void paramChangeProcedureNoSuspend(int fftSize, int shOrder);
+    void paramChangeProcedureNoSuspend(int fs, int fftSize, int shOrder);
 
 protected:
-    
-    
-    void setRequestedFs(int newValue) { m_requestedFs = newValue; }
-    int getRequestedFs() const { return m_requestedFs; }
-    
-//    void setSHOrder(int newValue) { m_shOrder = newValue; }
-//    void setFFTSize(int newValue) { m_fftSize = newValue; }
 
-    void loadWeightsAndHandleExceptions();
+    int loadWeightsAndHandleExceptions();
     void genWeightsThread();
     
     void printMaxExTime();
@@ -89,9 +82,6 @@ protected:
     // {
     //     return static_cast<int>(*(m_parameters.getRawParameterValue(paramID)));
     // }
-
-//    void allocAfterAddAudioParams(int fftSize);
-//    void paramRestoreProcedureNoSuspend();
     
 
     /* Algorithm parameters */
@@ -121,18 +111,13 @@ private:
     
     void estimateDOA(int fstart, int fstop, Vec2Float& doa);// const;
     void frequencyProcessing(int task) override;
-//    void updateAlgorithmParams();
     void allocSHAndDOA();
     void deallocate();
     float p2(const float& i) const { return powf(i, 2); }
     
-    bool m_allocAfterAddAudioParamsWasCalled;
 
     int m_fs;
-    int m_requestedFs;
-    int m_curWeightsMaxSHOrder;
     int m_shOrder;
-    int m_fftSize;
 
     /* DOA estimation */
     Vec2Float m_doa;            // [xyz][bin]

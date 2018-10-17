@@ -44,12 +44,15 @@ public:
     {
         /* Threadpool */
         m_partitionedProcessingThreads.size_controller().resize(m_numThreads);
+        updateFFTSize(m_fftSize);
 //        m_partitionedProcessingThreads = new ThreadPool(m_numThreads, 0);
     };
     
     
     //==============================================================================
-    virtual ~STFT() {};
+    virtual ~STFT()
+    {
+    };
     
     
     //==============================================================================
@@ -182,6 +185,7 @@ protected:
     //==============================================================================
     void updateFFTSize(int newFFTSize)
     {
+        assert(newFFTSize);
         m_fftSize = newFFTSize;
         m_fftSize2 = newFFTSize/2;
         m_stepSize = newFFTSize/(m_fftHopFactor);

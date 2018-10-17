@@ -231,7 +231,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_slFFTSize.addListener(this);
 
     m_slFFTSize.setChangeNotificationOnlyOnRelease(true);
-    m_slFFTSize.setValue((int)m_processor.getFftSize());
+    m_slFFTSize.setValue((int)m_processor.getFFTSize());
     m_slFFTSize.valueChanged();
     m_slFFTSize.setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[1]);
 
@@ -361,8 +361,10 @@ void BinauralAudioProcessorEditor::comboBoxChanged (ComboBox* comboBoxThatHasCha
         if (preset.existsAsFile()) {
             cout << "Selected preset: " << preset.getFullPathName() << endl;
             m_processor.setWeightsFln(preset.getFullPathName());
-            m_processor.paramChangeProcedure();
-//            m_slOrder.setRange (1, m_processor.getMaxShOrderToDisplay(), 1);
+            m_processor.suspendProcessing(true);
+            std::cout << "paramcha5" << std::endl;
+            m_processor.paramChangeProcedureNoSuspend(m_processor.getSampleRate(), static_cast<int>(*(m_valueTreeState.getRawParameterValue(FFTSizeID))), static_cast<int>(*(m_valueTreeState.getRawParameterValue(SHOrderID))));
+            m_processor.suspendProcessing(false);
             // TODO: set slider limit
         }
         else {

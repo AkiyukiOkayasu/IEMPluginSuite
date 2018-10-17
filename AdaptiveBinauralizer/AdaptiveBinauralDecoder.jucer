@@ -657,7 +657,7 @@
     <XCODE_MAC targetFolder="Builds/MacOSX" vst3Folder="~/SDKs/VST3_SDK/" externalLibraries="c++&#10;boost_thread&#10;fftw3f&#10;fftw3&#10;netcdf_c++"
                extraCompilerFlags="" extraLinkerFlags="-lboost_system&#10;">
       <CONFIGURATIONS>
-        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoderDebug"
+        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoder"
                        osxArchitecture="Native" headerPath="/usr/local/include&#10;/opt/local/include&#10;"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib" cppLanguageStandard="c++11"
                        cppLibType="libc++" linkTimeOptimisation="0" enablePluginBinaryCopyStep="1"/>
@@ -668,7 +668,7 @@
                        enablePluginBinaryCopyStep="1"/>
         <CONFIGURATION name="Debug with opt." isDebug="1" optimisation="3" cppLibType="libc++"
                        linkTimeOptimisation="0" headerPath="/usr/local/include&#10;/opt/local/include&#10;/usr/local/include/threadpool/boost/threadpool"
-                       libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="AdaptiveBinauralDecoderDebugOpt"
+                       libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="AdaptiveBinauralDecoder"
                        enablePluginBinaryCopyStep="1" osxArchitecture="Native"/>
       </CONFIGURATIONS>
       <MODULEPATHS>

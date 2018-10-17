@@ -71,7 +71,8 @@ m_oscParams(m_parameters)
     m_parameters.addParameterListener(FFTSizeID, this);
     m_oscReceiver.addListener (this);
     
-    allocAfterAddAudioParams();
+   
+//    allocAfterAddAudioParams(m_defaultFftSize);  // TODO
 }
 
 //==============================================================================
@@ -85,10 +86,6 @@ void BinauralAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
 {
     // Use this method as the place to do any pre-playback
     setLatencySamples(static_cast<int>(*m_fftSizeParamPtr));
-    if (getFs() != sampleRate) {
-        setRequestedFs(sampleRate);
-        paramChangeProcedure();
-    }
 }
 
 
@@ -148,7 +145,9 @@ void BinauralAudioProcessor::setStateInformation(const void* data, int sizeInByt
                 m_curSearchPath = xmlState->getStringAttribute(SearchpathID);
         }
     }
-    paramChangeProcedure();
+    suspendProcessing(true);
+    paramChangeProcedureNoSuspend(getSampleRate(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID));
+    suspendProcessing(false);
 }
 
 
@@ -172,17 +171,10 @@ int BinauralAudioProcessor::getJuceParam(juce::String paramID) const
 //==============================================================================
 void BinauralAudioProcessor::parameterChanged(const String &parameterID, float newValue)
 {
-    if (parameterID == SHOrderID) {
+    if ((parameterID == SHOrderID) || (parameterID == FFTSizeID)) {
         suspendProcessing(true);
-        if (getJuceParam(SHOrderID) > getCurWeightsMaxSHOrder())
-            setJuceParam(SHOrderID, getCurWeightsMaxSHOrder(), true);
-        setSHOrder(getJuceParam(SHOrderID));
-        paramChangeProcedure();
+        paramChangeProcedureNoSuspend(getSampleRate(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID));
         suspendProcessing(false);
-    }
-    else if (parameterID == FFTSizeID) {
-        setFFTSize(getJuceParam(FFTSizeID));
-        paramChangeProcedure();
     }
 }
 
