@@ -37,11 +37,12 @@
 #define espace ; (void)
 #endif
 
-const int OrderInP = InputOrder; // FOA input
-const int NumSrcL  = 1;          // one plane wave per time-frequency bin
-const float IncompleteHRTFInterpolationMinDegDist = 3; // minimum distance in degree
-const int IncompleteHRTFInterpolationOrder = 3;
-const double HRTFModCutoffFreq(3000.);  // in Hz
+const int    OrderInP                              = 1;          // FOA input
+const int    NumSrcL                               = 1;          // one plane wave per time-frequency bin
+const float  IncompleteHRTFInterpolationMinDegDist = 3;          // minimum distance in degree
+const int    IncompleteHRTFInterpolationOrder      = 3;
+const double HRTFModCutoffFreq                     = 3000;       // in Hz
+const bool   NormalizeHRTF                         = true;
 
 using namespace std;
 using namespace Eigen;
@@ -284,8 +285,8 @@ void GenWeights::generate()
     BSH.leftB.resize(m_nbins);
     BSH.rightB.resize(m_nbins);
     for(int freq=0; freq<m_nbins; freq++) {
-        B.leftB[freq].resize(ndirs, nshInP);     // m_nbins x ndirs  x nshIn
-        B.rightB[freq].resize(ndirs, nshInP);    // m_nbins x ndirs  x nshIn
+        B.leftB[freq].resize(ndirs, nshInP);       // m_nbins x ndirs  x nshIn
+        B.rightB[freq].resize(ndirs, nshInP);      // m_nbins x ndirs  x nshIn
         BSH.leftB[freq].resize(nshOutQ2, nshInP);  // m_nbins x nshOut x nshIn
         BSH.rightB[freq].resize(nshOutQ2, nshInP); // m_nbins x nshOut x nshIn
     }
@@ -352,7 +353,7 @@ void GenWeights::generate()
             }
         };
         for (int task=0; task<m_numThreads; task++) {
-            m_threadPool.schedule([&, task]{ shtMultiWithExc(task, BSH.leftB,  B.leftB); }); // left
+            m_threadPool.schedule([&, task]{ shtMultiWithExc(task, BSH.leftB,  B.leftB); });   // left
             m_threadPool.schedule([&, task]{ shtMultiWithExc(task, BSH.rightB,  B.rightB); }); // right
         }
         m_threadPool.wait();
@@ -497,11 +498,14 @@ void GenWeights::loadHRTF(HrirData& data, String sofaFile) const
     }
     
     // normalize
-    for(int m=0; m<data.M; m++) {
-        maxabs = max(data.hL.col(m).cwiseAbs().maxCoeff(), data.hR.col(m).cwiseAbs().maxCoeff());
-        for (int n=0; n<data.N; n++) {
-            data.hL(n,m) /= maxabs;
-            data.hR(n,m) /= maxabs;
+    if (NormalizeHRTF) {
+        for(int m=0; m<data.M; m++) {
+            maxabs = max(data.hL.col(m).cwiseAbs().maxCoeff(), data.hR.col(m).cwiseAbs().maxCoeff());
+//            maxabs *= sqrt(2.);  // normalize to -3 dB
+            for (int n=0; n<data.N; n++) {
+                data.hL(n,m) /= maxabs;
+                data.hR(n,m) /= maxabs;
+            }
         }
     }
 }
