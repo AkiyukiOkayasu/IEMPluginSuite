@@ -84,7 +84,13 @@ BinauralAudioProcessor::~BinauralAudioProcessor()
 //==============================================================================
 void BinauralAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    // Use this method as the place to do any pre-playback
+    if (sampleRate != getFs()) {
+//        cout << "in prepare to play:" << endl;
+//        cout << "  fs:      " << sampleRate << " " << getSampleRate() << " " << getFs() << endl;
+//        cout << "  fftSize: " << getFFTSize() << endl;
+//        cout << "  shOrder: " << getSHOrder() << endl << endl;
+        paramChangeProcedureNoSuspend(sampleRate, getJuceParam(FFTSizeID), getJuceParam(SHOrderID));
+    }
     setLatencySamples(static_cast<int>(*m_fftSizeParamPtr));
 }
 
