@@ -514,8 +514,8 @@ void GenWeights::loadHRTF(HrirData& data, String sofaFile) const
 //==============================================================================
 void GenWeights::loadT57Design(Eigen::MatrixXd& tDesign) const
 {
-    tDesign.resize(SphericalDesignT57NumCoord, 3);
-    for(int l=0; l<SphericalDesignT57NumCoord; l++) {
+    tDesign.resize(SphericalDesignT57NumPoints, 3);
+    for(int l=0; l<SphericalDesignT57NumPoints; l++) {
         tDesign(l, 0) = SphericalDesignT57.at(l*3);
         tDesign(l, 1) = SphericalDesignT57.at(l*3+1);
         tDesign(l, 2) = SphericalDesignT57.at(l*3+2);

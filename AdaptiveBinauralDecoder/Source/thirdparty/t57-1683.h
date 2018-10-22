@@ -1,6 +1,7 @@
 /*
  ==============================================================================
  This file is part of the IEM plug-in suite.
+ Author: Peter Maximilian Giller (see credit below)
  Copyright (c) 2018 - Institute of Electronic Music and Acoustics (IEM)
  https://iem.at
  
@@ -17,22 +18,26 @@
  You should have received a copy of the GNU General Public License
  along with this software.  If not, see <https://www.gnu.org/licenses/>.
  ==============================================================================
- */
 
-/*
- The following data was provided on the following webpage
+ CREDIT
+ 
+ The data in this file was provided by
+
+  Assoc. Prof. Rob Womersley
+  School of Mathematics and Statistics
+  UNSW Sydney
+ 
+ on the following webpage:
  
  http://web.maths.unsw.edu.au/~rsw/Sphere/EffSphDes/
- 
- by
- 
- Rob Womersley
- School of Mathematics and Statistics
- UNSW Sydney
+ ==============================================================================
  */
 
+#pragma once
 
-const int SphericalDesignT57NumCoord = 1683;
+
+const int SphericalDesignT57NumPoints = 1683;
+
 const std::vector<double> SphericalDesignT57 = {
     0.0000000000000000e+00,   0.0000000000000000e+00,   1.0000000000000000e+00,
     7.3124531185415204e-02,   0.0000000000000000e+00,   9.9732281781723675e-01,

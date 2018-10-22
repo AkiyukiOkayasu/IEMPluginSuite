@@ -1,7 +1,7 @@
 /*
  ==============================================================================
  This file is part of the IEM plug-in suite.
- Author: Peter Maximilian Giller
+ Author: Peter Maximilian Giller (see credit below)
  Copyright (c) 2018 - Institute of Electronic Music and Acoustics (IEM)
  https://iem.at
  
@@ -18,9 +18,29 @@
  You should have received a copy of the GNU General Public License
  along with this software.  If not, see <https://www.gnu.org/licenses/>.
  ==============================================================================
+
+ CREDIT
+ 
+ Part of the source code in this file is based on an STFT implementation
+ by Stephan M. Bernsee which was published as part of [1] under the
+ following license:
+ 
+  COPYRIGHT 1999-2009 Stephan M. Bernsee <smb [AT] dspdimension [DOT] com>
+ 
+                          The Wide Open License (WOL)
+ 
+  Permission to use, copy, modify, distribute and sell this software and its
+  documentation for any purpose is hereby granted without fee, provided that
+  the above copyright notice and this license appear in all source copies.
+  THIS SOFTWARE IS PROVIDED "AS IS" WITHOUT EXPRESS OR IMPLIED WARRANTY OF
+  ANY KIND. See http://www.dspguru.com/wol.htm for more information.
+ 
+ [1] http://downloads.dspdimension.com/smbPitchShift.cpp
+ ==============================================================================
  */
 
 #pragma once
+
 
 #include "Common.h"
 #include <fftw3.h>
@@ -102,90 +122,14 @@ protected:
 
 
     //==============================================================================
-    void prepareInput()
-    {
-        /* prepare fftw input data */
-        for (int ch = 0; ch < m_numInCh; ++ch) {
-            for (int k = 0; k < m_fftSize; k++) { // windowing
-                m_timeManyFFTWIn[m_pad+ch*m_fftwDist+k] = (m_inFIFO[ch][k] * m_fft_win[k]);
-            }
-        }
-    }
-    
-    
-    //==============================================================================
-    void moveInputFIFO()
-    {
-        /* move input FIFO */
-        for (int ch = 0; ch < m_numInCh; ++ch) {
-            for (int k = 0; k < m_inFIFOLatency; k++) {
-                m_inFIFO[ch][k] = m_inFIFO[ch][k+m_stepSize];
-            }
-        }
-    }
-    
-    
-    //==============================================================================
-    void accumulateOutput()
-    {
-        /* do windowing and add to output accumulator */
-        for(int k=0; k < m_fftSize; k++) {
-            for (int ch = 0; ch < m_numOutCh; ++ch) {
-                m_outputAccum[ch][k] += m_ifft_win[k] * (m_timeManyFFTWOut[m_pad+ch*m_fftwDist+k])
-                / (m_fftSize2*m_fftHopFactor);
-            }
-        }
-    }
-    
-    
-    //==============================================================================
-    void getOutput()
-    {
-        /* write to output FIFO and shift accumulator */
-        for (int ch = 0; ch < m_numOutCh; ++ch) {
-            for (int k = 0; k < m_stepSize; k++)
-                m_outFIFO[ch][k] = m_outputAccum[ch][k];
-            memmove(m_outputAccum[ch].data(), m_outputAccum[ch].data()+m_stepSize, m_fftSize*sizeof(float));
-        }
-    }
-
-
-    //==============================================================================
     /** This must be overridden in order to implement frequency-domain processing */
     virtual void frequencyProcessing(int task) = 0;
     
-    
-    //==============================================================================
-    void transformAndProcess()
-    {
-        /* forward transform */
-        fftwf_execute(m_fftwPlanForwardMany);
-        
-        /* frequency domain processing */
-        if (m_numThreads > 0) {
-            for (int task=0; task<m_numThreads; task++) {
-                m_partitionedProcessingThreads.schedule([this, task]{ this->frequencyProcessing(task); });
-//                m_partitionedProcessingThreads->addJob([this, task]{ this->frequencyProcessing(task); });
-            }
-            m_partitionedProcessingThreads.wait();
-//            for (int task=0; task<m_partitionedProcessingThreads->getNumJobs(); task++)
-//                m_partitionedProcessingThreads->waitForJobToFinish(m_partitionedProcessingThreads->getJob(task), 100000);
-//            m_partitionedProcessingThreads->removeAllJobs(false, 100000);
-        }
-        else {
-            int task = 0;
-            frequencyProcessing(task);
-        }
-        
-        /* backward transform */
-        fftwf_execute(m_fftwPlanBackwardMany);
-    }
     
     
     //==============================================================================
     void updateFFTSize(int newFFTSize)
     {
-        assert(newFFTSize);
         m_fftSize = newFFTSize;
         m_fftSize2 = newFFTSize/2;
         m_stepSize = newFFTSize/(m_fftHopFactor);
@@ -304,9 +248,11 @@ protected:
         m_ifft_win.clear();            m_ifft_win.shrink_to_fit();
     }
     
-    
-    // TODO: These should probably be private? Also, some need to be initialized in STFT()
-    // implement getters!
+
+    //==============================================================================
+    // Protected member variables
+    // TODO: Some of these should probably be private? Also, some need to be initialized
+    // in STFT(). Implement getters?
     std::vector<float*> m_channelData;
     fftwf_complex* m_freqManyFFTWIn;
     fftwf_complex* m_freqManyFFTWOut;
@@ -317,9 +263,88 @@ protected:
     Vec1Int m_stopIdx;
     int m_fftSizeTotal;
     int m_fftSize2Total;
-    
+
+
 private:
     
+    //==============================================================================
+    void prepareInput()
+    {
+        /* prepare fftw input data */
+        for (int ch = 0; ch < m_numInCh; ++ch) {
+            for (int k = 0; k < m_fftSize; k++) { // windowing
+                m_timeManyFFTWIn[m_pad+ch*m_fftwDist+k] = (m_inFIFO[ch][k] * m_fft_win[k]);
+            }
+        }
+    }
+    
+    
+    //==============================================================================
+    void moveInputFIFO()
+    {
+        /* move input FIFO */
+        for (int ch = 0; ch < m_numInCh; ++ch) {
+            for (int k = 0; k < m_inFIFOLatency; k++) {
+                m_inFIFO[ch][k] = m_inFIFO[ch][k+m_stepSize];
+            }
+        }
+    }
+
+    
+    //==============================================================================
+    void transformAndProcess()
+    {
+        /* forward transform */
+        fftwf_execute(m_fftwPlanForwardMany);
+        
+        /* frequency domain processing */
+        if (m_numThreads > 0) {
+            for (int task=0; task<m_numThreads; task++) {
+                m_partitionedProcessingThreads.schedule([this, task]{ this->frequencyProcessing(task); });
+                //                m_partitionedProcessingThreads->addJob([this, task]{ this->frequencyProcessing(task); });
+            }
+            m_partitionedProcessingThreads.wait();
+            //            for (int task=0; task<m_partitionedProcessingThreads->getNumJobs(); task++)
+            //                m_partitionedProcessingThreads->waitForJobToFinish(m_partitionedProcessingThreads->getJob(task), 100000);
+            //            m_partitionedProcessingThreads->removeAllJobs(false, 100000);
+        }
+        else {
+            int task = 0;
+            frequencyProcessing(task);
+        }
+        
+        /* backward transform */
+        fftwf_execute(m_fftwPlanBackwardMany);
+    }
+    
+
+    //==============================================================================
+    void accumulateOutput()
+    {
+        /* do windowing and add to output accumulator */
+        for(int k=0; k < m_fftSize; k++) {
+            for (int ch = 0; ch < m_numOutCh; ++ch) {
+                m_outputAccum[ch][k] += m_ifft_win[k] * (m_timeManyFFTWOut[m_pad+ch*m_fftwDist+k])
+                / (m_fftSize2*m_fftHopFactor);
+            }
+        }
+    }
+    
+    
+    //==============================================================================
+    void getOutput()
+    {
+        /* write to output FIFO and shift accumulator */
+        for (int ch = 0; ch < m_numOutCh; ++ch) {
+            for (int k = 0; k < m_stepSize; k++)
+                m_outFIFO[ch][k] = m_outputAccum[ch][k];
+            memmove(m_outputAccum[ch].data(), m_outputAccum[ch].data()+m_stepSize, m_fftSize*sizeof(float));
+        }
+    }
+    
+    
+    //==============================================================================
+    // Private member variables
     const int m_numInCh;
     const int m_numOutCh;
     const int m_numThreads;
