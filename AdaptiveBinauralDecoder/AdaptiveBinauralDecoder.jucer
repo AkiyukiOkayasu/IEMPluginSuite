@@ -557,69 +557,6 @@
         <FILE id="tqaRZ5" name="Roboto-Regular.ttf" compile="0" resource="1"
               file="../resources/lookAndFeel/Roboto-Regular.ttf"/>
       </GROUP>
-      <GROUP id="{C7C9DF5F-641E-721A-EC32-89D3761B260A}" name="NewtonApple">
-        <FILE id="w0XY85" name="NewtonApple_hull3D.cpp" compile="0" resource="0"
-              file="../resources/NewtonApple/NewtonApple_hull3D.cpp"/>
-        <FILE id="nPCTKC" name="NewtonApple_hull3D.h" compile="0" resource="0"
-              file="../resources/NewtonApple/NewtonApple_hull3D.h"/>
-      </GROUP>
-      <GROUP id="{A443C274-893B-C5D4-5412-DBB1507E63F5}" name="WalshHadamard">
-        <FILE id="EkZCgx" name="fwht.h" compile="0" resource="0" file="../resources/WalshHadamard/fwht.h"/>
-        <FILE id="m2uqxw" name="LICENSE" compile="0" resource="1" file="../resources/WalshHadamard/LICENSE"/>
-        <FILE id="ZjR4M7" name="mx_fwht.cpp" compile="0" resource="0" file="../resources/WalshHadamard/mx_fwht.cpp"/>
-        <FILE id="cWEnuf" name="mx_ifwht.cpp" compile="0" resource="0" file="../resources/WalshHadamard/mx_ifwht.cpp"/>
-        <FILE id="fpZB84" name="mx_sequency_perm.cpp" compile="0" resource="0"
-              file="../resources/WalshHadamard/mx_sequency_perm.cpp"/>
-        <FILE id="NZCqv5" name="README.md" compile="0" resource="1" file="../resources/WalshHadamard/README.md"/>
-        <FILE id="ZKf6uB" name="start_matlab.sh" compile="0" resource="1" file="../resources/WalshHadamard/start_matlab.sh"/>
-      </GROUP>
-      <FILE id="ocC0n5" name="AmbisonicDecoder.h" compile="0" resource="0"
-            file="../resources/AmbisonicDecoder.h"/>
-      <FILE id="nS7Pk0" name="ambisonicTools.h" compile="0" resource="0"
-            file="../resources/ambisonicTools.h"/>
-      <FILE id="tDsQjl" name="Compressor.h" compile="0" resource="0" file="../resources/Compressor.h"/>
-      <FILE id="Bu6DSX" name="ConfigurationHelper.h" compile="0" resource="0"
-            file="../resources/ConfigurationHelper.h"/>
-      <FILE id="rH0vYE" name="Conversions.h" compile="0" resource="0" file="../resources/Conversions.h"/>
-      <FILE id="mkIbXP" name="Delay.h" compile="0" resource="0" file="../resources/Delay.h"/>
-      <FILE id="EW0cec" name="efficientSHvanilla.cpp" compile="0" resource="0"
-            file="../resources/efficientSHvanilla.cpp"/>
-      <FILE id="Uu4VWE" name="efficientSHvanilla.h" compile="0" resource="0"
-            file="../resources/efficientSHvanilla.h"/>
-      <FILE id="p36mSc" name="FeedbackDelayNetwork.h" compile="0" resource="0"
-            file="../resources/FeedbackDelayNetwork.h"/>
-      <FILE id="eX7U0Q" name="FilterVisualizerHelper.h" compile="0" resource="0"
-            file="../resources/FilterVisualizerHelper.h"/>
-      <FILE id="vXhCHw" name="HammerAitov.h" compile="0" resource="0" file="../resources/HammerAitov.h"/>
-      <FILE id="EGnTUd" name="heatmap.h" compile="0" resource="0" file="../resources/heatmap.h"/>
-      <FILE id="b7fFOD" name="inPhase.h" compile="0" resource="0" file="../resources/inPhase.h"/>
-      <FILE id="VwENkK" name="interpLagrangeWeights.h" compile="0" resource="0"
-            file="../resources/interpLagrangeWeights.h"/>
-      <FILE id="B4PR31" name="IOHelper.h" compile="0" resource="0" file="../resources/IOHelper.h"/>
-      <FILE id="mW5ULj" name="LabelAttachment.h" compile="0" resource="0"
-            file="../resources/LabelAttachment.h"/>
-      <FILE id="Bd8zRU" name="MatrixMultiplication.h" compile="0" resource="0"
-            file="../resources/MatrixMultiplication.h"/>
-      <FILE id="ue4Pi2" name="MaxRE.h" compile="0" resource="0" file="../resources/MaxRE.h"/>
-      <FILE id="Iz4X5H" name="MultiChannelDelay.h" compile="0" resource="0"
-            file="../resources/MultiChannelDelay.h"/>
-      <FILE id="RF1BnM" name="MultiChannelGain.h" compile="0" resource="0"
-            file="../resources/MultiChannelGain.h"/>
-      <FILE id="i37sg4" name="OSCParameterInterface.h" compile="0" resource="0"
-            file="../resources/OSCParameterInterface.h"/>
-      <FILE id="EjHmdw" name="OSCReceiverPlus.h" compile="0" resource="0"
-            file="../resources/OSCReceiverPlus.h"/>
-      <FILE id="E9c426" name="Quaternion.h" compile="0" resource="0" file="../resources/Quaternion.h"/>
-      <FILE id="kp0Mim" name="Queue.h" compile="0" resource="0" file="../resources/Queue.h"/>
-      <FILE id="tof9r7" name="ReferenceCountedDecoder.h" compile="0" resource="0"
-            file="../resources/ReferenceCountedDecoder.h"/>
-      <FILE id="MwrwVz" name="ReferenceCountedMatrix.h" compile="0" resource="0"
-            file="../resources/ReferenceCountedMatrix.h"/>
-      <FILE id="F0SE0W" name="tDesignN7.h" compile="0" resource="0" file="../resources/tDesignN7.h"/>
-      <FILE id="ZcrYGZ" name="tDesignN10.h" compile="0" resource="0" file="../resources/tDesignN10.h"/>
-      <FILE id="Jtk238" name="viridis_cropped.h" compile="0" resource="0"
-            file="../resources/viridis_cropped.h"/>
-      <FILE id="nCYDbq" name="Weights.h" compile="0" resource="0" file="../resources/Weights.h"/>
     </GROUP>
     <GROUP id="{D06F1C54-80C3-7B04-7981-2010F01AAFA8}" name="thirdparty">
       <FILE id="Sq9thm" name="t57-1683.h" compile="0" resource="0" file="Source/thirdparty/t57-1683.h"/>

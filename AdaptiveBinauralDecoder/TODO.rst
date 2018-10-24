@@ -22,7 +22,7 @@ TODO List
 
 * related to range: set default accuracy to a higher value (at least 5?)
 
-* remove not needed files from Projucer file exporter
+* [FIXED] remove not needed files from Projucer file exporter
 
 * parameter change blocks plug-in host: maybe add a thread for the parameter transition, showing a GUI to inform the user, MAYBE parallel processing (old parameters will be processed until new ones are ready)
 
