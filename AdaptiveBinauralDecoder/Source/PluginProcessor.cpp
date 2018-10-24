@@ -98,8 +98,15 @@ void BinauralAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
 //==============================================================================
 void BinauralAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
+    if (buffer.getNumChannels() < 4) // we need at least 4 channels for the processing
+    {
+        buffer.clear();
+        return;
+    }
+
     // Convert SN3D to N3D if selected
-    if (*m_useSN3DParamPtr >= 0.5f) {
+    if (*m_useSN3DParamPtr >= 0.5f)
+    {
         for (int ch = 1; ch < buffer.getNumChannels(); ch++)
             buffer.applyGain(ch, 0, buffer.getNumSamples(), sn3d2n3d[ch]);
     }
