@@ -31,7 +31,8 @@ m_outCh(nOutCh),
 m_nshExp(0),
 m_name(""),
 m_init(false),
-m_validFileLoaded(false)
+m_validFileLoaded(false),
+m_isAllocated(false)
 {
 }
 
@@ -119,6 +120,8 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
     
     fftwf_destroy_plan(plan_forward);
     fftwf_free(fftwOut);
+    
+    m_isAllocated = true;
 }
 
 
@@ -318,12 +321,15 @@ int ProcessWeights::resampleWeights(const boost::multi_array<float, 4> &weights,
  */
 void ProcessWeights::clearWeights()
 {
-    m_wSH.clear();
-    m_wSH.shrink_to_fit();
-    m_wEval.clear();
-    m_wEval.shrink_to_fit();
-    
-    m_validFileLoaded = false;
+    if (m_isAllocated) {
+        m_wSH.clear();
+        m_wSH.shrink_to_fit();
+        m_wEval.clear();
+        m_wEval.shrink_to_fit();
+        
+        m_validFileLoaded = false;
+        m_isAllocated = false;
+    }
 }
 
 

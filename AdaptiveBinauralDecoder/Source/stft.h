@@ -60,7 +60,8 @@ public:
     m_useDoubleWindowing(doubleWindowing),
     m_fftHopFactor(hopFactor), // = 1/Hopsize, must be even (or 1)
     m_fftSize(defaultFFTSize),
-    m_fftSize2(defaultFFTSize/2)
+    m_fftSize2(defaultFFTSize/2),
+    m_isAllocated(false)
     {
         /* Threadpool */
         m_partitionedProcessingThreads.size_controller().resize(m_numThreads);
@@ -228,24 +229,29 @@ protected:
             // cout << m_start[i] << '\n';
             // cout << m_stop[i] << '\n';
         }
+        m_isAllocated = true;
     }
     
 
     //==============================================================================
     void deallocateFFTData()
     {
-        fftwf_destroy_plan(m_fftwPlanForwardMany);
-        fftwf_destroy_plan(m_fftwPlanBackwardMany);
-        fftwf_free(m_timeManyFFTWIn);
-        fftwf_free(m_timeManyFFTWOut);
-        fftwf_free(m_freqManyFFTWIn);
-        fftwf_free(m_freqManyFFTWOut);
-        
-        m_inFIFO.clear();              m_inFIFO.shrink_to_fit();
-        m_outFIFO.clear();             m_outFIFO.shrink_to_fit();
-        m_outputAccum.clear();         m_outputAccum.shrink_to_fit();
-        m_fft_win.clear();             m_fft_win.shrink_to_fit();
-        m_ifft_win.clear();            m_ifft_win.shrink_to_fit();
+        if (m_isAllocated) {
+            fftwf_destroy_plan(m_fftwPlanForwardMany);
+            fftwf_destroy_plan(m_fftwPlanBackwardMany);
+            fftwf_free(m_timeManyFFTWIn);
+            fftwf_free(m_timeManyFFTWOut);
+            fftwf_free(m_freqManyFFTWIn);
+            fftwf_free(m_freqManyFFTWOut);
+            
+            m_inFIFO.clear();              m_inFIFO.shrink_to_fit();
+            m_outFIFO.clear();             m_outFIFO.shrink_to_fit();
+            m_outputAccum.clear();         m_outputAccum.shrink_to_fit();
+            m_fft_win.clear();             m_fft_win.shrink_to_fit();
+            m_ifft_win.clear();            m_ifft_win.shrink_to_fit();
+            
+            m_isAllocated = false;
+        }
     }
     
 
@@ -377,5 +383,7 @@ private:
     /* Threading */
     boost::threadpool::pool m_partitionedProcessingThreads;
 //    ScopedPointer<ThreadPool> m_partitionedProcessingThreads;
+    
+    bool m_isAllocated;
     
 };

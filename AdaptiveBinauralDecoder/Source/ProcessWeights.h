@@ -61,5 +61,7 @@ private:
     bool m_validFileLoaded;
     Vec4Float m_wEval; //!< Weights evaluated for DOA (nbins x nears x wxyz x re/im)
     Vec5Float m_wSH;   //!< SH domain weights (nbins x nears x inputOrder x expOrder x re/im)
+    
+    bool m_isAllocated;
 };
 
