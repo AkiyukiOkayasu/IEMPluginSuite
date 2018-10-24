@@ -43,6 +43,7 @@ const float  IncompleteHRTFInterpolationMinDegDist = 3;          // minimum dist
 const int    IncompleteHRTFInterpolationOrder      = 3;
 const double HRTFModCutoffFreq                     = 3000;       // in Hz
 const bool   NormalizeHRTF                         = true;
+const double NormalizationOffsetdB                 = 12;
 
 using namespace std;
 using namespace Eigen;
@@ -52,7 +53,7 @@ using namespace Eigen;
 GenWeights::GenWeights(int nfft, int nbins, int orderMaxS, int orderModQ, int orderOutQ2,
                        int numThreads, File sofaFile) :
 
-ThreadWithProgressWindow ("busy...", /* hasProgressBar */ true, /* hasCancelButton */ false),
+ThreadWithProgressWindow ("busy...", /* hasProgressBar: */ true, /* hasCancelButton: */ false),
 m_nfft(nfft),
 m_nbins(nbins),
 m_orderMaxS(orderMaxS),
@@ -477,7 +478,7 @@ void GenWeights::loadHRTF(HrirData& data, String sofaFile) const
     }
     
     /* Impulse responses*/
-    double maxabs;
+    
     NcVar *varIr;
     if(!(varIr = netcdfDataFile.get_var(NetcdfVarHRIR)))
         throwBoostException(ERR_INVALID_SOFA, "Couldn't read impulse responses");
@@ -493,18 +494,29 @@ void GenWeights::loadHRTF(HrirData& data, String sofaFile) const
         for (int c3=0; c3<data.N; c3++) {
             data.hL(c3,c1) = irarray[c1][0][c3];
             data.hR(c3,c1) = irarray[c1][1][c3];
-            
         }
     }
     
-    // normalize
+    // normalization
+
     if (NormalizeHRTF) {
+        double totalmax = 0;
+        double lastmax = 0;
+        
+        // find total maximum
         for(int m=0; m<data.M; m++) {
-            maxabs = max(data.hL.col(m).cwiseAbs().maxCoeff(), data.hR.col(m).cwiseAbs().maxCoeff());
-//            maxabs *= sqrt(2.);  // normalize to -3 dB
+            totalmax = max(data.hL.col(m).cwiseAbs().maxCoeff(), data.hR.col(m).cwiseAbs().maxCoeff());
+            totalmax = max(lastmax, totalmax);
+        }
+        
+        // downscale by a constant
+        totalmax *= pow(10., NormalizationOffsetdB/20.);
+        
+        // normalize
+        for(int m=0; m<data.M; m++) {
             for (int n=0; n<data.N; n++) {
-                data.hL(n,m) /= maxabs;
-                data.hR(n,m) /= maxabs;
+                data.hL(n,m) /= totalmax;
+                data.hR(n,m) /= totalmax;
             }
         }
     }
