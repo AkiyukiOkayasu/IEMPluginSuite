@@ -27,7 +27,7 @@ using namespace chrono;
 
 
 /* Algorithm Parameters */
-const int NumThreads            = 0;   // must be even or 0
+const int NumThreads            = 4;   // must be even or 0
 const bool DoubleWindowing      = true;
 const bool Use2xZeroPadding     = false;
 const int HopsPerFrame          = 2;
