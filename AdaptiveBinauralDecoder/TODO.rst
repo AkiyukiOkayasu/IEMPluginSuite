@@ -1,6 +1,7 @@
 TODO List
 =========
 
+* clear leftovers (channels)
 
 * Plug-in crashes if automated parameter is changed manually
 
