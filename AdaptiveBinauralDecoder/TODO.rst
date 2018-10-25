@@ -26,4 +26,7 @@ TODO List
 
 * parameter change blocks plug-in host: maybe add a thread for the parameter transition, showing a GUI to inform the user, MAYBE parallel processing (old parameters will be processed until new ones are ready)
 
-* replace 'busy' by more meaningful message for user in order to not scare him/her
+
+* GenWeights Thread:
+  * replace 'busy' by more meaningful message for user in order to not scare him/her
+  * add cancel button
