@@ -53,7 +53,7 @@ using namespace Eigen;
 GenWeights::GenWeights(int nfft, int nbins, int orderMaxS, int orderModQ, int orderOutQ2,
                        int numThreads, File sofaFile) :
 
-ThreadWithProgressWindow ("busy...", /* hasProgressBar: */ true, /* hasCancelButton: */ false),
+ThreadWithProgressWindow ("Creating preset...", /* hasProgressBar: */ true, /* hasCancelButton: */ false),
 m_nfft(nfft),
 m_nbins(nbins),
 m_orderMaxS(orderMaxS),
