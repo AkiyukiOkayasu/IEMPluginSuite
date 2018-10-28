@@ -47,11 +47,13 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
 
     m_cbSelPreset->setBounds (44, 102, 176, 20);
 
+    auto buttonColor = m_globalLaF.ClBackground.darker().darker().darker();
+    
     m_tbSelDir.reset (new TextButton ("new button"));
     addAndMakeVisible (m_tbSelDir.get());
     m_tbSelDir->setButtonText (TRANS("Select Folder"));
     m_tbSelDir->addListener (this);
-    m_tbSelDir->setColour (TextButton::buttonColourId, Colour (0xff1d1d1d));
+    m_tbSelDir->setColour (TextButton::buttonColourId, buttonColor);
 
     m_tbSelDir->setBounds (44, 134, 80, 24);
 
@@ -59,7 +61,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     addAndMakeVisible (m_tbCreatePreset.get());
     m_tbCreatePreset->setButtonText (TRANS("Create Preset"));
     m_tbCreatePreset->addListener (this);
-    m_tbCreatePreset->setColour (TextButton::buttonColourId, Colour (0xff1d1d1d));
+    m_tbCreatePreset->setColour (TextButton::buttonColourId, buttonColor);
 
     m_tbCreatePreset->setBounds (140, 134, 80, 24);
 

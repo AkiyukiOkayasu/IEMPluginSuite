@@ -16,7 +16,7 @@ TODO List
 
 * Reload list of available preset files after weights computation
 
-* add colours to buttons
+* [FIXED: darker for better visibility] add colours to buttons
 
 * [FIXED] optional: remove placeholders
 
