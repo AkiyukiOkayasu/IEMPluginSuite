@@ -32,8 +32,10 @@ using namespace std;
 //==============================================================================
 BinauralAudioProcessor::BinauralAudioProcessor() :
 AudioProcessor (BusesProperties()
-                .withInput("Input", AudioChannelSet::canonicalChannelSet(pow(InputOrder+1,2)), true)  // W,Y,Z,X
+                .withInput("Input", AudioChannelSet::discreteChannels(pow(InputOrder+1,2)), true)  // W,Y,Z,X
                 .withOutput("Output", AudioChannelSet::stereo(), true)), // L,R
+//.withInput  ("Input",  AudioChannelSet::discreteChannels(64), true)
+//.withOutput ("Output", AudioChannelSet::discreteChannels(64), true)),
 AdaptiveBinauralDecoder(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
 m_fftSizeParamPtr(nullptr),
 m_shOrderParamPtr(nullptr),
@@ -70,9 +72,6 @@ m_oscParams(m_parameters)
     m_parameters.addParameterListener(SHOrderID, this);
     m_parameters.addParameterListener(FFTSizeID, this);
     m_oscReceiver.addListener (this);
-    
-   
-//    allocAfterAddAudioParams(m_defaultFftSize);  // TODO
 }
 
 //==============================================================================
@@ -85,10 +84,6 @@ BinauralAudioProcessor::~BinauralAudioProcessor()
 void BinauralAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     if (sampleRate != getFs()) {
-//        cout << "in prepare to play:" << endl;
-//        cout << "  fs:      " << sampleRate << " " << getSampleRate() << " " << getFs() << endl;
-//        cout << "  fftSize: " << getFFTSize() << endl;
-//        cout << "  shOrder: " << getSHOrder() << endl << endl;
         paramChangeProcedureNoSuspend(sampleRate, getJuceParam(FFTSizeID), getJuceParam(SHOrderID));
     }
     setLatencySamples(static_cast<int>(*m_fftSizeParamPtr));
@@ -98,21 +93,23 @@ void BinauralAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
 //==============================================================================
 void BinauralAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
-    if (buffer.getNumChannels() < 4) // we need at least 4 channels for the processing
-    {
+    if (buffer.getNumChannels() < 4) {  // we need at least 4 channels for the processing
         buffer.clear();
         return;
     }
 
     // Convert SN3D to N3D if selected
-    if (*m_useSN3DParamPtr >= 0.5f)
-    {
+    if (*m_useSN3DParamPtr >= 0.5f) {
         for (int ch = 1; ch < buffer.getNumChannels(); ch++)
             buffer.applyGain(ch, 0, buffer.getNumSamples(), sn3d2n3d[ch]);
     }
     
     // Process samples
     process(buffer);
+    
+    // Clear 'leftovers'
+    for (int ch = 2; ch < buffer.getNumChannels(); ch++)
+        buffer.clear(ch, 0, buffer.getNumSamples());
 }
 
 

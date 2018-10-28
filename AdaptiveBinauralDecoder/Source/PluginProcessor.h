@@ -74,21 +74,6 @@ public:
     void getStateInformation(MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
-    //======== Parameter (re-)allocation ===========================================
-//    void paramRestoreProcedure()
-//    {
-//        suspendProcessing(true);
-//        paramRestoreProcedureNoSuspend();
-//        suspendProcessing(false);
-//    }
-//    
-//    void paramChangeProcedure()
-//    {
-//        suspendProcessing(true);
-//        paramChangeProcedureNoSuspend();
-//        suspendProcessing(false);
-//    }
-
     //==============================================================================
     void parameterChanged (const String &parameterID, float newValue) override;
     

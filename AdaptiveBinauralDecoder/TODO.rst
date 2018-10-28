@@ -2,6 +2,10 @@ TODO List
 =========
 
 * clear leftovers (channels)
+  * forwarding of unused channels probably just classic REAPER behaviour (check different DAW!)
+  * buffer.clear() on the 3rd and 4th channels hasno effect
+  * could delete unused output if in/out channels would be 64, but this would
+    probably confuse the user even more
 
 * Plug-in crashes if automated parameter is changed manually
 
