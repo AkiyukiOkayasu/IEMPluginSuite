@@ -1,27 +1,4 @@
 /*
-  ==============================================================================
-
-  This is an automatically generated GUI class created by the Projucer!
-
-  Be careful when adding custom code to these files, as only the code within
-  the "//[xyz]" and "//[/xyz]" sections will be retained when the file is loaded
-  and re-saved.
-
-  Created with Projucer version: 5.3.2
-
-  ------------------------------------------------------------------------------
-
-  The Projucer is part of the JUCE library.
-  Copyright (c) 2017 - ROLI Ltd.
-
-  ==============================================================================
-*/
-
-#pragma once
-
-//[Headers]     -- You can add your own extra header files here --
-
-/*
  ==============================================================================
  This file is part of the IEM plug-in suite.
  Author: Peter Maximilian Giller
@@ -43,6 +20,8 @@
  ==============================================================================
  */
 
+#pragma once
+
 #include "Common.h"
 #include "PluginProcessor.h"
 #include "../../resources/lookAndFeel/IEM_LaF.h"
@@ -50,22 +29,11 @@
 #include "../../resources/customComponents/SimpleLabel.h"
 #include "../../resources/customComponents/ReverseSlider.h"
 
-
 typedef ReverseSlider::SliderAttachment SliderAttachment;
 typedef AudioProcessorValueTreeState::ComboBoxAttachment ComboBoxAttachment;
 typedef AudioProcessorValueTreeState::ButtonAttachment ButtonAttachment;
-//[/Headers]
 
 
-
-//==============================================================================
-/**
-                                                                    //[Comments]
-    An auto-generated component, created by the Projucer.
-
-    Describe your class and how it works here!
-                                                                    //[/Comments]
-*/
 class BinauralAudioProcessorEditor  : public AudioProcessorEditor,
                                       public Timer,
                                       public Slider::Listener,
@@ -73,28 +41,18 @@ class BinauralAudioProcessorEditor  : public AudioProcessorEditor,
                                       public Button::Listener
 {
 public:
-    //==============================================================================
+
     BinauralAudioProcessorEditor (BinauralAudioProcessor& p, AudioProcessorValueTreeState& vts);
     ~BinauralAudioProcessorEditor();
-
-    //==============================================================================
-    //[UserMethods]     -- You can add your own custom methods in this section.
-
     void timerCallback() override;
     BinauralAudioProcessor* getProcesor() const  {return static_cast<BinauralAudioProcessor*>(getAudioProcessor());};
-
-    //[/UserMethods]
-
     void paint (Graphics& g) override;
     void resized() override;
     void sliderValueChanged (Slider* sliderThatWasMoved) override;
     void comboBoxChanged (ComboBox* comboBoxThatHasChanged) override;
     void buttonClicked (Button* buttonThatWasClicked) override;
 
-
-
 private:
-    //[UserVariables]   -- You can add your own custom variables in this section.
 
     void loadAndProcessSofa();
     void fillPresetComboBox(File dir);
@@ -135,16 +93,6 @@ private:
     m_silWeightsInfo, m_silSofaInfo;
     ReverseSlider m_slOrder, m_slFFTSize;
     ScopedPointer<SliderAttachment> m_slOrderAttachment, m_slFFTSizeAttachment;
-
-    //[/UserVariables]
-
-    //==============================================================================
-    std::unique_ptr<Slider> m_slPlaceholderOrder;
-    std::unique_ptr<Label> m_lPlaceholderOrder;
-    std::unique_ptr<Label> m_lPlaceholder3;
-    std::unique_ptr<Label> m_lPlaceholder1;
-    std::unique_ptr<Slider> m_slPlaceholderFFTSize;
-    std::unique_ptr<Label> m_lPlaceholderFFTSlider;
     std::unique_ptr<ComboBox> m_cbSelPreset;
     std::unique_ptr<TextButton> m_tbSelDir;
     std::unique_ptr<TextButton> m_tbCreatePreset;
@@ -153,6 +101,3 @@ private:
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BinauralAudioProcessorEditor)
 };
-
-//[EndFile] You can add extra defines here...
-//[/EndFile]

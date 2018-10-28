@@ -14,7 +14,7 @@ TODO List
 
 * add colours to buttons
 
-* optional: remove placeholders
+* [FIXED] optional: remove placeholders
 
 * fix retriggering of preset loading when GUI reopens
 
@@ -28,5 +28,5 @@ TODO List
 
 
 * GenWeights Thread:
-  * replace 'busy' by more meaningful message for user in order to not scare him/her
+  * [FIXED] replace 'busy' by more meaningful message for user in order to not scare him/her
   * add cancel button
