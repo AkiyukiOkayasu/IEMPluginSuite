@@ -25,8 +25,11 @@ TODO List
 * [FIXED] remove not needed files from Projucer file exporter
 
 * parameter change blocks plug-in host: maybe add a thread for the parameter transition, showing a GUI to inform the user, MAYBE parallel processing (old parameters will be processed until new ones are ready)
+  * Does not block host, but thread terminates if another plug-in is selected (undesired behaviour)
 
 
 * GenWeights Thread:
   * [FIXED] replace 'busy' by more meaningful message for user in order to not scare him/her
-  * add cancel button
+  * [PARTLY FIXED] add cancel button
+    * Current workarount: set the timeout of the ThreadWithProgressButton to a very long value (1 min.) to make sure it won't crash during, e.g., a time-consuming SHT.
+    * TODO: Try to call threadShouldExit() periodically during pool::wait()

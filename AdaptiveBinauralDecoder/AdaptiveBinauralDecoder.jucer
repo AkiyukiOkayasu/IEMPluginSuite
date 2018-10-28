@@ -63,6 +63,12 @@
     <GROUP id="{183D9229-11EC-5109-C31D-0A5CA041A5DE}" name="Source">
       <FILE id="DINrc7" name="Common.h" compile="0" resource="0" file="Source/Common.h"/>
       <FILE id="V0IVDf" name="stft.h" compile="0" resource="0" file="Source/stft.h"/>
+      <FILE id="q7D1AE" name="SphericalHarmonicTransform.cpp" compile="1"
+            resource="0" file="Source/SphericalHarmonicTransform.cpp"/>
+      <FILE id="Jxvc5O" name="SphericalHarmonicTransform.h" compile="0" resource="0"
+            file="Source/SphericalHarmonicTransform.h"/>
+      <FILE id="sWcf0v" name="HRTFHandler.cpp" compile="1" resource="0" file="Source/HRTFHandler.cpp"/>
+      <FILE id="e6pDcp" name="HRTFHandler.h" compile="0" resource="0" file="Source/HRTFHandler.h"/>
       <FILE id="iJwzXE" name="GenWeights.cpp" compile="1" resource="0" file="Source/GenWeights.cpp"/>
       <FILE id="OTIiAh" name="GenWeights.h" compile="0" resource="0" file="Source/GenWeights.h"/>
       <FILE id="acIqs7" name="ProcessWeights.cpp" compile="1" resource="0"
