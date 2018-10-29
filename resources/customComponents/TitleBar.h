@@ -35,14 +35,14 @@ public:
     AlertSymbol() : Component()
     {
         warningSign.loadPathFromData (WarningSignData, sizeof (WarningSignData));
-        setBufferedToImage(true);
+        setBufferedToImage (true);
     };
     ~AlertSymbol() {};
     void paint (Graphics& g) override
     {
-        warningSign.applyTransform(warningSign.getTransformToScaleToFit(getLocalBounds().toFloat(), true, Justification::centred));
-        g.setColour(Colours::yellow);
-        g.fillPath(warningSign);
+        warningSign.applyTransform (warningSign.getTransformToScaleToFit (getLocalBounds().toFloat(), true, Justification::centred));
+        g.setColour (Colours::yellow);
+        g.fillPath (warningSign);
     };
 private:
     Path warningSign;
@@ -53,8 +53,8 @@ class IOWidget : public Component
 public:
     IOWidget() : Component()
     {
-        addChildComponent(alert);
-        alert.setBounds(15, 15, 15, 15);
+        addChildComponent (alert);
+        alert.setBounds (15, 15, 15, 15);
     };
 
     ~IOWidget() {};
@@ -64,10 +64,10 @@ public:
     void setBusTooSmall (bool isBusTooSmall)
     {
         busTooSmall = isBusTooSmall;
-        alert.setVisible(isBusTooSmall);
+        alert.setVisible (isBusTooSmall);
     }
 
-    bool isBusTooSmall ()
+    bool isBusTooSmall()
     {
         return busTooSmall;
     }
@@ -91,7 +91,7 @@ class  BinauralIOWidget :  public IOWidget
 public:
     BinauralIOWidget() : IOWidget() {
         BinauralPath.loadPathFromData (BinauralPathData, sizeof (BinauralPathData));
-        setBufferedToImage(true);
+        setBufferedToImage (true);
     };
 
     ~BinauralIOWidget() {};
@@ -99,9 +99,9 @@ public:
     void setMaxSize (int maxSize) override {};
     void paint (Graphics& g) override
     {
-        BinauralPath.applyTransform(BinauralPath.getTransformToScaleToFit(0, 0, 30, 30, true,Justification::centred));
-        g.setColour((Colours::white).withMultipliedAlpha(0.5));
-        g.fillPath(BinauralPath);
+        BinauralPath.applyTransform (BinauralPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
+        g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+        g.fillPath (BinauralPath);
 
     };
 
@@ -116,17 +116,17 @@ class  AudioChannelsIOWidget :  public IOWidget
 public:
     AudioChannelsIOWidget() : IOWidget() {
         WaveformPath.loadPathFromData (WaveformPathData, sizeof (WaveformPathData));
-        setBufferedToImage(true);
+        setBufferedToImage (true);
 
         if (selectable) {
             cbChannels = new ComboBox();
-            addAndMakeVisible(cbChannels);
-            cbChannels->setJustificationType(Justification::centred);
-            cbChannels->addSectionHeading("Number of channels");
-            cbChannels->addItem("Auto", 1);
-            for (int i=1; i<=maxChannels; ++i)
-                cbChannels->addItem(String(i), i+1);
-            cbChannels->setBounds(35, 8, 70, 15);
+            addAndMakeVisible (cbChannels);
+            cbChannels->setJustificationType (Justification::centred);
+            cbChannels->addSectionHeading ("Number of channels");
+            cbChannels->addItem ("Auto", 1);
+            for (int i = 1; i <= maxChannels; ++i)
+                cbChannels->addItem (String (i), i + 1);
+            cbChannels->setBounds (35, 8, 70, 15);
         }
     };
     ~AudioChannelsIOWidget() {};
@@ -137,37 +137,37 @@ public:
     {
         if (selectable)
         {
-            if (maxPossibleNumberOfChannels > 0) cbChannels->changeItemText(1, "Auto (" + String(maxPossibleNumberOfChannels) + ")");
-            else cbChannels->changeItemText(1, "(Auto)");
+            if (maxPossibleNumberOfChannels > 0) cbChannels->changeItemText (1, "Auto (" + String (maxPossibleNumberOfChannels) + ")");
+            else cbChannels->changeItemText (1, "(Auto)");
             int currId = cbChannels->getSelectedId();
             if (currId == 0) currId = 1; //bad work around
             int i;
             for (i = 1; i <= maxPossibleNumberOfChannels; ++i)
             {
-                cbChannels->changeItemText(i+1, String(i));
+                cbChannels->changeItemText (i + 1, String (i));
             }
             for (i = maxPossibleNumberOfChannels+1; i<=maxChannels; ++i)
             {
-                cbChannels->changeItemText(i+1, String(i) + " (bus too small)");
+                cbChannels->changeItemText (i + 1, String (i) + " (bus too small)");
             }
             if (maxPossibleNumberOfChannels < cbChannels->getSelectedId() - 1)
-                setBusTooSmall(true);
+                setBusTooSmall (true);
             else
-                setBusTooSmall(false);
+                setBusTooSmall (false);
 
-            cbChannels->setText(cbChannels->getItemText(cbChannels->indexOfItemId((currId))));
+            cbChannels->setText (cbChannels->getItemText (cbChannels->indexOfItemId ((currId))));
         }
         else
         {
             if (maxPossibleNumberOfChannels < channelSizeIfNotSelectable)
             {
-                displayTextIfNotSelectable = String(channelSizeIfNotSelectable) + " (bus too small)";
-                setBusTooSmall(true);
+                displayTextIfNotSelectable = String (channelSizeIfNotSelectable) + " (bus too small)";
+                setBusTooSmall (true);
             }
             else
             {
-                displayTextIfNotSelectable = String(channelSizeIfNotSelectable);
-                setBusTooSmall(false);
+                displayTextIfNotSelectable = String (channelSizeIfNotSelectable);
+                setBusTooSmall (false);
             }
             repaint();
         }
@@ -179,7 +179,7 @@ public:
         if (! selectable)
         {
             channelSizeIfNotSelectable = newSize;
-            setMaxSize(availableChannels);
+            setMaxSize (availableChannels);
             repaint();
         }
     }
@@ -192,16 +192,16 @@ public:
 
     void paint (Graphics& g) override
     {
-        WaveformPath.applyTransform(WaveformPath.getTransformToScaleToFit(0, 0, 30, 30, true,Justification::centred));
-        g.setColour((Colours::white).withMultipliedAlpha(0.5));
-        g.fillPath(WaveformPath);
+        WaveformPath.applyTransform (WaveformPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
+        g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+        g.fillPath (WaveformPath);
 
         if (!selectable)
         {
-            g.setColour((Colours::white).withMultipliedAlpha(0.5));
-            g.setFont(getLookAndFeel().getTypefaceForFont (Font(12.0f, 1)));
-            g.setFont(15.0f);
-            g.drawFittedText(displayTextIfNotSelectable, 35, 0, 40, 30, Justification::centredLeft, 2);
+            g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+            g.setFont (getLookAndFeel().getTypefaceForFont (Font (12.0f, 1)));
+            g.setFont (15.0f);
+            g.drawFittedText (displayTextIfNotSelectable, 35, 0, 40, 30, Justification::centredLeft, 2);
         }
     };
 
@@ -210,28 +210,29 @@ private:
     Path WaveformPath;
     int availableChannels {64};
     int channelSizeIfNotSelectable = maxChannels;
-    String displayTextIfNotSelectable = String(maxChannels);
+    String displayTextIfNotSelectable = String (maxChannels);
 };
 
 template <int order = 7>
 class  AmbisonicIOWidget :  public IOWidget
 {
 public:
-    AmbisonicIOWidget() : IOWidget() {
+    AmbisonicIOWidget() : IOWidget()
+    {
         AmbiLogoPath.loadPathFromData (AmbiLogoPathData, sizeof (AmbiLogoPathData));
-        setBufferedToImage(true);
+        setBufferedToImage (true);
 
-        addAndMakeVisible(&cbOrder);
-        cbOrder.setJustificationType(Justification::centred);
-        cbOrder.setBounds(35, 15, 70, 15);
+        addAndMakeVisible (&cbOrder);
+        cbOrder.setJustificationType (Justification::centred);
+        cbOrder.setBounds (35, 15, 70, 15);
         updateMaxOrder();
 
-        addAndMakeVisible(&cbNormalization);
-        cbNormalization.setJustificationType(Justification::centred);
-        cbNormalization.addSectionHeading("Normalization");
-        cbNormalization.addItem("N3D", 1);
-        cbNormalization.addItem("SN3D", 2);
-        cbNormalization.setBounds(35, 0, 70, 15);
+        addAndMakeVisible (&cbNormalization);
+        cbNormalization.setJustificationType (Justification::centred);
+        cbNormalization.addSectionHeading ("Normalization");
+        cbNormalization.addItem ("N3D", 1);
+        cbNormalization.addItem ("SN3D", 2);
+        cbNormalization.setBounds (35, 0, 70, 15);
     };
     ~AmbisonicIOWidget() {};
 
@@ -239,12 +240,12 @@ public:
     {
         const int previousIndex = cbOrder.getSelectedItemIndex();
         cbOrder.clear();
-        cbOrder.addSectionHeading("Ambisonic Order");
-        cbOrder.addItem("Auto", 1);
+        cbOrder.addSectionHeading ("Ambisonic Order");
+        cbOrder.addItem ("Auto", 1);
         for (int o = 0; o <= maxOrder; ++o)
-            cbOrder.addItem(getOrderString(o), o + 2);
+            cbOrder.addItem (getOrderString (o), o + 2);
 
-        cbOrder.setSelectedItemIndex(previousIndex);
+        cbOrder.setSelectedItemIndex (previousIndex);
     }
 
     void setMaxOrder (int newMaxOrder)
@@ -258,26 +259,26 @@ public:
 
     void setMaxSize (int newMaxPossibleOrder) override
     {
-        maxPossibleOrder = jmin(newMaxPossibleOrder, maxOrder);
-        if (maxPossibleOrder > -1) cbOrder.changeItemText(1, "Auto (" + getOrderString(maxPossibleOrder) + ")");
-        else cbOrder.changeItemText(1, "(Auto)");
+        maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
+        if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + getOrderString (maxPossibleOrder) + ")");
+        else cbOrder.changeItemText (1, "(Auto)");
         int currId = cbOrder.getSelectedId();
         if (currId == 0) currId = 1; //bad work around
         int i;
         for (i = 1; i <= maxPossibleOrder; ++i)
         {
-            cbOrder.changeItemText(i+2, getOrderString(i));
+            cbOrder.changeItemText (i+2, getOrderString (i));
         }
         for (i = maxPossibleOrder+1; i<=maxOrder; ++i)
         {
-            cbOrder.changeItemText(i+2, getOrderString(i) + " (bus too small)");
+            cbOrder.changeItemText (i+2, getOrderString (i) + " (bus too small)");
         }
 
-        cbOrder.setText(cbOrder.getItemText(cbOrder.indexOfItemId((currId))));
+        cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId ((currId))));
         if (currId - 2> maxPossibleOrder)
-            setBusTooSmall(true);
+            setBusTooSmall (true);
         else
-            setBusTooSmall(false);
+            setBusTooSmall (false);
     }
 
     ComboBox* getNormCbPointer() { return &cbNormalization; }
@@ -285,9 +286,9 @@ public:
 
     void paint (Graphics& g) override
     {
-        AmbiLogoPath.applyTransform(AmbiLogoPath.getTransformToScaleToFit(0, 0, 30, 30, true,Justification::centred));
-        g.setColour((Colours::white).withMultipliedAlpha(0.5));
-        g.fillPath(AmbiLogoPath);
+        AmbiLogoPath.applyTransform (AmbiLogoPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
+        g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+        g.fillPath (AmbiLogoPath);
     };
 
 private:
@@ -302,36 +303,36 @@ class  DirectivityIOWidget :  public IOWidget
 public:
     DirectivityIOWidget() : IOWidget() {
         DirectivityPath.loadPathFromData (DirectivityPathData, sizeof (DirectivityPathData));
-        setBufferedToImage(true);
-        orderStrings[0] = String("0th");
-        orderStrings[1] = String("1st");
-        orderStrings[2] = String("2nd");
-        orderStrings[3] = String("3rd");
-        orderStrings[4] = String("4th");
-        orderStrings[5] = String("5th");
-        orderStrings[6] = String("6th");
-        orderStrings[7] = String("7th");
+        setBufferedToImage (true);
+        orderStrings[0] = String ("0th");
+        orderStrings[1] = String ("1st");
+        orderStrings[2] = String ("2nd");
+        orderStrings[3] = String ("3rd");
+        orderStrings[4] = String ("4th");
+        orderStrings[5] = String ("5th");
+        orderStrings[6] = String ("6th");
+        orderStrings[7] = String ("7th");
 
-        addAndMakeVisible(&cbOrder);
-        cbOrder.setJustificationType(Justification::centred);
-        cbOrder.addSectionHeading("Directivity Order");
-        cbOrder.addItem("Auto", 1);
-        cbOrder.addItem("0th", 2);
-        cbOrder.addItem("1st", 3);
-        cbOrder.addItem("2nd", 4);
-        cbOrder.addItem("3rd", 5);
-        cbOrder.addItem("4th", 6);
-        cbOrder.addItem("5th", 7);
-        cbOrder.addItem("6th", 8);
-        cbOrder.addItem("7th", 9);
-        cbOrder.setBounds(35, 15, 70, 15);
+        addAndMakeVisible (&cbOrder);
+        cbOrder.setJustificationType (Justification::centred);
+        cbOrder.addSectionHeading ("Directivity Order");
+        cbOrder.addItem ("Auto", 1);
+        cbOrder.addItem ("0th", 2);
+        cbOrder.addItem ("1st", 3);
+        cbOrder.addItem ("2nd", 4);
+        cbOrder.addItem ("3rd", 5);
+        cbOrder.addItem ("4th", 6);
+        cbOrder.addItem ("5th", 7);
+        cbOrder.addItem ("6th", 8);
+        cbOrder.addItem ("7th", 9);
+        cbOrder.setBounds (35, 15, 70, 15);
 
-        addAndMakeVisible(&cbNormalization);
-        cbNormalization.setJustificationType(Justification::centred);
-        cbNormalization.addSectionHeading("Normalization");
-        cbNormalization.addItem("N3D", 1);
-        cbNormalization.addItem("SN3D", 2);
-        cbNormalization.setBounds(35, 0, 70, 15);
+        addAndMakeVisible (&cbNormalization);
+        cbNormalization.setJustificationType (Justification::centred);
+        cbNormalization.addSectionHeading ("Normalization");
+        cbNormalization.addItem ("N3D", 1);
+        cbNormalization.addItem ("SN3D", 2);
+        cbNormalization.setBounds (35, 0, 70, 15);
     };
 
     ~DirectivityIOWidget() {};
@@ -340,24 +341,24 @@ public:
 
     void setMaxSize (int maxPossibleOrder) override
     {
-        if (maxPossibleOrder > -1) cbOrder.changeItemText(1, "Auto (" + orderStrings[maxPossibleOrder] + ")");
-        else cbOrder.changeItemText(1, "(Auto)");
+        if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + orderStrings[maxPossibleOrder] + ")");
+        else cbOrder.changeItemText (1, "(Auto)");
         int currId = cbOrder.getSelectedId();
         if (currId == 0) currId = 1; //bad work around
         int i;
         for (i = 1; i <= maxPossibleOrder; ++i)
         {
-            cbOrder.changeItemText(i+2, orderStrings[i]);
+            cbOrder.changeItemText (i+2, orderStrings[i]);
         }
         for (i = maxPossibleOrder+1; i<=7; ++i)
         {
-            cbOrder.changeItemText(i+2, orderStrings[i] + " (bus too small)");
+            cbOrder.changeItemText (i+2, orderStrings[i] + " (bus too small)");
         }
-        cbOrder.setText(cbOrder.getItemText(cbOrder.indexOfItemId((currId))));
+        cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId ((currId))));
         if (currId - 2> maxPossibleOrder)
-            setBusTooSmall(true);
+            setBusTooSmall (true);
         else
-            setBusTooSmall(false);
+            setBusTooSmall (false);
 
     }
 
@@ -366,9 +367,9 @@ public:
 
     void paint (Graphics& g) override
     {
-        DirectivityPath.applyTransform(DirectivityPath.getTransformToScaleToFit(0, 0, 30, 30, true,Justification::centred));
-        g.setColour((Colours::white).withMultipliedAlpha(0.5));
-        g.fillPath(DirectivityPath);
+        DirectivityPath.applyTransform (DirectivityPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
+        g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+        g.fillPath (DirectivityPath);
     };
 
 private:
@@ -383,8 +384,8 @@ class  TitleBar :  public Component
 {
 public:
     TitleBar() : Component() {
-        addAndMakeVisible(&inputWidget);
-        addAndMakeVisible(&outputWidget);
+        addAndMakeVisible (&inputWidget);
+        addAndMakeVisible (&outputWidget);
     };
     ~TitleBar() {};
 
@@ -402,18 +403,18 @@ public:
         regularFont = newRegularFont;
     }
 
-    void resized () override
+    void resized() override
     {
         const int leftWidth = inputWidget.getComponentSize();
         const int rightWidth = outputWidget.getComponentSize();
 
-        inputWidget.setBounds(getLocalBounds().removeFromLeft(leftWidth).reduced(0,15));
-        outputWidget.setBounds(getLocalBounds().removeFromRight(rightWidth).reduced(0,15));
+        inputWidget.setBounds (getLocalBounds().removeFromLeft (leftWidth).reduced (0,15));
+        outputWidget.setBounds (getLocalBounds().removeFromRight (rightWidth).reduced (0,15));
     }
     void setMaxSize (int inputSize, int outputSize)
     {
-        inputWidget.setMaxSize(inputSize);
-        outputWidget.setMaxSize(outputSize);
+        inputWidget.setMaxSize (inputSize);
+        outputWidget.setMaxSize (outputSize);
     }
 
     void paint (Graphics& g) override
@@ -426,34 +427,34 @@ public:
         const int leftWidth = inputWidget.getComponentSize();
         const int rightWidth = outputWidget.getComponentSize();
 
-        boldFont.setHeight(boldHeight);
-        regularFont.setHeight(regularHeight);
+        boldFont.setHeight (boldHeight);
+        regularFont.setHeight (regularHeight);
 
-        const float boldWidth = boldFont.getStringWidth(boldText);
-        const float regularWidth = regularFont.getStringWidth(regularText);
+        const float boldWidth = boldFont.getStringWidth (boldText);
+        const float regularWidth = regularFont.getStringWidth (regularText);
 
-        Rectangle<float> textArea (0, 0, boldWidth + regularWidth, jmax(boldHeight, regularHeight));
-        textArea.setCentre(centreX,centreY);
+        Rectangle<float> textArea (0, 0, boldWidth + regularWidth, jmax (boldHeight, regularHeight));
+        textArea.setCentre (centreX,centreY);
 
-        if (textArea.getX() < leftWidth) textArea.setX(leftWidth);
-        if (textArea.getRight() > bounds.getRight() - rightWidth) textArea.setRight(bounds.getRight() - rightWidth);
+        if (textArea.getX() < leftWidth) textArea.setX (leftWidth);
+        if (textArea.getRight() > bounds.getRight() - rightWidth) textArea.setRight (bounds.getRight() - rightWidth);
 
 
-        g.setColour(Colours::white);
-        g.setFont(boldFont);
-        g.drawFittedText(boldText, textArea.removeFromLeft(boldWidth).toNearestInt(), Justification::bottom, 1);
-        g.setFont(regularFont);
-        g.drawFittedText(regularText, textArea.toNearestInt(), Justification::bottom, 1);
+        g.setColour (Colours::white);
+        g.setFont (boldFont);
+        g.drawFittedText (boldText, textArea.removeFromLeft (boldWidth).toNearestInt(), Justification::bottom, 1);
+        g.setFont (regularFont);
+        g.drawFittedText (regularText, textArea.toNearestInt(), Justification::bottom, 1);
 
-        g.setColour((Colours::white).withMultipliedAlpha(0.5));
-        g.drawLine(bounds.getX(),bounds.getY()+bounds.getHeight()-4, bounds.getX()+bounds.getWidth(), bounds.getY()+bounds.getHeight()-4);
+        g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+        g.drawLine (bounds.getX(),bounds.getY()+bounds.getHeight()-4, bounds.getX()+bounds.getWidth(), bounds.getY()+bounds.getHeight()-4);
     };
 
 private:
     Tin inputWidget;
     Tout outputWidget;
-    Font boldFont = Font(25.f);
-    Font regularFont = Font(25.f);
+    Font boldFont = Font (25.f);
+    Font regularFont = Font (25.f);
     juce::String boldText = "Bold";
     juce::String regularText = "Regular";
 };
@@ -465,7 +466,7 @@ public:
     IEMLogo() : Component()
     {
         IEMPath.loadPathFromData (IEMpathData, sizeof (IEMpathData));
-        url = URL("https://plugins.iem.at/");
+        url = URL ("https://plugins.iem.at/");
     }
     ~IEMLogo() {};
 
@@ -474,31 +475,31 @@ public:
         Rectangle<int> bounds = getLocalBounds();
         bounds.removeFromBottom (3);
         bounds.removeFromLeft (1);
-        IEMPath.applyTransform(IEMPath.getTransformToScaleToFit(bounds.reduced(2, 2).toFloat(), true, Justification::bottomLeft));
+        IEMPath.applyTransform (IEMPath.getTransformToScaleToFit (bounds.reduced (2, 2).toFloat(), true, Justification::bottomLeft));
 
         if (isMouseOver())
         {
-            g.setColour(Colour::fromRGB(52, 88, 165));
+            g.setColour (Colour::fromRGB (52, 88, 165));
             g.fillAll();
         }
 
-        g.setColour(isMouseOver() ? Colour::fromRGB(249, 226, 45) : Colours::white.withMultipliedAlpha(0.5));
-        g.fillPath(IEMPath);
+        g.setColour (isMouseOver() ? Colour::fromRGB (249, 226, 45) : Colours::white.withMultipliedAlpha (0.5));
+        g.fillPath (IEMPath);
     }
 
-    void mouseEnter(const MouseEvent &event) override
+    void mouseEnter (const MouseEvent &event) override
     {
-        setMouseCursor(MouseCursor(MouseCursor::PointingHandCursor));
+        setMouseCursor (MouseCursor (MouseCursor::PointingHandCursor));
         repaint();
     }
 
-    void mouseExit(const MouseEvent &event) override
+    void mouseExit (const MouseEvent &event) override
     {
-        setMouseCursor(MouseCursor(MouseCursor::NormalCursor));
+        setMouseCursor (MouseCursor (MouseCursor::NormalCursor));
         repaint();
     }
 
-    void mouseUp(const MouseEvent &event) override
+    void mouseUp (const MouseEvent &event) override
     {
         if (url.isWellFormed())
             url.launchInDefaultBrowser();
@@ -514,29 +515,29 @@ class  Footer :  public Component
 public:
     Footer() : Component()
     {
-        addAndMakeVisible(&iemLogo);
+        addAndMakeVisible (&iemLogo);
     };
     ~Footer() {};
 
     void paint (Graphics& g) override
     {
         Rectangle<int> bounds = getLocalBounds();
-        g.setColour(Colours::white.withAlpha(0.5f));
-        g.setFont(getLookAndFeel().getTypefaceForFont (Font(12.0f, 0)));
-        g.setFont(14.0f);
+        g.setColour (Colours::white.withAlpha (0.5f));
+        g.setFont (getLookAndFeel().getTypefaceForFont (Font (12.0f, 0)));
+        g.setFont (14.0f);
         String versionString = "v";
 
     #if JUCE_DEBUG
         versionString = "DEBUG - v";
     #endif
-        versionString.append(JucePlugin_VersionString, 6);
+        versionString.append (JucePlugin_VersionString, 6);
 
-        g.drawText(versionString, 0, 0, bounds.getWidth() - 8,bounds.getHeight()-2, Justification::bottomRight);
+        g.drawText (versionString, 0, 0, bounds.getWidth() - 8,bounds.getHeight()-2, Justification::bottomRight);
     };
 
-    void resized () override
+    void resized() override
     {
-        iemLogo.setBounds(0, 0, 40, getHeight());
+        iemLogo.setBounds (0, 0, 40, getHeight());
 
     }
 
@@ -555,7 +556,7 @@ public:
     };
     ~OSCFooter() {};
 
-    void resized () override
+    void resized() override
     {
         auto bounds = getLocalBounds();
         footer.setBounds (bounds);
