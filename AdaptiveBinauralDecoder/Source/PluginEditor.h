@@ -80,7 +80,7 @@ private:
     LaF m_globalLaF;
     BinauralAudioProcessor& m_processor;
     AudioProcessorValueTreeState& m_valueTreeState;
-    TitleBar<AmbisonicIOWidget<InputOrder>, BinauralIOWidget> m_title;
+    TitleBar<AmbisonicIOWidget<InputOrder, false>, BinauralIOWidget> m_title;
     OSCFooter m_footer;
 
     // Attachments to create a connection between IOWidgets comboboxes
