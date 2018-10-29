@@ -37,7 +37,8 @@ namespace SHT
     void pinv(Eigen::MatrixXd& svdpinv, const Eigen::MatrixXd& mat);
     void sphericalFourierTransform(Eigen::MatrixXcd& hOut, const Eigen::MatrixXcd& hIn,
                                    const Eigen::MatrixXd& hdirs, int order, std::string method);
-    void sphericalFourierTrafoMulti(int taskID, std::vector<Eigen::MatrixXcd>& hOut,
+    void sphericalFourierTrafoMulti(int taskID,  std::atomic<bool>& shouldExit,
+                                    std::vector<Eigen::MatrixXcd>& hOut,
                                     const std::vector<Eigen::MatrixXcd>& hIn, const  Eigen::MatrixXd& hdirs,
                                     int order, int nbins, const std::vector<int> startIndices,
                                     const std::vector<int> stopIndices, std::string method);

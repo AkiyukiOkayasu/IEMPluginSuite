@@ -108,7 +108,7 @@ void SHT::pinv(Eigen::MatrixXd& svdpinv, const Eigen::MatrixXd& mat)
 
 //==============================================================================
 void SHT::sphericalFourierTransform(Eigen::MatrixXcd& hOut, const Eigen::MatrixXcd& hIn,
-                               const Eigen::MatrixXd& hdirs, int order, std::string method)
+                                    const Eigen::MatrixXd& hdirs, int order, std::string method)
 {
     // TODO: dimensions of computations
     
@@ -162,10 +162,11 @@ void SHT::sphericalFourierTransform(Eigen::MatrixXcd& hOut, const Eigen::MatrixX
 }
 
 //==============================================================================
-void SHT::sphericalFourierTrafoMulti(int taskID, std::vector<Eigen::MatrixXcd>& hOut,
-                                const std::vector<Eigen::MatrixXcd>& hIn, const  Eigen::MatrixXd& hdirs,
-                                int order, int nbins, const std::vector<int> startIndices,
-                                const std::vector<int> stopIndices, std::string method)
+void SHT::sphericalFourierTrafoMulti(int taskID,  std::atomic<bool>& shouldExit,
+                                     std::vector<Eigen::MatrixXcd>& hOut,
+                                     const std::vector<Eigen::MatrixXcd>& hIn, const  Eigen::MatrixXd& hdirs,
+                                     int order, int nbins, const std::vector<int> startIndices,
+                                     const std::vector<int> stopIndices, std::string method)
 {
     if (hOut.at(0).cols()==getNumAmbiCh(order))
     {
@@ -175,11 +176,20 @@ void SHT::sphericalFourierTrafoMulti(int taskID, std::vector<Eigen::MatrixXcd>& 
             
             getSpatialHarmonicsReal3D(YshMat, order, hdirs); /* numDir x numSh */
             
+            if (shouldExit) {
+                std::cout << "sphericalFourierTrafoMulti(): aborted" << std::endl;
+                return;
+            }
+            
             /* multiply with pseudo-inverse */
             Eigen::MatrixXd pinvmat;
             pinv(pinvmat, YshMat);
             
             for (int freq=startIndices[taskID]; freq<=stopIndices[taskID]; freq++) {
+                if (shouldExit) {
+                    std::cout << "sphericalFourierTrafoMulti(): aborted" << std::endl;
+                    return;
+                }
                 hOut.at(freq) = hIn.at(freq) * pinvmat.transpose();
             }
         }
@@ -198,11 +208,20 @@ void SHT::sphericalFourierTrafoMulti(int taskID, std::vector<Eigen::MatrixXcd>& 
             Eigen::MatrixXd YshMat;
             getSpatialHarmonicsReal3D(YshMat, order, hdirs); /* numDir x numSh */
             
+            if (shouldExit) {
+                std::cout << "sphericalFourierTrafoMulti(): aborted" << std::endl;
+                return;
+            }
+            
             /* multiply with pseudo-inverse */
             Eigen::MatrixXd pinvmat;
             pinv(pinvmat, YshMat);
             
             for (int freq=startIndices[taskID]; freq<=stopIndices[taskID]; freq++) {
+                if (shouldExit) {
+                    std::cout << "sphericalFourierTrafoMulti(): aborted" << std::endl;
+                    return;
+                }
                 hOut.at(freq) = pinvmat * hIn.at(freq);
             }
         }

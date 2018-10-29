@@ -64,6 +64,9 @@ m_numThreads(numThreads)
     cout << "GenWeights: Standalone mode." << endl;
 #endif
 
+    // If threads are disabled, pressing the 'cancel' button may lead
+    // to undesired behaviour (long response time, possible crash)
+    assert(m_numThreads > 0);
 
     /* get algorithm parameters */
     File usrHomeDir = File::getSpecialLocation(File::userHomeDirectory);
@@ -130,6 +133,10 @@ void GenWeights::generate()
 
     double progressStep = 0;
     const double numProgressSteps = 10;
+    
+    atomic<bool> shouldExitFlag(false);
+    const int sleepMilliseconds = 50;
+
 
     std::vector<boost::exception_ptr> errorPtrs(m_numThreads);
     for (int i=0; i<m_numThreads; i++)
@@ -235,8 +242,6 @@ void GenWeights::generate()
     HRTFCompensateLinearPhase(HmR, HR, hrir.vEarR, hrir.hdirs, HRTFModCutoffFreq, m_nbins, m_nfft,
         WeightsGenerationSampleRate);
 
-
-
     /* ------- convert HRTFs to SH */
 
     msg = "SH transformation of HRTFs.";
@@ -260,7 +265,16 @@ void GenWeights::generate()
         m_threadPool.schedule([&]{ shtWithExc(HSHR, HR, m_orderMaxS); });
         m_threadPool.schedule([&]{ shtWithExc(HmSHL, HmL, m_orderModQ); });
         m_threadPool.schedule([&]{ shtWithExc(HmSHR, HmR, m_orderModQ); });
-        m_threadPool.wait();
+        while (m_threadPool.active() || m_threadPool.pending())
+        {
+            sleep(sleepMilliseconds);
+            if (threadShouldExit()) {
+                m_threadPool.clear();
+                shouldExitFlag = true;
+                m_threadPool.wait();
+                return;
+            }
+        }
         // check for exceptions:
         for (int task=0; task<m_numThreads; task++) {
             if(errorPtrs[task])
@@ -301,7 +315,7 @@ void GenWeights::generate()
     if (m_numThreads > 0) {
         auto computeWeightsWithExc = [&](int task) {
             try {
-                getPrecomputedCLSweights(task, B, HSHL, HSHR, HmSHL, HmSHR,
+                getPrecomputedCLSweights(task, shouldExitFlag, B, HSHL, HSHR, HmSHL, HmSHR,
                                          NumSrcL, OrderInP, m_orderModQ, m_orderMaxS, m_nbins,
                                          tDesign);
             }
@@ -313,7 +327,16 @@ void GenWeights::generate()
         for (int task=0; task<m_numThreads; task++) {
             m_threadPool.schedule([&, task]{ computeWeightsWithExc(task); });
         }
-        m_threadPool.wait();
+        while (m_threadPool.active() || m_threadPool.pending())
+        {
+            sleep(sleepMilliseconds);
+            if (threadShouldExit()) {
+                m_threadPool.clear();
+                shouldExitFlag = true;
+                m_threadPool.wait();
+                return;
+            }
+        }
         // check for exceptions:
         for (int task=0; task<m_numThreads; task++) {
             if(errorPtrs[task])
@@ -322,11 +345,10 @@ void GenWeights::generate()
     }
     else {
         const int task = 0;
-        getPrecomputedCLSweights(task, B, HSHL, HSHR, HmSHL, HmSHR,
+        getPrecomputedCLSweights(task, shouldExitFlag, B, HSHL, HSHR, HmSHL, HmSHR,
                                  NumSrcL, OrderInP, m_orderModQ, m_orderMaxS, m_nbins,
                                  tDesign);
     }
-
 
 
     /* ------- SH transformation of weights */
@@ -345,8 +367,8 @@ void GenWeights::generate()
                                    std::vector<Eigen::MatrixXcd>& bOut,
                                    const std::vector<Eigen::MatrixXcd>& bIn) {
             try {
-                sphericalFourierTrafoMulti(task, bOut,  bIn,  tDesign, m_orderOutQ2, m_nbins,
-                                           m_start, m_stop, "pinv");
+                sphericalFourierTrafoMulti(task, shouldExitFlag, bOut,  bIn,  tDesign, m_orderOutQ2,
+                                           m_nbins, m_start, m_stop, "pinv");
             }
             catch(exception& e) {
                 errorPtrs[task] = boost::current_exception();
@@ -357,7 +379,16 @@ void GenWeights::generate()
             m_threadPool.schedule([&, task]{ shtMultiWithExc(task, BSH.leftB,  B.leftB); });   // left
             m_threadPool.schedule([&, task]{ shtMultiWithExc(task, BSH.rightB,  B.rightB); }); // right
         }
-        m_threadPool.wait();
+        while (m_threadPool.active() || m_threadPool.pending())
+        {
+            sleep(sleepMilliseconds);
+            if (threadShouldExit()) {
+                m_threadPool.clear();
+                shouldExitFlag = true;
+                m_threadPool.wait();
+                return;
+            }
+        }
         // check for exceptions:
         for (int task=0; task<m_numThreads; task++) {
             if(errorPtrs[task])
@@ -367,9 +398,11 @@ void GenWeights::generate()
     else {
         const int task = 0;
         /* left */
-        sphericalFourierTrafoMulti(task, BSH.leftB,  B.leftB,  tDesign, m_orderOutQ2, m_nbins, m_start, m_stop, "pinv");
+        sphericalFourierTrafoMulti(task, shouldExitFlag, BSH.leftB,  B.leftB,  tDesign,
+                                   m_orderOutQ2, m_nbins, m_start, m_stop, "pinv");
         /* right */
-        sphericalFourierTrafoMulti(task, BSH.rightB, B.rightB, tDesign, m_orderOutQ2, m_nbins, m_start, m_stop, "pinv");
+        sphericalFourierTrafoMulti(task, shouldExitFlag, BSH.rightB, B.rightB, tDesign,
+                                   m_orderOutQ2, m_nbins, m_start, m_stop, "pinv");
     }
 
 #endif // DBG_DONT_COMPUTE_ANYTHING
@@ -395,6 +428,7 @@ void GenWeights::generate()
 //==============================================================================
 // method: exactCov
 void GenWeights::getPrecomputedCLSweights(int taskID,
+                                          atomic<bool>& shouldExit,
                                           BeamformerWeights& B /* output */,
                                           const Eigen::MatrixXcd& HorigSHL,
                                           const Eigen::MatrixXcd& HorigSHR,
@@ -479,6 +513,10 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 
     for (int freq=m_start[taskID]; freq<=m_stop[taskID]; freq++)
     {
+        if (shouldExit) {
+            cout << "getPrecomputedCLSWeights(): aborted" << endl;
+            return;
+        }
         fHSH.row(0) = HorigSHL.row(freq);
         fHSH.row(1) = HorigSHR.row(freq);
 
@@ -497,6 +535,10 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 
         for(int jj=0; jj<ndirs; jj++)
         {
+            if (shouldExit) {
+                cout << "getPrecomputedCLSWeights(): aborted" << endl;
+                return;
+            }
             yq = Yq.row(jj);
             yp = yq.head(nshIn);
 
@@ -638,9 +680,15 @@ void GenWeights::shiftDimAndInverseTransformAndSave(const String& filename,
 
     for (int sh=0; sh<nshExp; sh++) {
 
+
         // transform left IR
         lridx = 0;
         for (int wxyz=0; wxyz<nshIn; wxyz++) {
+            
+//            if (threadShouldExit()) {
+//                cout << "shiftDimAndInverseTransformAndSave(): aborted" << endl;
+//                return;
+//            }
 
             for (int bin=0; bin<nfft; bin++) {
                 m_freqFFTW[bin][Real] = (bin<nbins) ? leftB[bin](sh,wxyz).real() : 0.;
@@ -656,6 +704,11 @@ void GenWeights::shiftDimAndInverseTransformAndSave(const String& filename,
         // transform right IR
         lridx = 1;
         for (int wxyz=0; wxyz<nshIn; wxyz++) {
+            
+//            if (threadShouldExit()) {
+//                cout << "shiftDimAndInverseTransformAndSave(): aborted" << endl;
+//                return;
+//            }
 
             for (int bin=0; bin<nfft; bin++) {
                 m_freqFFTW[bin][Real] = (bin<nbins) ? rightB[bin](sh,wxyz).real() : 0.;
@@ -667,6 +720,11 @@ void GenWeights::shiftDimAndInverseTransformAndSave(const String& filename,
             for (int smpl=0; smpl<nfft; smpl++)
                 ir[lridx][wxyz][smpl] = (float)m_timeFFTW[smpl]/(float)nfft;
         }
+        
+//        if (threadShouldExit()) {
+//            cout << "shiftDimAndInverseTransformAndSave(): aborted" << endl;
+//            return;
+//        }
 
         // write record to file
         if (!var->put_rec(&ir[0][0][0], sh))
