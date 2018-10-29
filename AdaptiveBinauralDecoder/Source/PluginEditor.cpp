@@ -288,6 +288,9 @@ void BinauralAudioProcessorEditor::loadAndProcessSofa()
 
 void BinauralAudioProcessorEditor::timerCallback()
 {
-//    if (m_processor.m_reloadPreset)
-//        fillPresetComboBox(m_processor.getCurSearchPath());
+    // === update titleBar widgets according to available input/output channel counts
+    int maxInSize, maxOutSize;
+    m_processor.getMaxSize (maxInSize, maxOutSize);
+    m_title.setMaxSize (maxInSize, maxOutSize);
+    // ==========================================
 }

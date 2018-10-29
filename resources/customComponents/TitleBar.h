@@ -29,7 +29,7 @@
 #include "OSCStatus.h"
 #endif
 
-class  AlertSymbol :  public Component
+class AlertSymbol : public Component, public TooltipClient
 {
 public:
     AlertSymbol() : Component()
@@ -37,13 +37,21 @@ public:
         warningSign.loadPathFromData (WarningSignData, sizeof (WarningSignData));
         setBufferedToImage (true);
     };
+
     ~AlertSymbol() {};
+
+    String getTooltip() override
+    {
+        return "Not enough channels available \n for your current setting.";
+    }
+
     void paint (Graphics& g) override
     {
         warningSign.applyTransform (warningSign.getTransformToScaleToFit (getLocalBounds().toFloat(), true, Justification::centred));
         g.setColour (Colours::yellow);
         g.fillPath (warningSign);
     };
+
 private:
     Path warningSign;
 };
@@ -59,6 +67,9 @@ public:
 
     ~IOWidget() {};
     virtual const int getComponentSize() = 0;
+
+    /** Sets the maximally available size of the processor for this Widget.
+     */
     virtual void setMaxSize (int maxSize) {};
 
     void setBusTooSmall (bool isBusTooSmall)
@@ -83,13 +94,13 @@ public:
     NoIOWidget() : IOWidget() {};
     ~NoIOWidget() {};
     const int getComponentSize() override { return 0; }
-    //void paint (Graphics& g) override {};
 };
 
-class  BinauralIOWidget :  public IOWidget
+class  BinauralIOWidget : public IOWidget
 {
 public:
-    BinauralIOWidget() : IOWidget() {
+    BinauralIOWidget() : IOWidget()
+    {
         BinauralPath.loadPathFromData (BinauralPathData, sizeof (BinauralPathData));
         setBufferedToImage (true);
     };
@@ -99,7 +110,7 @@ public:
     void setMaxSize (int maxSize) override {};
     void paint (Graphics& g) override
     {
-        BinauralPath.applyTransform (BinauralPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
+        BinauralPath.applyTransform (BinauralPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (BinauralPath);
 
@@ -109,16 +120,17 @@ private:
     Path BinauralPath;
 };
 
-
 template <int maxChannels, bool selectable = true>
-class  AudioChannelsIOWidget :  public IOWidget
+class AudioChannelsIOWidget : public IOWidget, private ComboBox::Listener
 {
 public:
-    AudioChannelsIOWidget() : IOWidget() {
+    AudioChannelsIOWidget() : IOWidget()
+    {
         WaveformPath.loadPathFromData (WaveformPathData, sizeof (WaveformPathData));
-        setBufferedToImage (true);
+        setBufferedToImage(true);
 
-        if (selectable) {
+        if (selectable)
+        {
             cbChannels = new ComboBox();
             addAndMakeVisible (cbChannels);
             cbChannels->setJustificationType (Justification::centred);
@@ -127,60 +139,79 @@ public:
             for (int i = 1; i <= maxChannels; ++i)
                 cbChannels->addItem (String (i), i + 1);
             cbChannels->setBounds (35, 8, 70, 15);
+            cbChannels->addListener (this);
         }
     };
+
     ~AudioChannelsIOWidget() {};
 
     const int getComponentSize() override { return selectable ? 110 : 75; }
 
-    void setMaxSize (int maxPossibleNumberOfChannels) override
+    void updateDisplayTextIfNotSelectable()
     {
-        if (selectable)
+        if (availableChannels < channelSizeIfNotSelectable)
         {
-            if (maxPossibleNumberOfChannels > 0) cbChannels->changeItemText (1, "Auto (" + String (maxPossibleNumberOfChannels) + ")");
-            else cbChannels->changeItemText (1, "(Auto)");
-            int currId = cbChannels->getSelectedId();
-            if (currId == 0) currId = 1; //bad work around
-            int i;
-            for (i = 1; i <= maxPossibleNumberOfChannels; ++i)
-            {
-                cbChannels->changeItemText (i + 1, String (i));
-            }
-            for (i = maxPossibleNumberOfChannels+1; i<=maxChannels; ++i)
-            {
-                cbChannels->changeItemText (i + 1, String (i) + " (bus too small)");
-            }
-            if (maxPossibleNumberOfChannels < cbChannels->getSelectedId() - 1)
-                setBusTooSmall (true);
-            else
-                setBusTooSmall (false);
-
-            cbChannels->setText (cbChannels->getItemText (cbChannels->indexOfItemId ((currId))));
+            displayTextIfNotSelectable = String (channelSizeIfNotSelectable) + " (bus too small)";
+            setBusTooSmall (true);
         }
         else
         {
-            if (maxPossibleNumberOfChannels < channelSizeIfNotSelectable)
+            displayTextIfNotSelectable = String (channelSizeIfNotSelectable);
+            setBusTooSmall (false);
+        }
+        repaint();
+    }
+
+    void checkIfBusIsTooSmall()
+    {
+        if (availableChannels < cbChannels->getSelectedId() - 1)
+            setBusTooSmall (true);
+        else
+            setBusTooSmall (false);
+    };
+
+    void comboBoxChanged (ComboBox *comboBoxThatHasChanged) override
+    {
+        checkIfBusIsTooSmall();
+    }
+
+    void setMaxSize (int maxPossibleNumberOfChannels) override
+    {
+        if (availableChannels != maxPossibleNumberOfChannels)
+        {
+            availableChannels = maxPossibleNumberOfChannels;
+            if (selectable)
             {
-                displayTextIfNotSelectable = String (channelSizeIfNotSelectable) + " (bus too small)";
-                setBusTooSmall (true);
+                if (maxPossibleNumberOfChannels > 0) cbChannels->changeItemText (1, "Auto (" + String (maxPossibleNumberOfChannels) + ")");
+                else cbChannels->changeItemText (1, "(Auto)");
+                int currId = cbChannels->getSelectedId();
+                if (currId == 0) currId = 1; //bad work around
+                int i;
+                for (i = 1; i <= maxPossibleNumberOfChannels; ++i)
+                {
+                    cbChannels->changeItemText (i + 1, String(i));
+                }
+                for (i = maxPossibleNumberOfChannels+1; i<=maxChannels; ++i)
+                {
+                    cbChannels->changeItemText (i + 1, String(i) + " (bus too small)");
+                }
+                checkIfBusIsTooSmall();
+
+                cbChannels->setText (cbChannels->getItemText (cbChannels->indexOfItemId (currId)));
             }
             else
             {
-                displayTextIfNotSelectable = String (channelSizeIfNotSelectable);
-                setBusTooSmall (false);
+                updateDisplayTextIfNotSelectable();
             }
-            repaint();
         }
-        availableChannels = maxPossibleNumberOfChannels;
     }
 
     void setSizeIfUnselectable (int newSize)
     {
-        if (! selectable)
+        if (! selectable && channelSizeIfNotSelectable != newSize)
         {
             channelSizeIfNotSelectable = newSize;
-            setMaxSize (availableChannels);
-            repaint();
+            updateDisplayTextIfNotSelectable();
         }
     }
 
@@ -192,7 +223,7 @@ public:
 
     void paint (Graphics& g) override
     {
-        WaveformPath.applyTransform (WaveformPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
+        WaveformPath.applyTransform(WaveformPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (WaveformPath);
 
@@ -213,7 +244,7 @@ private:
     String displayTextIfNotSelectable = String (maxChannels);
 };
 
-template <int order = 7>
+template <int order = 7, bool selectable = true>
 class  AmbisonicIOWidget :  public IOWidget
 {
 public:
@@ -222,10 +253,17 @@ public:
         AmbiLogoPath.loadPathFromData (AmbiLogoPathData, sizeof (AmbiLogoPathData));
         setBufferedToImage (true);
 
-        addAndMakeVisible (&cbOrder);
-        cbOrder.setJustificationType (Justification::centred);
-        cbOrder.setBounds (35, 15, 70, 15);
-        updateMaxOrder();
+        if (selectable)
+        {
+            addAndMakeVisible (&cbOrder);
+            cbOrder.setJustificationType (Justification::centred);
+            cbOrder.setBounds (35, 15, 70, 15);
+            updateMaxOrder();
+        }
+        else
+        {
+            displayTextIfNotSelectable = getOrderString (order) + " order";
+        }
 
         addAndMakeVisible (&cbNormalization);
         cbNormalization.setJustificationType (Justification::centred);
@@ -234,7 +272,32 @@ public:
         cbNormalization.addItem ("SN3D", 2);
         cbNormalization.setBounds (35, 0, 70, 15);
     };
+    
     ~AmbisonicIOWidget() {};
+
+    void setOrderIfUnselectable (int newOrder)
+    {
+        if (! selectable && orderIfNotSelectable != newOrder)
+        {
+            orderIfNotSelectable = newOrder;
+            updateDisplayTextIfNotSelectable();
+        }
+    }
+
+    void updateDisplayTextIfNotSelectable()
+    {
+        if (maxPossibleOrder < orderIfNotSelectable)
+        {
+            displayTextIfNotSelectable = getOrderString (orderIfNotSelectable) + " (bus too small)";
+            setBusTooSmall (true);
+        }
+        else
+        {
+            displayTextIfNotSelectable = getOrderString (orderIfNotSelectable) + " order";
+            setBusTooSmall (false);
+        }
+        repaint();
+    }
 
     void updateMaxOrder()
     {
@@ -257,45 +320,76 @@ public:
 
     const int getComponentSize() override { return 110; }
 
+    /** Sets the maximally available size of the processor for this Widget.
+     */
     void setMaxSize (int newMaxPossibleOrder) override
     {
-        maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
-        if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + getOrderString (maxPossibleOrder) + ")");
-        else cbOrder.changeItemText (1, "(Auto)");
-        int currId = cbOrder.getSelectedId();
-        if (currId == 0) currId = 1; //bad work around
-        int i;
-        for (i = 1; i <= maxPossibleOrder; ++i)
+        if (maxPossibleOrder != jmin (newMaxPossibleOrder, maxOrder))
         {
-            cbOrder.changeItemText (i+2, getOrderString (i));
-        }
-        for (i = maxPossibleOrder+1; i<=maxOrder; ++i)
-        {
-            cbOrder.changeItemText (i+2, getOrderString (i) + " (bus too small)");
-        }
+            maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
 
-        cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId ((currId))));
-        if (currId - 2> maxPossibleOrder)
-            setBusTooSmall (true);
-        else
-            setBusTooSmall (false);
+            if (selectable)
+            {
+                maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
+                if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + getOrderString (maxPossibleOrder) + ")");
+                else cbOrder.changeItemText (1, "(Auto)");
+                int currId = cbOrder.getSelectedId();
+                if (currId == 0) currId = 1; //bad work around
+                int i;
+                for (i = 1; i <= maxPossibleOrder; ++i)
+                {
+                    cbOrder.changeItemText (i + 2, getOrderString (i));
+                }
+                for (i = maxPossibleOrder + 1; i<=maxOrder; ++i)
+                {
+                    cbOrder.changeItemText (i + 2, getOrderString (i) + " (bus too small)");
+                }
+
+                cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId ((currId))));
+                if (currId - 2 > maxPossibleOrder)
+                    setBusTooSmall (true);
+                else
+                    setBusTooSmall (false);
+            }
+            else
+            {
+                updateDisplayTextIfNotSelectable();
+            }
+        }
     }
 
     ComboBox* getNormCbPointer() { return &cbNormalization; }
-    ComboBox* getOrderCbPointer() { return &cbOrder; }
+    ComboBox* getOrderCbPointer()
+    {
+        if (! selectable)
+            // There's no Ambisonic Order ComboBox, when order is not selectable!
+            jassertfalse;
+
+        return &cbOrder;
+    }
 
     void paint (Graphics& g) override
     {
         AmbiLogoPath.applyTransform (AmbiLogoPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (AmbiLogoPath);
+
+        if (!selectable)
+        {
+            g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+            g.setFont (getLookAndFeel().getTypefaceForFont (Font (12.0f, 1)));
+            g.setFont (15.0f);
+            g.drawFittedText (displayTextIfNotSelectable, 35, 15, 55, 15, Justification::centred, 1);
+        }
     };
 
 private:
     ComboBox cbNormalization, cbOrder;
     Path AmbiLogoPath;
     int maxOrder = order;
+    int orderIfNotSelectable = order;
     int maxPossibleOrder = 7;
+    String displayTextIfNotSelectable;
 };
 
 class  DirectivityIOWidget :  public IOWidget
@@ -339,6 +433,8 @@ public:
 
     const int getComponentSize() override { return 110; }
 
+    /** Sets the maximally available size of the processor for this Widget.
+     */
     void setMaxSize (int maxPossibleOrder) override
     {
         if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + orderStrings[maxPossibleOrder] + ")");
@@ -411,6 +507,9 @@ public:
         inputWidget.setBounds (getLocalBounds().removeFromLeft (leftWidth).reduced (0,15));
         outputWidget.setBounds (getLocalBounds().removeFromRight (rightWidth).reduced (0,15));
     }
+
+    /** Sets the maximally available size of the processor for this Widget.
+     */
     void setMaxSize (int inputSize, int outputSize)
     {
         inputWidget.setMaxSize (inputSize);
@@ -527,9 +626,9 @@ public:
         g.setFont (14.0f);
         String versionString = "v";
 
-    #if JUCE_DEBUG
+#if JUCE_DEBUG
         versionString = "DEBUG - v";
-    #endif
+#endif
         versionString.append (JucePlugin_VersionString, 6);
 
         g.drawText (versionString, 0, 0, bounds.getWidth() - 8,bounds.getHeight()-2, Justification::bottomRight);

@@ -83,6 +83,8 @@ BinauralAudioProcessor::~BinauralAudioProcessor()
 //==============================================================================
 void BinauralAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
+    checkInputAndOutput (this, 4, 2, true);
+
     if (sampleRate != getFs()) {
         paramChangeProcedureNoSuspend(sampleRate, getJuceParam(FFTSizeID), getJuceParam(SHOrderID));
     }
@@ -93,6 +95,8 @@ void BinauralAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
 //==============================================================================
 void BinauralAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
+    checkInputAndOutput (this, 4, 2, false);
+
     if (buffer.getNumChannels() < 4) {  // we need at least 4 channels for the processing
         buffer.clear();
         return;
