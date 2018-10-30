@@ -228,10 +228,15 @@ int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions(int fftSizeTotal, in
 
 //==============================================================================
 void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
-    cout << "resetToDefaultsAndLoad, preset: " << newFln << endl;
-    m_curWeightsPath = newFln;
-    // triggers load of file with filename m_curWeightsPath:
-    setJuceParam(SHOrderID, m_defaultSHOrder, false);
+    if (newFln != m_curWeightsPath) { // only start reload if filename has changed
+        cout << "AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), preset: " << newFln << endl;
+        m_curWeightsPath = newFln;
+        // triggers load of file with filename m_curWeightsPath:
+        setJuceParam(SHOrderID, m_defaultSHOrder, false);
+    }
+    else {
+        cout << "AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), no need to reload." << endl;
+    }
 }
 
 

@@ -12,8 +12,6 @@ TODO List
 * Adjust output level / HRTF normlization consistent with static binaural decoder
   * Save normalization info in preset file
 
-* fix retriggering of preset loading when GUI reopens
-
 * Reload list of available preset files after weights computation or folder select
 
 * Remove unnecessary debug output
@@ -38,6 +36,8 @@ TODO List
     probably confuse the user even more
 
 * Add more metadata to preset file (e.g. date generated)
+
+* [FIXED] fix retriggering of preset loading when GUI reopens
 
 * [FIXED] Input order widget: only 1st order
 

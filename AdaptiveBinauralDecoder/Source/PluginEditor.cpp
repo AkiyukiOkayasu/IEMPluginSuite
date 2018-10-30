@@ -158,11 +158,13 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     File dir = m_processor.getCurSearchPath();
     if (dir.getFullPathName().isNotEmpty()) {
         String restoredFln = m_processor.getWeightsFln();
+        cout << "editor: restored filename: " << restoredFln << endl;
         fillPresetComboBox(dir);
         // select the right file
         for (int id=1; id<=m_cbSelPreset->getNumItems(); id++) {
             if(dir.getFullPathName() + "/" + m_cbSelPreset->getItemText(id) == restoredFln) {
                 m_cbSelPreset->setSelectedId(m_cbSelPreset->getItemId(id));
+                cout << "editor: setting selected to restored: " << m_cbSelPreset->getItemText(id) << endl;
                 break;
             }
         }
@@ -245,6 +247,7 @@ void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
 //==============================================================================
 void BinauralAudioProcessorEditor::fillPresetComboBox(File dir)
 {
+    cout << "editor: fill preset combo box." << endl;
     Array<File> presets = dir.findChildFiles(File::findFiles, false, NcWeightsWildcard);
     presets.sort();
     m_cbSelPreset->clear();
