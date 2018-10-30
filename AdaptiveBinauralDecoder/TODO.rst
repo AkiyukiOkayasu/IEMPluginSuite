@@ -37,6 +37,7 @@ TODO List
   * could delete unused output if in/out channels would be 64, but this would
     probably confuse the user even more
 
+* Add more metadata to preset file (e.g. date generated)
 
 * [FIXED] Input order widget: only 1st order
 
