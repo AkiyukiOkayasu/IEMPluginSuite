@@ -43,24 +43,27 @@ public:
     
     int getFftSizeStep() const { return m_fftSizeStep; }
     int getFs() const { return m_fs; }
-
     int getSHOrder() const { return m_shOrder; }
-//    int getCurWeightsMaxSHOrder() const { return m_curWeightsMaxSHOrder; }
-    
     String getUserDataPath() const { return m_userDataPath; }
     String getWeightsFln() const { return m_curWeightsPath; }
-    void setWeightsFln(String newValue) { m_curWeightsPath = newValue; }
     void setCurSofa(String sofa) { m_curSofa = sofa; };
     File getCurSearchPath() const { return m_curSearchPath; }
     void setCurSearchPath(File newPath) { m_curSearchPath = newPath; }
 
     void genWeights();
     
+    // Used to set SH order to its default value and load a new weights file
+    void resetToDefaultsAndLoad(String newFln);
+    
     void paramChangeProcedureNoSuspend(int fs, int fftSize, int shOrder);
+    
+    /* Algorithm defaults */
+    const int m_defaultSHOrder;
+    const int m_defaultFFTSize;
 
 protected:
 
-    int loadWeightsAndHandleExceptions();
+    int loadWeightsAndHandleExceptions(int fftSizeTotal, int shOrder);
     void genWeightsThread();
     
     void printMaxExTime();
@@ -78,15 +81,13 @@ protected:
     
     //==============================================================================
     // This must be overridden in order to use JUCE parameter values as shown below
-//    virtual int getJuceParam(juce::String paramID) const = 0;
+    virtual int getJuceParam(juce::String paramID) const = 0;
     // {
     //     return static_cast<int>(*(m_parameters.getRawParameterValue(paramID)));
     // }
     
 
     /* Algorithm parameters */
-    const int m_defaultSHOrder;
-    const int m_defaultFftSize;
     const int m_minFftSize;
     const int m_maxFftSize;
     const int m_fftSizeStep;

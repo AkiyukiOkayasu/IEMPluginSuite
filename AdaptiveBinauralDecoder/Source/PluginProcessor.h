@@ -93,7 +93,7 @@ private:
 
     //======== Interface for accessing JUCE parameters within base class ===========
     void setJuceParam(juce::String paramID, int newVal, bool notify) override;    
-    int getJuceParam(juce::String paramID) const;
+    int getJuceParam(juce::String paramID) const override;
 
     // ====== parameters
     float* m_fftSizeParamPtr;

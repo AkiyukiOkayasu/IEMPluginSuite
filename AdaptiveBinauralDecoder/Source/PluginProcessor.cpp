@@ -59,7 +59,7 @@ m_oscParams(m_parameters)
                                        NormalisableRange<float>(static_cast<float>(m_minFftSize),
                                                                 static_cast<float>(m_maxFftSize),
                                                                 static_cast<float>(m_fftSizeStep)),
-                                       static_cast<float>(m_defaultFftSize),
+                                       static_cast<float>(m_defaultFFTSize),
                                        [](float value) { return String(value, 0); }, nullptr);
 
     // this must be initialised after all calls to createAndAddParameter().
@@ -186,9 +186,11 @@ int BinauralAudioProcessor::getJuceParam(juce::String paramID) const
 void BinauralAudioProcessor::parameterChanged(const String &parameterID, float newValue)
 {
     if ((parameterID == SHOrderID) || (parameterID == FFTSizeID)) {
-        suspendProcessing(true);
-        paramChangeProcedureNoSuspend(getSampleRate(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID));
-        suspendProcessing(false);
+        if ((getJuceParam(SHOrderID) != getSHOrder()) || getJuceParam(FFTSizeID) != getFFTSize()) {
+            suspendProcessing(true);
+            paramChangeProcedureNoSuspend(getSampleRate(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID));
+            suspendProcessing(false);
+        }
     }
 }
 

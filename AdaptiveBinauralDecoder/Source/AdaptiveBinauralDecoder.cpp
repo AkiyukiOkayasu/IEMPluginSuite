@@ -47,7 +47,7 @@ AdaptiveBinauralDecoder::AdaptiveBinauralDecoder(int numInCh, int numOutCh, int 
 STFT(numInCh, numOutCh, NumThreads, DoubleWindowing, Use2xZeroPadding, HopsPerFrame, DefaultFFTSize),
 ProcessWeights(numInCh, numOutCh),
 m_defaultSHOrder(DefaultSHOrder),
-m_defaultFftSize(DefaultFFTSize),
+m_defaultFFTSize(DefaultFFTSize),
 m_minFftSize(MinFFTSize),
 m_maxFftSize(MaxFFTSize),
 m_fftSizeStep(FFTSizeStep),
@@ -101,10 +101,10 @@ void AdaptiveBinauralDecoder::paramChangeProcedureNoSuspend(int fs, int fftSize,
     cout << "  fftSize: " << fftSize << endl;
     cout << "  shOrder: " << shOrder << endl << endl;
     deallocate();
-    m_fs = fs; // TODO
-    updateFFTSize(fftSize);
+    m_fs = fs;
     m_shOrder = shOrder;
-    int possibleMaxSHOrder = loadWeightsAndHandleExceptions(); // might change sh order
+    updateFFTSize(fftSize); // sets m_fftSizeTotal
+    int possibleMaxSHOrder = loadWeightsAndHandleExceptions(m_fftSizeTotal, shOrder); // might change sh order
     if (m_shOrder > possibleMaxSHOrder) {
         m_shOrder = possibleMaxSHOrder;
         setJuceParam(SHOrderID, possibleMaxSHOrder, false);
@@ -199,14 +199,14 @@ void AdaptiveBinauralDecoder::deallocate()
 
 
 //==============================================================================
-int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions()
+int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions(int fftSizeTotal, int shOrder)
 {
     // TODO: better set -1 or 0 and make check when allocating
     int curWeightsMaxSHOrder = 1;
     if (!m_curWeightsPath.isEmpty()) {
         try {
             loadWeights(/* output: */ curWeightsMaxSHOrder,
-                        /* input:  */ m_curWeightsPath, m_fftSizeTotal, m_fs, m_shOrder);
+                        /* input:  */ m_curWeightsPath, fftSizeTotal, m_fs, shOrder);
         }
         catch (MyException& e) {
             clearWeights();
@@ -225,6 +225,14 @@ int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions()
     return curWeightsMaxSHOrder;
 }
 
+
+//==============================================================================
+void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
+    cout << "resetToDefaultsAndLoad, preset: " << newFln << endl;
+    m_curWeightsPath = newFln;
+    // triggers load of file with filename m_curWeightsPath:
+    setJuceParam(SHOrderID, m_defaultSHOrder, false);
+}
 
 
 //==============================================================================

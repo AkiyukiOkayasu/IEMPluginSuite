@@ -195,7 +195,7 @@ void BinauralAudioProcessorEditor::resized()
 
 void BinauralAudioProcessorEditor::sliderValueChanged (Slider* sliderThatWasMoved)
 {
-    cout << "sliderValueChanged " << sliderThatWasMoved->getName() << endl;
+    cout << "editor: sliderValueChanged " << sliderThatWasMoved->getName() << endl;
 }
 
 void BinauralAudioProcessorEditor::comboBoxChanged (ComboBox* comboBoxThatHasChanged)
@@ -206,23 +206,19 @@ void BinauralAudioProcessorEditor::comboBoxChanged (ComboBox* comboBoxThatHasCha
         File preset = m_processor.getCurSearchPath().getChildFile(fln);
 
         if (preset.existsAsFile()) {
-            cout << "Selected preset: " << preset.getFullPathName() << endl;
-            m_processor.setWeightsFln(preset.getFullPathName());
-            m_processor.suspendProcessing(true);
-            std::cout << "paramcha5" << std::endl;
-            m_processor.paramChangeProcedureNoSuspend(m_processor.getSampleRate(), static_cast<int>(*(m_valueTreeState.getRawParameterValue(FFTSizeID))), static_cast<int>(*(m_valueTreeState.getRawParameterValue(SHOrderID))));
-            m_processor.suspendProcessing(false);
-            // TODO: set slider limit
+            std::cout << "editor: paramchange triggered in editor" << std::endl;
+            m_processor.resetToDefaultsAndLoad(preset.getFullPathName());
         }
         else {
-            m_processor.setWeightsFln("");
+            std::cout << "editor: paramchange triggered in editor with empty string" << std::endl;
+            m_processor.resetToDefaultsAndLoad("");
         }
     }
 }
 
 void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
 {
-    cout << "buttonClicked " << buttonThatWasClicked->getName() << endl;
+    cout << "editor: buttonClicked " << buttonThatWasClicked->getName() << endl;
 
     if (buttonThatWasClicked == m_tbSelDir.get())
     {
@@ -232,7 +228,7 @@ void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
 
         if (chooser.browseForDirectory()) {
             newDir = chooser.getResult();
-            cout << "Selected directory: " << newDir.getFullPathName() << endl;
+            cout << "editor: Selected directory: " << newDir.getFullPathName() << endl;
             m_processor.setCurSearchPath(newDir);
         }
         fillPresetComboBox(newDir);
@@ -267,7 +263,7 @@ void BinauralAudioProcessorEditor::loadAndProcessSofa()
     if (myChooser.browseForFileToOpen()) {
         sofa = myChooser.getResult();
         if (sofa.existsAsFile()) {
-            cout << "Selected file: " << sofa.getFullPathName() << endl;
+            cout << "editor: Selected file: " << sofa.getFullPathName() << endl;
             m_processor.setCurSearchPath(sofa.getParentDirectory());
             m_silSofaInfo.setVisible(false);
             m_processor.setCurSofa(sofa.getFullPathName());
