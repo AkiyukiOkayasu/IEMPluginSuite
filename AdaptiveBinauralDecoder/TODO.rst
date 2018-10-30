@@ -3,6 +3,9 @@ TODO List
 
 * rethink accuracy slider range
     * related to range: set default accuracy to a higher value (at least 5?)
+    * set a higher default value, e.g., 12.
+
+* getSampleRate() only valid in processBlock!
 
 * Plug-in crashes if automated parameter is changed manually
 
@@ -13,24 +16,26 @@ TODO List
 
 * Reload list of available preset files after weights computation or folder select
 
+* Remove unnecessary debug output
+
 * add colours to buttons or move "select folder" button to drop down menu
   and colorize only one button
 
 * parameter change blocks plug-in host: maybe add a thread for the parameter transition, showing a GUI to inform the user, MAYBE parallel processing (old parameters will be processed until new ones are ready)
-  * Does not block host, but thread terminates if another plug-in is selected (undesired behaviour)
 
 * GenWeights Thread:
   * [FIXED] replace 'busy' by more meaningful message for user in order to not scare him/her
-  * [PARTLY FIXED] add cancel button
+  * [FIXED] add cancel button
     * Current workarount: set the timeout of the ThreadWithProgressButton to a very long value (1 min.) to make sure it won't crash during, e.g., a time-consuming SHT.
     * TODO: Try to call threadShouldExit() periodically during pool::wait()
+  * Does not block host, but thread terminates if another plug-in is selected (undesired behaviour)
+
 
 * clear leftovers (channels)
   * forwarding of unused channels probably just classic REAPER behaviour (check different DAW!)
   * buffer.clear() on the 3rd and 4th channels hasno effect
   * could delete unused output if in/out channels would be 64, but this would
     probably confuse the user even more
-
 
 
 * [FIXED] Input order widget: only 1st order
