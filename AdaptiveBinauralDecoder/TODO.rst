@@ -16,6 +16,8 @@ TODO List
 
 * Remove unnecessary debug output
 
+* Output file directory chooser
+
 * add colours to buttons or move "select folder" button to drop down menu
   and colorize only one button
 
