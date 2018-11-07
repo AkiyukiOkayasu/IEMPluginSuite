@@ -41,8 +41,8 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     addAndMakeVisible (m_cbSelPreset.get());
     m_cbSelPreset->setEditableText (false);
     m_cbSelPreset->setJustificationType (Justification::centredLeft);
-    m_cbSelPreset->setTextWhenNothingSelected (TRANS("(select preset)"));
-    m_cbSelPreset->setTextWhenNoChoicesAvailable (TRANS("(no choices)"));
+    m_cbSelPreset->setTextWhenNothingSelected (TRANS("(Select a Preset)"));
+    m_cbSelPreset->setTextWhenNoChoicesAvailable (TRANS("(No files in current folder.)"));
     m_cbSelPreset->addListener (this);
 
     m_cbSelPreset->setBounds (44, 102, 176, 20);
@@ -249,10 +249,12 @@ void BinauralAudioProcessorEditor::fillPresetComboBox(File dir)
 {
     cout << "editor: fill preset combo box." << endl;
     Array<File> presets = dir.findChildFiles(File::findFiles, false, NcWeightsWildcard);
-    presets.sort();
-    m_cbSelPreset->clear();
-    for (int id=1; id<=presets.size(); id++)
-        m_cbSelPreset->addItem(presets[id-1].getFileName(), id);
+    if (!presets.isEmpty()) {
+        presets.sort();
+        m_cbSelPreset->clear();
+        for (int id=1; id<=presets.size(); id++)
+            m_cbSelPreset->addItem(presets[id-1].getFileName(), id);
+    }
 }
 
 
