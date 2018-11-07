@@ -73,7 +73,7 @@ m_exTimeMean(0)
 {
     static_assert(!(NumThreads % 2), "Must be even or zero.");
     static_assert(!(GenWeightsNumThreads % 2), "Must be even or zero.");
-    static_assert(MaxAllowedAccuracy>=GenWeightsOrderMod, "Mod. HRTF order is limited by MaxAllowedAccuracy");
+    static_assert(MaxAccuracySliderValue>=GenWeightsOrderMod, "Mod. HRTF order is limited by MaxAllowedAccuracy");
     static_assert(GenWeightsOrderMod>=GenWeightsOrderOut, "Output order is limited by mod. HRTF order");
     /* Audio parameters need to be added in child class! */
     
@@ -97,7 +97,7 @@ AdaptiveBinauralDecoder::~AdaptiveBinauralDecoder()
 void AdaptiveBinauralDecoder::paramChangeProcedureNoSuspend(int fs, int fftSize, int shOrder)
 {
     cout << "Changing parameters to new values:" << endl;
-    cout << "  fs:      " << fs << endl;
+    cout << "  fs:      " << fs      << endl;
     cout << "  fftSize: " << fftSize << endl;
     cout << "  shOrder: " << shOrder << endl << endl;
     deallocate();
@@ -106,6 +106,7 @@ void AdaptiveBinauralDecoder::paramChangeProcedureNoSuspend(int fs, int fftSize,
     updateFFTSize(fftSize); // sets m_fftSizeTotal
     int possibleMaxSHOrder = loadWeightsAndHandleExceptions(m_fftSizeTotal, shOrder); // might change sh order
     if (m_shOrder > possibleMaxSHOrder) {
+        cout << "Setting SH order to max. value: " << possibleMaxSHOrder << endl;
         m_shOrder = possibleMaxSHOrder;
         setJuceParam(SHOrderID, possibleMaxSHOrder, false);
     }
@@ -202,7 +203,7 @@ void AdaptiveBinauralDecoder::deallocate()
 int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions(int fftSizeTotal, int shOrder)
 {
     // TODO: better set -1 or 0 and make check when allocating
-    int curWeightsMaxSHOrder = 1;
+    int curWeightsMaxSHOrder = -1;
     if (!m_curWeightsPath.isEmpty()) {
         try {
             loadWeights(/* output: */ curWeightsMaxSHOrder,
@@ -213,6 +214,7 @@ int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions(int fftSizeTotal, in
             m_curWeightsPath = "";
             e.print();
             AlertWindow::showMessageBoxAsync(AlertWindow::WarningIcon, "File could not be loaded.", e.get_msg());
+            return MinAccuracySliderValue;
         }
         catch (exception& e) {
             clearWeights();
@@ -220,9 +222,13 @@ int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions(int fftSizeTotal, in
             cout << e.what() << endl;
             AlertWindow::showMessageBoxAsync(AlertWindow::WarningIcon, "File could not be loaded.", String(e.what()) +
                                              String("\nPlease let the developer know this error occured."));
+            return MinAccuracySliderValue;
         }
+        return curWeightsMaxSHOrder;
     }
-    return curWeightsMaxSHOrder;
+    else {
+        return MinAccuracySliderValue;
+    }
 }
 
 
@@ -231,8 +237,8 @@ void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
     if (newFln != m_curWeightsPath) { // only start reload if filename has changed
         cout << "AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), preset: " << newFln << endl;
         m_curWeightsPath = newFln;
-        // triggers load of file with filename m_curWeightsPath:
-        setJuceParam(SHOrderID, m_defaultSHOrder, false);
+        setJuceParam(SHOrderID, m_defaultSHOrder, false); // does not always trigger loading of file with filename m_curWeightsPath
+//        paramChangeProcedureNoSuspend(getFs(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID)); // TODO
     }
     else {
         cout << "AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), no need to reload." << endl;

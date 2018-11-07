@@ -105,7 +105,7 @@ protected:
     File m_curSearchPath;
     String m_curWeightsPath;
     String m_curSofa;
-
+    
     const float m_eps;
     
 private:

@@ -71,9 +71,11 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
     //const int ncnshExp (pow(ncExpOrder+1,2));
     
     if (inputOrderMax != inputOrder)
-        throw MyException(ERR_INVALID_WEIGHTS_File, String("Input order must be 1"));;
+        throw MyException(ERR_INVALID_WEIGHTS_File, String("Input order must be 1"));
+    if (expOrderMax<MinAccuracySliderValue)
+        throw MyException(ERR_INVALID_WEIGHTS_File, String("Too low expansion order."));
     if (expOrderMax<expOrderUser)
-        cout << "Warning: File has smaller expansion order as specified." << endl;
+        cout << "Warning: File has smaller expansion order than requested." << endl;
     
     const int expOrder = min(expOrderMax, expOrderUser);
     //const int inputOrder = min(inputOrderMax, inputOrderUser);

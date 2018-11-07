@@ -51,7 +51,9 @@ m_oscParams(m_parameters)
                                      }, nullptr);
     
     m_oscParams.createAndAddParameter (SHOrderID, SHOrderName, "",
-                                       NormalisableRange<float>(1.0f, static_cast<float>(MaxAllowedAccuracy), 1.0f),
+                                       NormalisableRange<float>(static_cast<float>(MinAccuracySliderValue),
+                                                                static_cast<float>(MaxAccuracySliderValue),
+                                                                1.0f),
                                        static_cast<float>(m_defaultSHOrder),
                                        [](float value) { return String(value, 0); }, nullptr);
 

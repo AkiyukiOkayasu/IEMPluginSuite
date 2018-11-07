@@ -44,6 +44,7 @@ protected:
     void clearWeights();
     void multiplyWeights(int fstart, int fstop, const std::vector<float*>& sh,
                          const fftwf_complex* input, fftwf_complex* output, int fftwDist);
+    bool validFileLoaded() const { return m_validFileLoaded; };
     
 private:
 
