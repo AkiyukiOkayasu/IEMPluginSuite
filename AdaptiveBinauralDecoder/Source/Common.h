@@ -79,7 +79,7 @@ const int WeightsGenerationSampleRate = 48000.;
 const int MinAllowedExpansionOrder    = 3;  /* match with sh evaluation code! */
 const int MaxAllowedExpansionOrder    = 30; /* match with sh evaluation code! */
 const int MinAccuracySliderValue      = MinAllowedExpansionOrder;
-const int MaxAccuracySliderValue      = 26;
+const int MaxAccuracySliderValue      = 20;
 const int InputOrder                  = 1;  /* match with sh evaluation code! */
 const int MinFFTSize                  = 512;
 

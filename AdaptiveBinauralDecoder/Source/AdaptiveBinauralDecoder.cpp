@@ -32,12 +32,12 @@ const bool DoubleWindowing      = true;
 const bool Use2xZeroPadding     = false;
 const int HopsPerFrame          = 2;
 const int DefaultFFTSize        = 1024;
-const int DefaultSHOrder        = 12;
+const int DefaultSHOrder        = 14;
 const int MaxFFTSize            = 4096;
 const int FFTSizeStep           = 512;
 const int GenWeightsNFFT        = 512; // must be even
 const int GenWeightsOrderMax    = 31;  // Original HRTF
-const int GenWeightsOrderMod    = 26;  // Modified HRTF //TODO: too high?
+const int GenWeightsOrderMod    = 22;  // Modified HRTF //TODO: too high?
 const int GenWeightsOrderOut    = 20;  // Max. Order of weights
 const int GenWeightsNumThreads  = 4;   // must be even or 0
 
@@ -73,7 +73,8 @@ m_exTimeMean(0)
 {
     static_assert(!(NumThreads % 2), "Must be even or zero.");
     static_assert(!(GenWeightsNumThreads % 2), "Must be even or zero.");
-    static_assert(MaxAccuracySliderValue>=GenWeightsOrderMod, "Mod. HRTF order is limited by MaxAllowedAccuracy");
+//    static_assert(MaxAccuracySliderValue>=GenWeightsOrderMod, "Mod. HRTF order is limited by MaxAllowedAccuracy");
+    static_assert(MaxAccuracySliderValue>=GenWeightsOrderOut, "Expansion order or weights is limited by MaxAllowedAccuracy");
     static_assert(GenWeightsOrderMod>=GenWeightsOrderOut, "Output order is limited by mod. HRTF order");
     /* Audio parameters need to be added in child class! */
     
