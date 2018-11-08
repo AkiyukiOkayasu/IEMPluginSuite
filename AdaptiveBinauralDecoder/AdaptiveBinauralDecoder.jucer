@@ -2,7 +2,7 @@
 
 <JUCERPROJECT id="DkdhYn" name="AdaptiveBinauralDecoder" displaySplashScreen="0"
               reportAppUsage="1" splashScreenColour="Dark" projectType="audioplug"
-              version="0.0.0" bundleIdentifier="at.iem.AdaptiveBinauralDecoder"
+              version="0.0.1" bundleIdentifier="at.iem.AdaptiveBinauralDecoder"
               includeBinaryInAppConfig="1" buildVST="1" buildVST3="0" buildAU="0"
               buildAUv3="0" buildRTAS="0" buildAAX="0" buildStandalone="1"
               enableIAA="0" pluginName="AdaptiveBinauralDecoder" pluginDesc="AdaptiveBinauralDecoder"
