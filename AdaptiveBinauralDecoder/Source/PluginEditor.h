@@ -91,6 +91,7 @@ private:
     GroupComponent m_group1, m_group2, m_group3;
     SimpleLabel m_silFft, m_silFFTSlider, m_silOsamp, m_silOrder, m_silInfo,
     m_silWeightsInfo, m_silSofaInfo;
+    SimpleLabel m_silBeta; // label to denote beta version
     ReverseSlider m_slOrder, m_slFFTSize;
     ScopedPointer<SliderAttachment> m_slOrderAttachment, m_slFFTSizeAttachment;
     std::unique_ptr<ComboBox> m_cbSelPreset;

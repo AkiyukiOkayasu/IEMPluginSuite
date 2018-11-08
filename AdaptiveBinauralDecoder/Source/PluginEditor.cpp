@@ -123,7 +123,13 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_silOrder.setText(TRANS("Accuracy"));
     m_silOrder.setJustification(Justification::centredLeft);
     addAndMakeVisible(&m_silInfo);
-
+    
+    // label to denote beta version
+    addAndMakeVisible(&m_silBeta);
+    m_silBeta.setText(TRANS("BETA VERSION"));
+    m_silBeta.setTextColour((Colours::lightgrey).withMultipliedAlpha (0.5));
+    m_silBeta.setJustification(Justification::centredLeft);
+    m_silBeta.setBounds(170, footerArea.getY()+6, 80, 20);
 
     /* reverse slider adjustments */
     addAndMakeVisible(&m_slFFTSize);
