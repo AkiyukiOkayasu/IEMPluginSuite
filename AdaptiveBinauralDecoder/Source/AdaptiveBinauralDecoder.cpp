@@ -238,6 +238,13 @@ void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
     if (newFln != m_curWeightsPath) { // only start reload if filename has changed
         cout << "AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), preset: " << newFln << endl;
         m_curWeightsPath = newFln;
+        
+        // TODO: This if statement is a workaround because a new weights file would not be loaded
+        // otherwise if the order was not changed before.
+        if (getJuceParam(SHOrderID) == getSHOrder()) {
+            cout << "Additional order change to trigger file re-load if order is unchanged." << endl;
+            setJuceParam(SHOrderID, MinAccuracySliderValue, false);
+        }
         setJuceParam(SHOrderID, m_defaultSHOrder, false); // does not always trigger loading of file with filename m_curWeightsPath
 //        paramChangeProcedureNoSuspend(getFs(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID)); // TODO
     }
