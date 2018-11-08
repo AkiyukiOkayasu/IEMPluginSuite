@@ -1,7 +1,7 @@
 /*
  ==============================================================================
  This file is part of the IEM plug-in suite.
- Author: Peter Maximilian Giller
+ Author: Peter Maximilian Giller (see credit below)
  Copyright (c) 2018 - Institute of Electronic Music and Acoustics (IEM)
  https://iem.at
  
@@ -17,6 +17,17 @@
  
  You should have received a copy of the GNU General Public License
  along with this software.  If not, see <https://www.gnu.org/licenses/>.
+ ==============================================================================
+ 
+ CREDIT
+ 
+ The computations in this file are based on a recently proposed parametric
+ extension of the constrained least-squares decoder [1] by Christian Schörkhuber.
+ 
+ [1] Schörkhuber, C., Höldrich, R., "Linearly and Quadratically Constrained
+ Least-Squares Decoder for Signal-Dependent Binaural Rendering of Ambisonic
+ Signals", 2018 AES International Conference on Immersive and Interactive
+ Audio, 2019 (submitted)
  ==============================================================================
  */
 
