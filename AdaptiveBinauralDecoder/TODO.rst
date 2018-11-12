@@ -1,11 +1,10 @@
 TODO List
 =========
 
-* rethink accuracy slider range
-    * related to range: set default accuracy to a higher value (at least 5?)
-    * set a higher default value, e.g., 12.
-
 * getSampleRate() only valid in processBlock!
+
+* Maybe remove Preset during weights computation and load new file afterwards
+  * Crash probably due to high memory usage was reported, could not be reproduced yet
 
 * Plug-in crashes if automated parameter is changed manually
 
@@ -46,3 +45,7 @@ TODO List
 * [FIXED] optional: remove placeholders
 
 * [FIXED] remove not needed files from Projucer file exporter
+
+* [Fixed] rethink accuracy slider range
+    * [Fixed - set to 3]related to range: set default accuracy to a higher value (at least 5?)
+    * [Fixed] set a higher default value, e.g., 12.
