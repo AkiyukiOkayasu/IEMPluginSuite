@@ -55,7 +55,7 @@ public:
 private:
 
     void loadAndProcessSofa();
-    void fillPresetComboBox(File dir);
+    bool fillPresetComboBox(File dir, String selectFln);
     int getInputOrderFromStr(String order)
     {
         if (order == "0th")

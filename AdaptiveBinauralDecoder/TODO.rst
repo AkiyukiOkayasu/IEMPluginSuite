@@ -1,8 +1,6 @@
 TODO List
 =========
 
-* getSampleRate() only valid in processBlock!
-
 * Maybe remove Preset during weights computation and load new file afterwards
   * Crash probably due to high memory usage was reported, could not be reproduced yet
 
@@ -12,6 +10,8 @@ TODO List
   * Save normalization info in preset file
 
 * Reload list of available preset files after weights computation or folder select
+
+* getSampleRate() only valid in processBlock!
 
 * Remove unnecessary debug output
 
@@ -49,3 +49,5 @@ TODO List
 * [Fixed] rethink accuracy slider range
     * [Fixed - set to 3]related to range: set default accuracy to a higher value (at least 5?)
     * [Fixed] set a higher default value, e.g., 12.
+
+* [FIXED] disappearing filename if only one file in directory

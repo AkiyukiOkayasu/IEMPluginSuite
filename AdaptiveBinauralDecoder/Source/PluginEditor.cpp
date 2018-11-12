@@ -159,22 +159,8 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_slOrder.setValue(m_processor.getSHOrder());
     m_slOrder.setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[0]);
 
-
-    // fill preset ComboBox
-    File dir = m_processor.getCurSearchPath();
-    if (dir.getFullPathName().isNotEmpty()) {
-        String restoredFln = m_processor.getWeightsFln();
-        cout << "editor: restored filename: " << restoredFln << endl;
-        fillPresetComboBox(dir);
-        // select the right file
-        for (int id=1; id<=m_cbSelPreset->getNumItems(); id++) {
-            if(dir.getFullPathName() + "/" + m_cbSelPreset->getItemText(id) == restoredFln) {
-                m_cbSelPreset->setSelectedId(m_cbSelPreset->getItemId(id));
-                cout << "editor: setting selected to restored: " << m_cbSelPreset->getItemText(id) << endl;
-                break;
-            }
-        }
-    }
+    // fill preset ComboBox and set filename
+    fillPresetComboBox(m_processor.getCurSearchPath(), m_processor.getWeightsFln());
 
     startTimer(CALLBACK_INTERVAL); // update timer every N ms
 }
@@ -239,7 +225,7 @@ void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
             cout << "editor: Selected directory: " << newDir.getFullPathName() << endl;
             m_processor.setCurSearchPath(newDir);
         }
-        fillPresetComboBox(newDir);
+        fillPresetComboBox(newDir, "");
     }
     else if (buttonThatWasClicked == m_tbCreatePreset.get())
     {
@@ -251,15 +237,35 @@ void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
 
 
 //==============================================================================
-void BinauralAudioProcessorEditor::fillPresetComboBox(File dir)
+bool BinauralAudioProcessorEditor::fillPresetComboBox(File dir, String selectFln)
 {
-    cout << "editor: fill preset combo box." << endl;
-    Array<File> presets = dir.findChildFiles(File::findFiles, false, NcWeightsWildcard);
-    if (!presets.isEmpty()) {
-        presets.sort();
-        m_cbSelPreset->clear();
-        for (int id=1; id<=presets.size(); id++)
-            m_cbSelPreset->addItem(presets[id-1].getFileName(), id);
+    if (dir.getFullPathName().isNotEmpty()) {
+        cout << "editor: fill preset combo box." << endl;
+        Array<File> presets = dir.findChildFiles(File::findFiles, false, NcWeightsWildcard);
+        if (!presets.isEmpty()) {
+            presets.sort();
+            m_cbSelPreset->clear();
+            for (int id=1; id<=presets.size(); id++)
+                m_cbSelPreset->addItem(presets[id-1].getFileName(), id);
+        }
+        if (selectFln.isNotEmpty()) {
+            String dirPath = dir.getFullPathName();
+            const int numItems = m_cbSelPreset->getNumItems();
+            // select the right file
+            for (int id=0; id<numItems; id++) {
+                String itemText = m_cbSelPreset->getItemText(id);
+                String curFile = dirPath + "/" + itemText;
+                if(curFile == selectFln) {
+                    m_cbSelPreset->setSelectedId(m_cbSelPreset->getItemId(id));
+                    cout << "editor: setting selected to restored: " << itemText << endl;
+                    return true;
+                }
+            }
+        }
+        
+    }
+    else {
+        return false;
     }
 }
 
