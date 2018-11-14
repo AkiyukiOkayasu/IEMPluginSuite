@@ -63,6 +63,9 @@ m_curSearchPath(m_initialSearchPath),
 m_curWeightsPath(""),
 m_curSofa(""),
 m_eps(numeric_limits<float>::epsilon()),
+m_presetHasChangedFlag(false),
+m_fileToLoadAfterGenWeights(""),
+m_genWeightsSucceeded(false),
 m_fs(fs),
 m_shOrder(DefaultSHOrder),
 // Debugging:
@@ -79,6 +82,9 @@ m_exTimeMean(0)
     /* Audio parameters need to be added in child class! */
     
     allocSHAndDOA();
+    
+    const int timerCallbackMilliSeconds = 200;
+    startTimer(timerCallbackMilliSeconds); // update timer every N ms
 }
 
 
@@ -247,6 +253,7 @@ void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
         }
         setJuceParam(SHOrderID, m_defaultSHOrder, false); // does not always trigger loading of file with filename m_curWeightsPath
 //        paramChangeProcedureNoSuspend(getFs(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID)); // TODO
+         m_presetHasChangedFlag = true;
     }
     else {
         cout << "AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), no need to reload." << endl;
@@ -257,9 +264,41 @@ void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
 //==============================================================================
 void AdaptiveBinauralDecoder::genWeights()
 {
-    m_genWeightsSPtr = unique_ptr<GenWeights>(new GenWeights(m_gwNfft, m_gwnbins, m_gwOrderMax, m_gwOrderMod, m_gwOrderOut, m_gwNumThreads, m_curSofa));
-    const int priority = 10; // 10 is max
+    resetToDefaultsAndLoad(String(""));
+    String outFln = m_curSofa + NcWeightsEnding;
+    m_fileToLoadAfterGenWeights = outFln;
+    m_genWeightsSPtr = unique_ptr<GenWeights>(new GenWeights(m_gwNfft, m_gwnbins, m_gwOrderMax, m_gwOrderMod, m_gwOrderOut, m_gwNumThreads, m_curSofa,  outFln, m_genWeightsSucceeded));
+    m_genWeightsSPtr->addListener(this);
+    const int priority = 8; // 10 is max
     m_genWeightsSPtr->launchThread(priority);
+}
+
+//==============================================================================
+void AdaptiveBinauralDecoder::exitSignalSent()
+{
+//    cout << "void AdaptiveBinauralDecoder::exitSignalSent()" << endl;
+}
+
+
+//==============================================================================
+bool AdaptiveBinauralDecoder::checkForPresetChange()
+{
+    if (m_presetHasChangedFlag) {
+        m_presetHasChangedFlag = false;
+        return true;
+    }
+    return false;
+}
+
+
+//==============================================================================
+void AdaptiveBinauralDecoder::timerCallback()
+{
+    if (m_genWeightsSucceeded.load()) {
+        cout << "AdaptiveBinauralDecoder: Weights generated with success, loading new file!" << endl;
+        m_genWeightsSucceeded.store(false);
+        resetToDefaultsAndLoad(m_fileToLoadAfterGenWeights);
+    }
 }
 
 

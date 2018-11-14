@@ -1,10 +1,11 @@
 TODO List
 =========
 
-* Maybe remove Preset during weights computation and load new file afterwards
-  * Crash probably due to high memory usage was reported, could not be reproduced yet
+* Crash probably due to high memory usage was reported, could not be reproduced yet
 
 * Plug-in crashes if automated parameter is changed manually
+
+* Find reason for occasional assertion in juce_LookAndFeel.cpp:72
 
 * Adjust output level / HRTF normlization consistent with static binaural decoder
   * Save normalization info in preset file
@@ -25,7 +26,7 @@ TODO List
 * GenWeights Thread:
   * [FIXED] replace 'busy' by more meaningful message for user in order to not scare him/her
   * [FIXED] add cancel button
-    * Current workarount: set the timeout of the ThreadWithProgressButton to a very long value (1 min.) to make sure it won't crash during, e.g., a time-consuming SHT.
+    * Current workaround: set the timeout of the ThreadWithProgressButton to a very long value (1 min.) to make sure it won't crash during, e.g., a time-consuming SHT.
     * TODO: Try to call threadShouldExit() periodically during pool::wait()
   * Does not block host, but thread terminates if another plug-in is selected (undesired behaviour)
 
@@ -37,6 +38,9 @@ TODO List
     probably confuse the user even more
 
 * Add more metadata to preset file (e.g. date generated)
+
+Fixed
+-----
 
 * [FIXED] fix retriggering of preset loading when GUI reopens
 
@@ -51,3 +55,5 @@ TODO List
     * [Fixed] set a higher default value, e.g., 12.
 
 * [FIXED] disappearing filename if only one file in directory
+
+* [FIXED] Maybe remove Preset during weights computation and load new file afterwards

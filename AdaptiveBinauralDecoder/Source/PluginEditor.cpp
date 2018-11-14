@@ -194,6 +194,7 @@ void BinauralAudioProcessorEditor::sliderValueChanged (Slider* sliderThatWasMove
 
 void BinauralAudioProcessorEditor::comboBoxChanged (ComboBox* comboBoxThatHasChanged)
 {
+    // New Preset selected
     if (comboBoxThatHasChanged == m_cbSelPreset.get())
     {
         String fln = m_cbSelPreset->getItemText(m_cbSelPreset->getSelectedId()-1);
@@ -214,6 +215,7 @@ void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
 {
     cout << "editor: buttonClicked " << buttonThatWasClicked->getName() << endl;
 
+    // Select Directory
     if (buttonThatWasClicked == m_tbSelDir.get())
     {
         File newDir;
@@ -227,6 +229,7 @@ void BinauralAudioProcessorEditor::buttonClicked (Button* buttonThatWasClicked)
         }
         fillPresetComboBox(newDir, "");
     }
+    // Create Preset
     else if (buttonThatWasClicked == m_tbCreatePreset.get())
     {
         loadAndProcessSofa();
@@ -264,9 +267,7 @@ bool BinauralAudioProcessorEditor::fillPresetComboBox(File dir, String selectFln
         }
         
     }
-    else {
-        return false;
-    }
+    return false;
 }
 
 
@@ -301,6 +302,9 @@ void BinauralAudioProcessorEditor::loadAndProcessSofa()
 
 void BinauralAudioProcessorEditor::timerCallback()
 {
+    if(m_processor.checkForPresetChange()) {
+        fillPresetComboBox(m_processor.getCurSearchPath(), m_processor.getWeightsFln());
+    }
     // === update titleBar widgets according to available input/output channel counts
     int maxInSize, maxOutSize;
     m_processor.getMaxSize (maxInSize, maxOutSize);

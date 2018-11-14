@@ -56,7 +56,7 @@ public:
 
 
     GenWeights(int nfft, int nbins, int orderMax, int orderMod, int orderOut, int numThreads,
-               File sofaFile);
+               File sofaFile, String outFln, std::atomic_bool &succeededFlag);
 
     ~GenWeights();
 
@@ -82,7 +82,7 @@ private:
                                   const int L, const int P, const int Q, const int S, const int nbins,
                                   const Eigen::MatrixXd& svecs) const;
 
-    void shiftDimAndInverseTransformAndSave(const String& filename,
+    void shiftDimInverseTransformSave(const String& filename,
                                             const std::vector<Eigen::MatrixXcd>& leftB,
                                             const std::vector<Eigen::MatrixXcd>& rightB,
                                             int nfft, int nbins);
@@ -98,6 +98,7 @@ private:
     const int m_numThreads;
     String m_sofa;
     String m_weightsFln;
+    std::atomic_bool *m_succeededFlag;
 
 
     /* FFTW (double) */

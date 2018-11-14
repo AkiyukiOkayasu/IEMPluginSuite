@@ -61,7 +61,7 @@ using namespace SHT;
 
 //==============================================================================
 GenWeights::GenWeights(int nfft, int nbins, int orderMaxS, int orderModQ, int orderOutQ2,
-                       int numThreads, File sofaFile) :
+                       int numThreads, File sofaFile, String outFln, atomic_bool &succeededFlag) :
 HRTFHandler(nfft, nbins),
 ThreadWithProgressWindow ("Creating preset...", /* hasProgressBar: */ true, /* hasCancelButton: */ true, ThreadTimeout),
 m_nfft(nfft),
@@ -69,7 +69,9 @@ m_nbins(nbins),
 m_orderMaxS(orderMaxS),
 m_orderModQ(orderModQ),
 m_orderOutQ2(orderOutQ2),
-m_numThreads(numThreads)
+m_numThreads(numThreads),
+m_weightsFln(outFln),
+m_succeededFlag(&succeededFlag)
 {
 #ifdef GEN_WEIGHTS_STANDALONE_MODE
     cout << "GenWeights: Standalone mode." << endl;
@@ -82,7 +84,6 @@ m_numThreads(numThreads)
     /* get algorithm parameters */
     File usrHomeDir = File::getSpecialLocation(File::userHomeDirectory);
     m_sofa = sofaFile.getFullPathName();
-    m_weightsFln = m_sofa + NcWeightsEnding;
 
     /* FFTW */
     m_timeFFTW         = (double *)       fftw_malloc(sizeof(double) * m_nfft);
@@ -427,8 +428,9 @@ void GenWeights::generate()
     if (threadShouldExit())
         return;
 
-    shiftDimAndInverseTransformAndSave(m_weightsFln, BSH.leftB, BSH.rightB, m_nfft, m_nbins);
+    shiftDimInverseTransformSave(m_weightsFln, BSH.leftB, BSH.rightB, m_nfft, m_nbins);
 
+    m_succeededFlag->store(true);
 
     t2 = chrono::high_resolution_clock::now();
     auto duration = chrono::duration_cast<chrono::seconds>( t2 - t1 ).count();
@@ -639,7 +641,7 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 //==============================================================================
 // inverse transform and save float values
 // TODO: implement downsampling to save space?
-void GenWeights::shiftDimAndInverseTransformAndSave(const String& filename,
+void GenWeights::shiftDimInverseTransformSave(const String& filename,
                                                     const std::vector<Eigen::MatrixXcd>& leftB,
                                                     const std::vector<Eigen::MatrixXcd>& rightB,
                                                     int nfft, int nbins)

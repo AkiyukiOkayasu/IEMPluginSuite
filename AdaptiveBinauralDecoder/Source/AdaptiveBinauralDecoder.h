@@ -32,7 +32,9 @@
 
 
 class AdaptiveBinauralDecoder : public STFT,
-                                public ProcessWeights
+                                public ProcessWeights,
+                                public Timer,
+                                public ThreadWithProgressWindow::Listener
 {
     
 public:
@@ -49,6 +51,7 @@ public:
     void setCurSofa(String sofa) { m_curSofa = sofa; };
     File getCurSearchPath() const { return m_curSearchPath; }
     void setCurSearchPath(File newPath) { m_curSearchPath = newPath; }
+    bool checkForPresetChange();
 
     void genWeights();
     
@@ -56,6 +59,8 @@ public:
     void resetToDefaultsAndLoad(String newFln);
     
     void paramChangeProcedureNoSuspend(int fs, int fftSize, int shOrder);
+    
+    void exitSignalSent() override;
     
     /* Algorithm defaults */
     const int m_defaultSHOrder;
@@ -115,7 +120,11 @@ private:
     void allocSHAndDOA();
     void deallocate();
     float p2(const float& i) const { return powf(i, 2); }
+    void timerCallback() override;
     
+    bool m_presetHasChangedFlag;
+    String m_fileToLoadAfterGenWeights;
+    std::atomic_bool m_genWeightsSucceeded;
 
     int m_fs;
     int m_shOrder;
