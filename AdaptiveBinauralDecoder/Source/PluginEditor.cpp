@@ -37,6 +37,35 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
       m_valueTreeState(vts),
       m_footer(p.getOSCReceiver())
 {
+    setSize (430, 200);
+    setLookAndFeel (&m_globalLaF);
+    
+    // make title and footer visible, and set the PluginName
+    addAndMakeVisible(&m_title);
+    m_title.setTitle(String("Adaptive"),String("BinauralDecoder"));
+    m_title.setFont(m_globalLaF.robotoBold, m_globalLaF.robotoLight);
+    addAndMakeVisible (&m_footer);
+    
+    // ============ BEGIN: header and footer ============
+    const int leftRightMargin = 30;
+    const int headerHeight = 60;
+    const int footerHeight = 25;
+    Rectangle<int> area (getLocalBounds());
+    
+    Rectangle<int> footerArea (area.removeFromBottom(footerHeight));
+    m_footer.setBounds(footerArea);
+    
+    area.removeFromLeft(leftRightMargin);
+    area.removeFromRight(leftRightMargin);
+    Rectangle<int> headerArea = area.removeFromTop(headerHeight);
+    m_title.setBounds (headerArea);
+    area.removeFromTop(10);
+    area.removeFromBottom(5);
+    // =========== END: header and footer =================
+    
+    // create the connection between title component's comboBoxes and parameters
+    m_cbNormalizationSettingAttachment = new ComboBoxAttachment(m_valueTreeState, UseSN3DID, *m_title.getInputWidgetPtr()->getNormCbPointer());
+
     m_cbSelPreset.reset (new ComboBox ("new combo box"));
     addAndMakeVisible (m_cbSelPreset.get());
     m_cbSelPreset->setEditableText (false);
@@ -64,40 +93,6 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_tbCreatePreset->setColour (TextButton::buttonColourId, buttonColor);
 
     m_tbCreatePreset->setBounds (140, 134, 80, 24);
-
-
-    setSize (430, 200);
-
-
-
-    setLookAndFeel (&m_globalLaF);
-
-    // make title and footer visible, and set the PluginName
-    addAndMakeVisible(&m_title);
-    m_title.setTitle(String("Adaptive"),String("BinauralDecoder"));
-    m_title.setFont(m_globalLaF.robotoBold, m_globalLaF.robotoLight);
-    addAndMakeVisible (&m_footer);
-
-    // ============ BEGIN: header and footer ============
-    const int leftRightMargin = 30;
-    const int headerHeight = 60;
-    const int footerHeight = 25;
-    Rectangle<int> area (getLocalBounds());
-
-    Rectangle<int> footerArea (area.removeFromBottom(footerHeight));
-    m_footer.setBounds(footerArea);
-
-    area.removeFromLeft(leftRightMargin);
-    area.removeFromRight(leftRightMargin);
-    Rectangle<int> headerArea = area.removeFromTop(headerHeight);
-    m_title.setBounds (headerArea);
-    area.removeFromTop(10);
-    area.removeFromBottom(5);
-    // =========== END: header and footer =================
-
-    // create the connection between title component's comboBoxes and parameters
-    m_cbNormalizationSettingAttachment = new ComboBoxAttachment(m_valueTreeState, UseSN3DID, *m_title.getInputWidgetPtr()->getNormCbPointer());
-
 
     /* custom components */
     addAndMakeVisible(&m_group1);

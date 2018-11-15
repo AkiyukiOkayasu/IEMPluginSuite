@@ -6,6 +6,7 @@ TODO List
 * Plug-in crashes if automated parameter is changed manually
 
 * Find cause for occasional assertion in juce_LookAndFeel.cpp:72
+  * [WIP] call setLookAndFeel at beginning of constructor might solve problem - test!
 
 * Adjust output level / HRTF normlization consistent with static binaural decoder
   * Save normalization info in preset file
