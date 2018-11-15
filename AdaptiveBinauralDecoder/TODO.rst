@@ -5,12 +5,10 @@ TODO List
 
 * Plug-in crashes if automated parameter is changed manually
 
-* Find reason for occasional assertion in juce_LookAndFeel.cpp:72
+* Find cause for occasional assertion in juce_LookAndFeel.cpp:72
 
 * Adjust output level / HRTF normlization consistent with static binaural decoder
   * Save normalization info in preset file
-
-* Reload list of available preset files after weights computation or folder select
 
 * getSampleRate() only valid in processBlock!
 
@@ -30,14 +28,8 @@ TODO List
     * TODO: Try to call threadShouldExit() periodically during pool::wait()
   * Does not block host, but thread terminates if another plug-in is selected (undesired behaviour)
 
-
-* clear leftovers (channels)
-  * forwarding of unused channels probably just classic REAPER behaviour (check different DAW!)
-  * buffer.clear() on the 3rd and 4th channels hasno effect
-  * could delete unused output if in/out channels would be 64, but this would
-    probably confuse the user even more
-
 * Add more metadata to preset file (e.g. date generated)
+
 
 Fixed
 -----
@@ -57,3 +49,12 @@ Fixed
 * [FIXED] disappearing filename if only one file in directory
 
 * [FIXED] Maybe remove Preset during weights computation and load new file afterwards
+
+* [FIXED] Reload list of available preset files after weights computation or folder select
+
+* [FIXED] clear leftovers (channels)
+  * forwarding of unused channels probably just classic REAPER behaviour (check different DAW!)
+  * buffer.clear() on the 3rd and 4th channels hasno effect
+  * could delete unused output if in/out channels would be 64, but this would
+    probably confuse the user even more
+
