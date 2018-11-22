@@ -1,8 +1,6 @@
 TODO List
 =========
 
-* BUG: Order is not restored anymore after opening project!
-
 * Crash probably due to high memory usage was reported, could not be reproduced yet
 
 * Plug-in crashes if automated parameter is changed manually
@@ -36,6 +34,8 @@ TODO List
 
 Fixed
 -----
+
+* [FIXED] BUG: Order is not restored anymore after opening project!
 
 * [FIXED] fix retriggering of preset loading when GUI reopens
 

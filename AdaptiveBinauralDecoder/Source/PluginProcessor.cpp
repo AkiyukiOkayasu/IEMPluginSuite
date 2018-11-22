@@ -152,13 +152,18 @@ void BinauralAudioProcessor::setStateInformation(const void* data, int sizeInByt
     std::unique_ptr<XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
     if (xmlState.get() != nullptr) {
         if (xmlState->hasTagName (m_parameters.state.getType())) {
+            // get weights path and search path
+            if (xmlState->hasAttribute(WeightsFlnID))
+               m_curWeightsPath = xmlState->getStringAttribute(WeightsFlnID);
+            if (xmlState->hasAttribute(SearchpathID))
+                m_curSearchPath = xmlState->getStringAttribute(SearchpathID);
+            // replace parameter state
+            // weights path must be known at this point because this triggers
+            // loading the weights file with the restored expansion order
             m_parameters.replaceState (ValueTree::fromXml (*xmlState));
             if (m_parameters.state.hasProperty (OSCPortID))
                 m_oscReceiver.connect (m_parameters.state.getProperty (OSCPortID, var (-1)));
-            if (m_parameters.state.hasProperty (WeightsFlnID))
-               m_curWeightsPath = xmlState->getStringAttribute(WeightsFlnID);
-            if (m_parameters.state.hasProperty (SearchpathID))
-                m_curSearchPath = xmlState->getStringAttribute(SearchpathID);
+            
         }
     }
     suspendProcessing(true);

@@ -104,9 +104,10 @@ AdaptiveBinauralDecoder::~AdaptiveBinauralDecoder()
 void AdaptiveBinauralDecoder::paramChangeProcedureNoSuspend(int fs, int fftSize, int shOrder)
 {
     cout << "Changing parameters to new values:" << endl;
-    cout << "  fs:      " << fs      << endl;
-    cout << "  fftSize: " << fftSize << endl;
-    cout << "  shOrder: " << shOrder << endl << endl;
+    cout << "  fs:           " << fs      << endl;
+    cout << "  fftSize:      " << fftSize << endl;
+    cout << "  shOrder:      " << shOrder << endl;
+    cout << "  weights file: " << m_curWeightsPath << endl << endl;
     deallocate();
     m_fs = fs;
     m_shOrder = shOrder;
