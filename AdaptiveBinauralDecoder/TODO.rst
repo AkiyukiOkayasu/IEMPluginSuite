@@ -11,6 +11,8 @@ TODO List
 * Adjust output level / HRTF normlization consistent with static binaural decoder
   * Save normalization info in preset file
 
+* GenWeights: Better use eigenvalue decomposition instead of SVD for computation of K
+
 * getSampleRate() only valid in processBlock!
 
 * Remove unnecessary debug output

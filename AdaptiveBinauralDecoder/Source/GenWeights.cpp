@@ -535,6 +535,11 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 
         /* singular value decomposition */
         svdh.compute(fHSH, ComputeFullU|ComputeFullV);
+        
+        // TODO: Use eigenvalue decomposition instead
+        // for symmetric PSDs SVD can be used instead of
+        // eigenvalue decomposition, but eigenvalue decomposition
+        // is correct
         Sh = svdh.singularValues().asDiagonal();
         Uh = svdh.matrixU();
         Vh = svdh.matrixV();
