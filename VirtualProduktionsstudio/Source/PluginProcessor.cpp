@@ -154,6 +154,9 @@ void VirtualProduktionsstudioAudioProcessor::processBlock (AudioSampleBuffer& bu
     AudioBlock<float> ab (buffer);
     ProcessContextReplacing<float> context (ab);
     virtualProduktionsstudio.process (context);
+
+    for (int ch = 2; ch < buffer.getNumChannels(); ++ch)
+        buffer.clear (ch, 0, buffer.getNumSamples());
 }
 
 //==============================================================================
