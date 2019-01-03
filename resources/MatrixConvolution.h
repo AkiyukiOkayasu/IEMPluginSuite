@@ -162,26 +162,24 @@ private:
                 }
 				*/
 				 
-				for (int smpl = 0; smpl < numSamples; ++smpl)
-				{
-					//----------------------------------------------------------------------------------
-					FloatVectorOperations::addWithMultiply(new_output,new_input,fact,numSamples);
+				
+				//----------------------------------------------------------------------------------
+				FloatVectorOperations::addWithMultiply(new_output,new_input,fact,numSamples);
 					
-					//----------------------------------------------------------------------------------
-					FloatVectorOperations::subtractWithMultiply(new_output, &(new_input[smpl]),
-						&fact[smpl],fftSize);
+				//----------------------------------------------------------------------------------
+				FloatVectorOperations::subtractWithMultiply(new_output, &(new_input[p]),
+					&fact[p],fftSize);
 					
-					//----------------------------------------------------------------------------------
-					FloatVectorOperations::addWithMultiply(&(new_output[fftSize]), new_input, 
-						(&fact[smpl]), fftSize);
+				//----------------------------------------------------------------------------------
+				FloatVectorOperations::addWithMultiply(&(new_output[fftSize]), new_input, 
+					(&fact[p]), fftSize);
 					
-					//----------------------------------------------------------------------------------
-					FloatVectorOperations::addWithMultiply(&(new_output[fftSize]), &(new_input[smpl]), 
-						fact, fftSize);
+				//----------------------------------------------------------------------------------
+				FloatVectorOperations::addWithMultiply(&(new_output[fftSize]), &(new_input[p]), 
+					fact, fftSize);
 
-					//----------------------------------------------------------------------------------
-					new_output[fftSize] +=  new_input[fftSize] * fact[fftSize];
-				}
+				//----------------------------------------------------------------------------------
+				new_output[fftSize] +=  new_input[fftSize] * fact[fftSize];
             }
         };
 
