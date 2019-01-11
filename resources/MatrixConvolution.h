@@ -74,18 +74,25 @@ private:
             // allocate IR memory
             for (int p = 0; p < numPartitions; ++p)
             {
-                frequencyDomainPartitions.push_back (static_cast<fftwf_complex*> (fftwf_malloc (sizeof (fftwf_complex) * 
-					(fftSize / 2 + 1))));
+                frequencyDomainPartitionsReal.push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
+                frequencyDomainPartitionsImag.push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
             }
 
             // prepare fftw (malloc and plan)
             float* fftInput = static_cast<float*> (fftwf_malloc (sizeof(float) * fftSize));
             
 			// prepare output array
-			fftwf_complex* fftOutput = static_cast<fftwf_complex*> (fftwf_malloc (sizeof(fftwf_complex) * (fftSize / 2 + 1)));
+			float* fftOutputReal = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
+            float* fftOutputImag = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
         
 			// plan all resources for the forward transform of the input signal
-			fftwf_plan forwardTransform = fftwf_plan_dft_r2c_1d (fftSize, fftInput, fftOutput, FFTW_ESTIMATE);
+            fftwf_iodim dims;
+            dims.n = fftSize;
+            dims.is = 1;
+            dims.os = 1;
+
+            fftwf_plan forwardTransform = fftwf_plan_guru_split_dft_r2c (1, &dims, 0, &dims, fftInput, fftOutputReal, fftOutputImag, FFTW_ESTIMATE);
+			//fftwf_plan forwardTransform = fftwf_plan_dft_r2c_1d (fftSize, fftInput, fftOutput, FFTW_ESTIMATE); // delete me
 
             // transform ir partitions
             int numSamplesLeft = irLength;
@@ -112,15 +119,16 @@ private:
                 fftwf_execute (forwardTransform);
 
                 // copy transformed data
-                FloatVectorOperations::copy (reinterpret_cast<float*> (frequencyDomainPartitions[p]), reinterpret_cast<float*> 
-					(fftOutput), fftSize + 2);
+                FloatVectorOperations::copy (frequencyDomainPartitionsReal[p], fftOutputReal, fftSize / 2 + 1);
+                FloatVectorOperations::copy (frequencyDomainPartitionsImag[p], fftOutputImag, fftSize / 2 + 1);
 
                 numSamplesLeft -= numRead;
             }
 
             // release fftw (free and destroy)
             fftwf_free (fftInput);
-            fftwf_free (fftOutput);
+            fftwf_free (fftOutputReal);
+            fftwf_free (fftOutputImag);
             fftwf_destroy_plan (forwardTransform);
 
             return numPartitions;
@@ -139,21 +147,22 @@ private:
         }
 
 		//-----------------------------------------------------------------------------------------------------------------------
-        void process (fftwf_complex* input, std::vector<fftwf_complex*> &outputs)
+        void process (float* inputReal, float* inputImag, std::vector<float*> &sumBufferReal, std::vector<float*> &sumBufferImag)
         {
-			// typcasting to float, because FloatVectorOperations:: ... operates on this data type
-			float* new_input = reinterpret_cast<float*>(input);
 			const int numSamples = fftSize / 2 + 1;
 
-            
 			for (int p = 0; p < numPartitions; ++p)
             {
-				// fftwf_complex* dest = outputs[p];
-				float* new_output = reinterpret_cast<float*>(outputs[p]);
-
                 // const fftwf_complex* fact = frequencyDomainPartitions[p];
-				const float* fact = reinterpret_cast<float*>(frequencyDomainPartitions[p]);
-                
+				const float* factorReal = frequencyDomainPartitionsReal[p];
+                const float* factorImag = frequencyDomainPartitionsImag[p];
+
+                jassert (sumBufferReal.size() >= numPartitions);
+                jassert (sumBufferImag.size() >= numPartitions);
+
+                float* outputReal = sumBufferReal[p];
+                float* outputImag = sumBufferImag[p];
+
 				/*
 				for (int smpl = 0; smpl < numSamples; ++smpl)
                 {
@@ -161,25 +170,14 @@ private:
                     dest[smpl][1] += input[smpl][0] * fact[smpl][1] + input[smpl][1] * fact[smpl][0];
                 }
 				*/
-				 
-				
-				//----------------------------------------------------------------------------------
-				FloatVectorOperations::addWithMultiply(new_output,new_input,fact,numSamples);
-					
-				//----------------------------------------------------------------------------------
-				FloatVectorOperations::subtractWithMultiply(new_output, &(new_input[p]),
-					&fact[p],fftSize);
-					
-				//----------------------------------------------------------------------------------
-				FloatVectorOperations::addWithMultiply(&(new_output[fftSize]), new_input, 
-					(&fact[p]), fftSize);
-					
-				//----------------------------------------------------------------------------------
-				FloatVectorOperations::addWithMultiply(&(new_output[fftSize]), &(new_input[p]), 
-					fact, fftSize);
 
-				//----------------------------------------------------------------------------------
-				new_output[fftSize] +=  new_input[fftSize] * fact[fftSize];
+                FloatVectorOperations::addWithMultiply (outputReal, inputReal, factorReal, numSamples); // real * real
+                FloatVectorOperations::subtractWithMultiply (outputReal, inputImag, factorImag, numSamples); // - imag * imag
+
+                // calculate imag part
+                FloatVectorOperations::addWithMultiply (outputImag, inputReal, factorImag, numSamples); // real * imag
+                FloatVectorOperations::addWithMultiply (outputImag, inputImag, factorReal, numSamples); // imag * real
+
             }
         };
 
@@ -208,11 +206,14 @@ private:
             fftSize = 0;
 
             // free complex partition memory
-            for (auto iter = frequencyDomainPartitions.begin(); iter != frequencyDomainPartitions.end(); ++iter)
-            {
-                fftwf_free(*iter);
-            }
-            frequencyDomainPartitions.clear();
+            for (auto iter = frequencyDomainPartitionsReal.begin(); iter != frequencyDomainPartitionsReal.end(); ++iter)
+                fftwf_free (*iter);
+
+            for (auto iter = frequencyDomainPartitionsImag.begin(); iter != frequencyDomainPartitionsImag.end(); ++iter)
+                fftwf_free (*iter);
+
+
+            //frequencyDomainPartitions.clear(); // delete me!
         }
 
 	// Private variables of our Worker.
@@ -220,7 +221,8 @@ private:
         int numPartitions = 0;
         int partitionSize = 0;
         int fftSize = 0;
-        std::vector<fftwf_complex*> frequencyDomainPartitions;
+        std::vector<float*> frequencyDomainPartitionsReal;
+        std::vector<float*> frequencyDomainPartitionsImag;
     };
 
     struct MatrixSize
@@ -434,12 +436,17 @@ public:
         const int numZerosToPad = jmax (0, fftSize / 2 - numSamples);
         const int partitionSize = fftSize / 2;
 
-        // ==== clear the complex sum buffers
+        // ==== clear the split complex sum buffers
         for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)
         {
-            auto currentBuffers = complexSumBuffers[chOut];
-            for (auto iter = currentBuffers.begin(); iter != currentBuffers.end(); ++iter)
-                FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize + 2);
+            auto currentBuffersReal = sumBuffersReal[chOut];
+            auto currentBuffersImag = sumBuffersImag[chOut];
+
+            for (auto iter = currentBuffersReal.begin(); iter != currentBuffersReal.end(); ++iter)
+                FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize / 2 + 1);
+
+            for (auto iter = currentBuffersImag.begin(); iter != currentBuffersImag.end(); ++iter)
+                FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize / 2 + 1);
         }
 
         // ==== process inputs =====
@@ -465,7 +472,7 @@ public:
             for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)
             {
                 // let worker do the complex multiplications and add results to the complex sum buffers
-                workers[ch][chOut]->process (forwardFrequencyDomainBuffer, complexSumBuffers[chOut]);
+                workers[ch][chOut]->process (forwardFrequencyDomainBufferReal, forwardFrequencyDomainBufferImag, sumBuffersReal[chOut], sumBuffersImag[chOut]);
             }
         }
 
@@ -533,19 +540,29 @@ private:
 
         // == forward transforms (input) ==
         // allocate input buffer
-        forwardTimeDomainBuffer = static_cast<float*> (fftwf_malloc (sizeof(float) * fftSize));
+        forwardTimeDomainBuffer = static_cast<float*> (fftwf_malloc (sizeof (float) * fftSize));
+
         // allocate output buffer
-        forwardFrequencyDomainBuffer = static_cast<fftwf_complex*> (fftwf_malloc (sizeof(fftwf_complex) * (fftSize / 2 + 1)));
+        forwardFrequencyDomainBufferReal = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
+        forwardFrequencyDomainBufferImag = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
+
         // plan fft
-        forwardTransform = fftwf_plan_dft_r2c_1d (fftSize, forwardTimeDomainBuffer, forwardFrequencyDomainBuffer, FFTW_MEASURE);
+        fftwf_iodim dims;
+        dims.n = fftSize;
+        dims.is = 1;
+        dims.os = 1;
+
+        forwardTransform = fftwf_plan_guru_split_dft_r2c (1, &dims, 0, &dims, forwardTimeDomainBuffer, forwardFrequencyDomainBufferReal, forwardFrequencyDomainBufferImag, FFTW_MEASURE);
+        //forwardTransform = fftwf_plan_dft_r2c_1d (fftSize, forwardTimeDomainBuffer, forwardFrequencyDomainBuffer, FFTW_MEASURE); // delete this if it works!
         forwardTransformIsPlanned = true;
 
         // == inverse transform ==
 
         // complex sum buffers
-        inverseTimeDomainBuffer = static_cast<float*> (fftwf_malloc (sizeof(float) * fftSize));
+        inverseTimeDomainBuffer = static_cast<float*> (fftwf_malloc (sizeof (float) * fftSize));
 
-        complexSumBuffers.resize (matrixSize.outputs);
+        sumBuffersReal.resize (matrixSize.outputs);
+        sumBuffersImag.resize (matrixSize.outputs);
         inverseTransforms.resize (matrixSize.outputs);
 
         for (int outCh = 0; outCh < matrixSize.outputs; ++outCh)
@@ -553,8 +570,10 @@ private:
             inverseTransforms[outCh].resize (maxNumPartitionsPerOutputChannel[outCh]);
             for (int p = 0; p < maxNumPartitionsPerOutputChannel[outCh]; ++p)
             {
-                complexSumBuffers[outCh].push_back (static_cast<fftwf_complex*> (fftwf_malloc (sizeof(fftwf_complex) * (fftSize / 2 + 1))));
-                inverseTransforms[outCh][p] = fftwf_plan_dft_c2r_1d (fftSize, complexSumBuffers[outCh][p], inverseTimeDomainBuffer, FFTW_MEASURE);
+                sumBuffersReal[outCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
+                sumBuffersImag[outCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
+                inverseTransforms[outCh][p] = fftwf_plan_guru_split_dft_c2r (1, &dims, 0, &dims, sumBuffersReal[outCh][p], sumBuffersImag[outCh][p], inverseTimeDomainBuffer, FFTW_MEASURE);
+                //inverseTransforms[outCh][p] = fftwf_plan_dft_c2r_1d (fftSize, complexSumBuffers[outCh][p], inverseTimeDomainBuffer, FFTW_MEASURE); // delete this if it works!
             }
         }
     };
@@ -566,12 +585,14 @@ private:
         if (forwardTimeDomainBuffer != nullptr)
             fftwf_free (forwardTimeDomainBuffer);
 
-        if (forwardFrequencyDomainBuffer != nullptr)
-            fftwf_free (forwardFrequencyDomainBuffer);
+        if (forwardFrequencyDomainBufferReal != nullptr)
+            fftwf_free (forwardFrequencyDomainBufferReal);
+        if (forwardFrequencyDomainBufferImag != nullptr)
+            fftwf_free (forwardFrequencyDomainBufferImag);
 
         if (forwardTransformIsPlanned)
         {
-            fftwf_destroy_plan(forwardTransform);
+            fftwf_destroy_plan (forwardTransform);
             forwardTransformIsPlanned = false;
         }
 
@@ -579,27 +600,36 @@ private:
         if (inverseTimeDomainBuffer != nullptr)
             fftwf_free (inverseTimeDomainBuffer);
 
-        while (complexSumBuffers.size() > 0)
+        while (sumBuffersReal.size() > 0)
         {
-            const auto& outputs = &complexSumBuffers.back();
+            const auto& outputs = &sumBuffersReal.back();
             while (outputs->size() > 0)
             {
                 const auto& element = &outputs->back();
                 fftwf_free (*element);
                 outputs->pop_back();
             }
-            complexSumBuffers.pop_back();
+            sumBuffersReal.pop_back();
+        }
+
+        while (sumBuffersImag.size() > 0)
+        {
+            const auto& outputs = &sumBuffersImag.back();
+            while (outputs->size() > 0)
+            {
+                const auto& element = &outputs->back();
+                fftwf_free (*element);
+                outputs->pop_back();
+            }
+            sumBuffersImag.pop_back();
         }
 
         if (inverseTransformIsPlanned)
         {
             for (auto iterOuts = inverseTransforms.begin(); iterOuts != inverseTransforms.end() ; ++iterOuts)
-            {
                 for (auto iterParts = iterOuts->begin(); iterParts != iterOuts->end(); ++iterParts)
-                {
                     fftwf_destroy_plan (*iterParts);
-                }
-            }
+
             inverseTransforms.clear();
             inverseTransformIsPlanned = false;
         }
@@ -657,13 +687,16 @@ private:
 
     // forward transforms--------------------------------------------------------------------------------------------------------
     float* forwardTimeDomainBuffer = nullptr;
-    fftwf_complex* forwardFrequencyDomainBuffer = nullptr;
+    float* forwardFrequencyDomainBufferReal = nullptr;
+    float* forwardFrequencyDomainBufferImag = nullptr;
+
     fftwf_plan forwardTransform;
     bool forwardTransformIsPlanned = false;
 
     // inverse transforms--------------------------------------------------------------------------------------------------------
     float* inverseTimeDomainBuffer = nullptr;
-    std::vector<std::vector<fftwf_complex*>> complexSumBuffers;
+    std::vector<std::vector<float*>> sumBuffersReal;
+    std::vector<std::vector<float*>> sumBuffersImag;
     std::vector<std::vector<fftwf_plan>> inverseTransforms;
     bool inverseTransformIsPlanned = false;
 
