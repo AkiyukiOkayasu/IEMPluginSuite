@@ -208,15 +208,13 @@ private:
             partitionSize = 0;
             fftSize = 0;
 
-            // free complex partition memory
             for (auto iter = frequencyDomainPartitionsReal.begin(); iter != frequencyDomainPartitionsReal.end(); ++iter)
                 fftwf_free (*iter);
+            frequencyDomainPartitionsReal.clear();
 
             for (auto iter = frequencyDomainPartitionsImag.begin(); iter != frequencyDomainPartitionsImag.end(); ++iter)
                 fftwf_free (*iter);
-
-
-            //frequencyDomainPartitions.clear(); // delete me!
+            frequencyDomainPartitionsImag.clear();
         }
 
 	// Private variables of our Worker.
