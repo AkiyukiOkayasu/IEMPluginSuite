@@ -74,16 +74,16 @@ private:
             // allocate IR memory
             for (int p = 0; p < numPartitions; ++p)
             {
-                frequencyDomainPartitionsReal.push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4)))); // change me
-                frequencyDomainPartitionsImag.push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4)))); // change me
+                frequencyDomainPartitionsReal.push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
+                frequencyDomainPartitionsImag.push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
             }
 
             // prepare fftw (malloc and plan)
             float* fftInput = static_cast<float*> (fftwf_malloc (sizeof(float) * fftSize));
             
 			// prepare output array
-			float* fftOutputReal = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4))); // change me
-            float* fftOutputImag = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4))); // change
+			float* fftOutputReal = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
+            float* fftOutputImag = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
         
 			// plan all resources for the forward transform of the input signal
             fftwf_iodim dims;
@@ -118,8 +118,8 @@ private:
                 fftwf_execute (forwardTransform);
 
                 // copy transformed data
-                FloatVectorOperations::copy (frequencyDomainPartitionsReal[p], fftOutputReal, fftSize / 2 + 4);
-                FloatVectorOperations::copy (frequencyDomainPartitionsImag[p], fftOutputImag, fftSize / 2 + 4);
+                FloatVectorOperations::copy (frequencyDomainPartitionsReal[p], fftOutputReal, fftSize / 2 + 1);
+                FloatVectorOperations::copy (frequencyDomainPartitionsImag[p], fftOutputImag, fftSize / 2 + 1);
 
                 numSamplesLeft -= numRead;
             }
@@ -148,9 +148,7 @@ private:
 		//-----------------------------------------------------------------------------------------------------------------------
         void process (float* inputReal, float* inputImag, std::vector<float*> &sumBufferReal, std::vector<float*> &sumBufferImag)
         {
-            const int numSamples = fftSize / 2 + 4;
-            jassert ( numSamples % SIMDRegister<float>::size() == 0);
-
+            const int numSamples = fftSize / 2 + 1;
 
 
 			for (int p = 0; p < numPartitions; ++p)
@@ -418,10 +416,10 @@ public:
             auto currentBuffersImag = sumBuffersImag[chOut];
 
             for (auto iter = currentBuffersReal.begin(); iter != currentBuffersReal.end(); ++iter)
-                FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize / 2 + 4); // change me
+                FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize / 2 + 1);
 
             for (auto iter = currentBuffersImag.begin(); iter != currentBuffersImag.end(); ++iter)
-                FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize / 2 + 4); // change me
+                FloatVectorOperations::clear (reinterpret_cast<float*> (*iter), fftSize / 2 + 1);
         }
 
         // ==== process inputs =====
@@ -518,8 +516,8 @@ private:
         forwardTimeDomainBuffer = static_cast<float*> (fftwf_malloc (sizeof (float) * fftSize));
 
         // allocate output buffer
-        forwardFrequencyDomainBufferReal = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4))); // change me
-        forwardFrequencyDomainBufferImag = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4))); // change me
+        forwardFrequencyDomainBufferReal = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
+        forwardFrequencyDomainBufferImag = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
 
         // plan fft
         fftwf_iodim dims;
@@ -544,8 +542,8 @@ private:
             inverseTransforms[outCh].resize (maxNumPartitionsPerOutputChannel[outCh]);
             for (int p = 0; p < maxNumPartitionsPerOutputChannel[outCh]; ++p)
             {
-                sumBuffersReal[outCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4)))); // change me
-                sumBuffersImag[outCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4)))); // change me
+                sumBuffersReal[outCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
+                sumBuffersImag[outCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
                 inverseTransforms[outCh][p] = fftwf_plan_guru_split_dft_c2r (1, &dims, 0, &dims, sumBuffersReal[outCh][p], sumBuffersImag[outCh][p], inverseTimeDomainBuffer, FFTW_MEASURE);
             }
         }
