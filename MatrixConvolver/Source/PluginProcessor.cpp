@@ -227,8 +227,7 @@ void MatrixConvolverAudioProcessor::parameterChanged (const String &parameterID,
 {
     DBG ("Parameter with ID " << parameterID << " has changed. New value: " << newValue);
 
-    if (parameterID == "inputChannelsSetting" || parameterID == "outputOrderSetting" )
-        userChangedIOSettings = true;
+
 }
 
 void MatrixConvolverAudioProcessor::updateBuffers()
