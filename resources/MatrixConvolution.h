@@ -92,7 +92,6 @@ private:
             dims.os = 1;
 
             fftwf_plan forwardTransform = fftwf_plan_guru_split_dft_r2c (1, &dims, 0, &dims, fftInput, fftOutputReal, fftOutputImag, FFTW_ESTIMATE);
-			//fftwf_plan forwardTransform = fftwf_plan_dft_r2c_1d (fftSize, fftInput, fftOutput, FFTW_ESTIMATE); // delete me
 
             // transform ir partitions
             int numSamplesLeft = irLength;
@@ -166,14 +165,6 @@ private:
                 float* outputReal = sumBufferReal[p];
                 float* outputImag = sumBufferImag[p];
 
-				/*
-				for (int smpl = 0; smpl < numSamples; ++smpl)
-                {
-                    dest[smpl][0] += input[smpl][0] * fact[smpl][0] - input[smpl][1] * fact[smpl][1];
-                    dest[smpl][1] += input[smpl][0] * fact[smpl][1] + input[smpl][1] * fact[smpl][0];
-                }
-				*/
-
                 FloatVectorOperations::addWithMultiply (outputReal, inputReal, factorReal, numSamples); // real * real
                 FloatVectorOperations::subtractWithMultiply (outputReal, inputImag, factorImag, numSamples); // - imag * imag
 
@@ -183,23 +174,6 @@ private:
 
             }
         };
-
-		/* So this code should be implemented in our "process" function!!! 
-		auto FFTSizeDiv2 = FFTSize / 2;
-
-		FloatVectorOperations::addWithMultiply (output, input, impulse, static_cast<int> (FFTSizeDiv2));
-		FloatVectorOperations::subtractWithMultiply (output, &(input[FFTSizeDiv2]), &(impulse[FFTSizeDiv2]), 
-			static_cast<int> (FFTSizeDiv2));
-
-        FloatVectorOperations::addWithMultiply (&(output[FFTSizeDiv2]), input, &(impulse[FFTSizeDiv2]), 
-			static_cast<int> (FFTSizeDiv2));
-        
-		FloatVectorOperations::addWithMultiply (&(output[FFTSizeDiv2]), &(input[FFTSizeDiv2]), impulse, 
-			static_cast<int> (FFTSizeDiv2));
-
-        output[FFTSize] += input[FFTSize] * impulse[FFTSize];
-		
-		*/
 
 		//-----------------------------------------------------------------------------------------------------------------------
         void reset()
@@ -246,6 +220,7 @@ public:
             ScopedLock lock (irChangeLock);
             workersReady = false;
         }
+
         irWasLoaded = false;
         workers.clear();
 
@@ -296,7 +271,6 @@ public:
     {
         const bool blockSizeHasChanged = this->specs.maximumBlockSize != specs.maximumBlockSize;
         const bool sampleRateHasChanged = this->specs.sampleRate != specs.sampleRate;
-        const bool numberOfChannelsHasChanged = this->specs.numChannels != specs.numChannels;
 
         this->specs = specs;
 
@@ -554,7 +528,6 @@ private:
         dims.os = 1;
 
         forwardTransform = fftwf_plan_guru_split_dft_r2c (1, &dims, 0, &dims, forwardTimeDomainBuffer, forwardFrequencyDomainBufferReal, forwardFrequencyDomainBufferImag, FFTW_MEASURE);
-        //forwardTransform = fftwf_plan_dft_r2c_1d (fftSize, forwardTimeDomainBuffer, forwardFrequencyDomainBuffer, FFTW_MEASURE); // delete this if it works!
         forwardTransformIsPlanned = true;
 
         // == inverse transform ==
@@ -574,7 +547,6 @@ private:
                 sumBuffersReal[outCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4)))); // change me
                 sumBuffersImag[outCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 4)))); // change me
                 inverseTransforms[outCh][p] = fftwf_plan_guru_split_dft_c2r (1, &dims, 0, &dims, sumBuffersReal[outCh][p], sumBuffersImag[outCh][p], inverseTimeDomainBuffer, FFTW_MEASURE);
-                //inverseTransforms[outCh][p] = fftwf_plan_dft_c2r_1d (fftSize, complexSumBuffers[outCh][p], inverseTimeDomainBuffer, FFTW_MEASURE); // delete this if it works!
             }
         }
     };
