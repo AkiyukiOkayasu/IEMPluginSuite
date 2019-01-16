@@ -198,43 +198,24 @@ public:
     ~MatrixConvolution() {};
 
 	//---------------------------------------------------------------------------------------------------------------------------
-    void loadImpulseResponses (AudioBuffer<float>& buffer, const double sampleRate, const int numInputChannels, 
-		const int numOutputChannels)
+    /*
+     Loads new multi-channel impulse response. The channels of the buffer should start with all the first inputChannel.
+     */
+    void loadImpulseResponses (AudioBuffer<float>& buffer, const double sampleRate, const int numInputChannels, const int numOutputChannels)
     {
-		// prevent processor to use data during update
-        { 
-            ScopedLock lock (irChangeLock);
-            workersReady = false;
-        }
-
-        irWasLoaded = false;
-        workers.clear();
+        ScopedLock lock (updatingImpulseResponse);
 
         irBuffer = buffer;
         irBufferSampleRate = sampleRate;
-        matrixSize = {numInputChannels, numOutputChannels};
-
-        // TODO this should become a separat method
-        // create workers
-        workers.resize (matrixSize.inputs);
-        for (int i = 0; i < matrixSize.inputs; ++i)
-        {
-            workers[i].resize(matrixSize.outputs);
-            for (int o = 0; o < matrixSize.outputs; ++o)
-                workers[i][o].reset (new Worker());
-        }
-
-        irWasLoaded = true;
-
-        // allocate memory for numPartitions matrix
-        numPartitions.reset (new Matrix<int> (matrixSize.inputs, matrixSize.outputs));
+        newNumInputChannels = numInputChannels;
+        newNumOutputChannels = numOutputChannels;
 
         irBufferResampledSampleRate = -1;
-        irBufferResampled.setSize(0, 0);
+        irBufferResampled.setSize (0, 0);
 
-        irHasChanged = true;
-        prepare (specs);
+        newImpulseResponseAvailable = true;
     }
+
 
 	//---------------------------------------------------------------------------------------------------------------------------
     const MatrixConvolutionInformation getInfo()
@@ -260,33 +241,14 @@ public:
 
         this->specs = specs;
 
-        if (! irWasLoaded)
-            return;
-
-        bool forwardImpulseResponses = false;
-        bool useResampled = specs.sampleRate != irBufferSampleRate;
-
-        if (irHasChanged || sampleRateHasChanged)
+        if (newImpulseResponseAvailable)
         {
-            forwardImpulseResponses = true;
-			// no need for resampling
-            if (specs.sampleRate == irBufferSampleRate) 
-                useResampled = false;
-			// we need to use resampled IRs
-            else 
-            {
-				// we first need to resample
-                if (specs.sampleRate != irBufferResampledSampleRate)
-                    resampleIRs (specs.sampleRate);
-                useResampled = true;
-            }
+            setUpEngineForNewImpulseResponse();
         }
-
-        if (blockSizeHasChanged)
-            forwardImpulseResponses = true;
-
-        if (forwardImpulseResponses)
-            forwardImpulseResponsesToWorkersAndCreateFFTs (useResampled);
+        else if (sampleRateHasChanged || blockSizeHasChanged)
+        {
+            forwardImpulseResponsesToWorkersAndCreateFFTs();
+        }
 
 
         ringBuffer.setSize (matrixSize.outputs, fftSize);
@@ -295,35 +257,51 @@ public:
         ringBufferWriteIndex = 0;
     }
 
-	//---------------------------------------------------------------------------------------------------------------------------
-    void resetAll()
+
+    void setUpEngineForNewImpulseResponse()
     {
-        { 
-			// this will prevent the audio thread to process data during an IR change
-            const ScopedLock lock (irChangeLock);
-            workersReady = false;
+        ScopedLock lock (updatingImpulseResponse);
+
+        workers.clear();
+        matrixSize = {newNumInputChannels, newNumOutputChannels};
+
+        workers.resize (matrixSize.inputs);
+        for (int i = 0; i < matrixSize.inputs; ++i)
+        {
+            workers[i].resize(matrixSize.outputs);
+            for (int o = 0; o < matrixSize.outputs; ++o)
+                workers[i][o].reset (new Worker());
         }
 
-        irBuffer.setSize (0, 0);
-        irBufferResampled.setSize (0, 0);
-        irWasLoaded = false;
+        numPartitions.reset (new Matrix<int> (matrixSize.inputs, matrixSize.outputs));
+
+        forwardImpulseResponsesToWorkersAndCreateFFTs();
+
+        newImpulseResponseAvailable = false;
     }
 
 	//---------------------------------------------------------------------------------------------------------------------------
-    void forwardImpulseResponsesToWorkersAndCreateFFTs (bool useResampled = false)
+    void reset()
     {
-        { 
-			// this will prevent the audio thread to process data during an IR change
-            const ScopedLock lock (irChangeLock);
-            workersReady = false;
-        }
+        irBuffer.setSize (0, 0);
+        irBufferResampled.setSize (0, 0);
+        workersReady = false;
+        // TODO way more to do here...
+    }
 
-
-        fftSize = -1;
+	//---------------------------------------------------------------------------------------------------------------------------
+    void forwardImpulseResponsesToWorkersAndCreateFFTs()
+    {
+        fftSize = 0;
         maxNumPartitions = 0;
 
+        const double expectedSampleRate = specs.sampleRate;
 
-        const float** channelPointers = useResampled ? irBufferResampled.getArrayOfReadPointers() : 
+        const bool useResampled = expectedSampleRate != irBufferSampleRate;
+        if (useResampled && irBufferResampledSampleRate != expectedSampleRate)
+            resampleIRs (expectedSampleRate);
+
+        const float** channelPointers = useResampled ? irBufferResampled.getArrayOfReadPointers() :
 			irBuffer.getArrayOfReadPointers();
         
 		const int irLength = useResampled ? irBufferResampled.getNumSamples() : irBuffer.getNumSamples();
@@ -366,14 +344,10 @@ public:
             maxNumPartitionsPerInputChannel[inCh] = tempMaxNumPerInput;
         }
 
-        irHasChanged = false;
         if (maxNumPartitions > 0)
         {
+            workersReady = true;
             prepareFFTs();
-            { // this will prevent the audio thread to process data during an IR change
-                const ScopedLock lock (irChangeLock);
-                workersReady = true;
-            }
         }
     }
 
@@ -393,7 +367,11 @@ public:
         const int numChOut = static_cast<int> (outBlock.getNumChannels());
         const int numSamples = static_cast<int> (inBlock.getNumSamples());
 
-        const ScopedLock lock (irChangeLock);
+        {
+            const ScopedLock lock (updatingImpulseResponse);
+            if (newImpulseResponseAvailable)
+                setUpEngineForNewImpulseResponse();
+        }
 
         if (! workersReady) // TODO: maybe using locks to prevent IR update during processing
         {
@@ -730,8 +708,10 @@ private:
 	// first all inputs for output 0, then all inputs for output 1, ...----------------------------------------------------------
 	AudioBuffer<float> irBufferResampled; 
     double irBufferResampledSampleRate = -1;
-    bool irWasLoaded = false;
-    bool irHasChanged = false;
+
+    bool newImpulseResponseAvailable = false;
+    int newNumInputChannels;
+    int newNumOutputChannels;
 
 	// is true, if at least one worker has at least one partition----------------------------------------------------------------
     bool workersReady = false; 
@@ -764,7 +744,7 @@ private:
     std::vector<fftwf_plan> inverseTransforms;
     bool inverseTransformIsPlanned = false;
 
-    CriticalSection irChangeLock;
+    CriticalSection updatingImpulseResponse;
 
     // buffers-------------------------------------------------------------------------------------------------------------------
     AudioBuffer<float> ringBuffer;
