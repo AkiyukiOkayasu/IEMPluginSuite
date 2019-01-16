@@ -44,7 +44,11 @@ private:
 	// Public Methods for our Worker Class.
     public:
         Worker() {};
-        ~Worker() { reset(); };
+
+        ~Worker()
+        {
+            reset();
+        };
 
         // Init worker with a new IR of length numSamples and a partition size expectedBlocksize:--------------------------------
         const int prepare (const float* irData, int irLength, const int expectedBlocksize, const float IRthreshold = 0.0000001f)
@@ -170,11 +174,11 @@ private:
 
             for (auto iter = frequencyDomainPartitionsReal.begin(); iter != frequencyDomainPartitionsReal.end(); ++iter)
                 fftwf_free (*iter);
-            frequencyDomainPartitionsReal.clear();
+            frequencyDomainPartitionsReal.resize (0);
 
             for (auto iter = frequencyDomainPartitionsImag.begin(); iter != frequencyDomainPartitionsImag.end(); ++iter)
                 fftwf_free (*iter);
-            frequencyDomainPartitionsImag.clear();
+            frequencyDomainPartitionsReal.resize (0);
         }
 
 	// Private variables of our Worker.
@@ -245,15 +249,13 @@ public:
         {
             setUpEngineForNewImpulseResponse();
         }
-        else if (sampleRateHasChanged || blockSizeHasChanged)
+        else if (irBufferSampleRate > 0 && (sampleRateHasChanged || blockSizeHasChanged))
         {
             forwardImpulseResponsesToWorkersAndCreateFFTs();
         }
 
 
-        ringBuffer.setSize (matrixSize.outputs, fftSize);
         ringBuffer.clear();
-
         ringBufferWriteIndex = 0;
     }
 
@@ -262,7 +264,7 @@ public:
     {
         ScopedLock lock (updatingImpulseResponse);
 
-        workers.clear();
+        clearWorkers();
         matrixSize = {newNumInputChannels, newNumOutputChannels};
 
         workers.resize (matrixSize.inputs);
@@ -283,10 +285,23 @@ public:
 	//---------------------------------------------------------------------------------------------------------------------------
     void reset()
     {
+        clearWorkers();
+
         irBuffer.setSize (0, 0);
+        irBufferSampleRate = -1;
         irBufferResampled.setSize (0, 0);
+        irBufferResampledSampleRate = -1;
+
         workersReady = false;
         // TODO way more to do here...
+    }
+
+    void clearWorkers()
+    {
+        for (int i = 0; i < workers.size(); ++i)
+                workers[i].clear();
+
+        workers.clear();
     }
 
 	//---------------------------------------------------------------------------------------------------------------------------
@@ -346,8 +361,14 @@ public:
 
         if (maxNumPartitions > 0)
         {
+            ringBuffer.setSize (matrixSize.outputs, fftSize);
             workersReady = true;
             prepareFFTs();
+        }
+        else
+        {
+            ringBuffer.setSize (0, 0);
+            workersReady = false;
         }
     }
 
@@ -600,7 +621,7 @@ private:
     {
         // == free forward transforms
         for (int ch = 0; ch < forwardTimeDomainBuffer.size(); ++ch)
-            forwardTimeDomainBuffer[ch] = static_cast<float*> (fftwf_malloc (sizeof (float) * fftSize));
+            fftwf_free (forwardTimeDomainBuffer[ch]);
         forwardTimeDomainBuffer.resize (0);
 
 
