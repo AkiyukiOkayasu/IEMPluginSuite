@@ -178,7 +178,7 @@ private:
 
             for (auto iter = frequencyDomainPartitionsImag.begin(); iter != frequencyDomainPartitionsImag.end(); ++iter)
                 fftwf_free (*iter);
-            frequencyDomainPartitionsReal.resize (0);
+            frequencyDomainPartitionsImag.resize (0);
         }
 
 	// Private variables of our Worker.
@@ -255,8 +255,32 @@ public:
         }
 
 
-        ringBuffer.clear();
-        ringBufferWriteIndex = 0;
+        overlapBuffer.clear();
+
+        if (fftSize != 0)
+        {
+            for (int ch = 0; ch < matrixSize.inputs; ++ch)
+            {
+                FloatVectorOperations::clear (forwardTimeDomainBuffer[ch], specs.maximumBlockSize);
+
+                for (int p = 0; p < maxNumPartitionsPerInputChannel[ch]; ++p)
+                {
+                    FloatVectorOperations::clear (savedFrequencyDomainBuffersReal[ch][p], fftSize / 2 + 1);
+                    FloatVectorOperations::clear (savedFrequencyDomainBuffersImag[ch][p], fftSize / 2 + 1);
+                }
+
+                savedFrequencyDomainBufferIndex[ch] = 0;
+            }
+
+            writeIndex = 0;
+
+            // ==== clear the split complex sum buffers
+            for (int chOut = 0; chOut < matrixSize.outputs; ++chOut)
+            {
+                FloatVectorOperations::clear (fullBlockFreqDataReal[chOut], fftSize / 2 + 1);
+                FloatVectorOperations::clear (fullBlockFreqDataImag[chOut], fftSize / 2 + 1);
+            }
+        }
     }
 
 
@@ -361,13 +385,15 @@ public:
 
         if (maxNumPartitions > 0)
         {
-            ringBuffer.setSize (matrixSize.outputs, fftSize);
+            overlapBuffer.setSize (matrixSize.outputs, fftSize / 2);
+            overlapBuffer.clear(); // maybe redundant
+
             workersReady = true;
             prepareFFTs();
         }
         else
         {
-            ringBuffer.setSize (0, 0);
+            overlapBuffer.setSize (0, 0);
             workersReady = false;
         }
     }
@@ -413,17 +439,9 @@ public:
         // we are doing overlap-add, so we have to fill partitionSize many samples and zero-pad the rest
         while (samplesLeft > 0)
         {
-            // ==== clear the split complex sum buffers
-            for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)
-            {
-                FloatVectorOperations::clear (sumBuffersReal[chOut], fftSize / 2 + 1);
-                FloatVectorOperations::clear (sumBuffersImag[chOut], fftSize / 2 + 1);
-            }
-
-
             const int samplesLeftInForwardBuffer = partitionSize - writeIndex;
 
-            const bool bufferCanBeFilled = samplesLeftInForwardBuffer >= samplesLeft;
+            const bool bufferCanBeFilled = samplesLeftInForwardBuffer <= samplesLeft;
             const int numSamplesToWrite = bufferCanBeFilled ? samplesLeftInForwardBuffer : samplesLeft;
 
             const bool performAllPartitions = writeIndex == 0; // in case we start from 0, we have to calculate all previous partitions
@@ -431,6 +449,12 @@ public:
 
             if (performAllPartitions)
             {
+                for (int chOut = 0; chOut < matrixSize.outputs; ++chOut)
+                {
+                    FloatVectorOperations::clear (fullBlockFreqDataReal[chOut], fftSize / 2 + 1);
+                    FloatVectorOperations::clear (fullBlockFreqDataImag[chOut], fftSize / 2 + 1);
+                }
+
                 for (int ch = 0; ch < numInputChannelsToProcess; ++ch)
                 {
                     for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut) // process all previous partitions
@@ -446,7 +470,7 @@ public:
                             float* realData = savedFrequencyDomainBuffersReal[ch][index];
                             float* imagData = savedFrequencyDomainBuffersImag[ch][index];
 
-                            workers[ch][chOut]->process (realData, imagData, p, sumBuffersReal[chOut], sumBuffersImag[chOut]);
+                            workers[ch][chOut]->process (realData, imagData, p, fullBlockFreqDataReal[chOut], fullBlockFreqDataImag[chOut]);
                         }
 
                     }
@@ -454,12 +478,18 @@ public:
             }
 
 
+            for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)
+            {
+                FloatVectorOperations::copy (sumBuffersReal[chOut], fullBlockFreqDataReal[chOut], fftSize / 2 + 1);
+                FloatVectorOperations::copy (sumBuffersImag[chOut], fullBlockFreqDataImag[chOut], fftSize / 2 + 1);
+            }
+
 
             // perform current one
 
             for (int ch = 0; ch < numInputChannelsToProcess; ++ch)
             {
-                FloatVectorOperations::copy (forwardTimeDomainBuffer[ch] + writeIndex, inBlock.getChannelPointer (ch), numSamplesToWrite);
+                FloatVectorOperations::copy (forwardTimeDomainBuffer[ch] + writeIndex, inBlock.getChannelPointer (ch) + startIndex, numSamplesToWrite);
                 fftwf_execute (forwardTransform[ch]);
 
                 for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut) // process only first partition
@@ -476,11 +506,10 @@ public:
                     ++savedFrequencyDomainBufferIndex[ch];
                     if (savedFrequencyDomainBufferIndex[ch] >= maxNumPartitionsPerInputChannel[ch])
                         savedFrequencyDomainBufferIndex[ch] = 0;
+
+                    FloatVectorOperations::clear (forwardTimeDomainBuffer[ch], fftSize);
                 }
             }
-
-            if (bufferCanBeFilled) // buffer was full, next time start from beginning
-                writeIndex = 0;
 
 
 
@@ -490,49 +519,22 @@ public:
              */
 
 
-
-            const int numSamplesToWriteBack = performAllPartitions ? fftSize - 1 : numSamplesToWrite + partitionSize - 1; // we get so many samples to write to ringBuffer
-
-
-            int start1 = ringBufferWriteIndex - numSamplesToWrite;
-            while (start1 < 0)
-                start1 += ringBuffer.getNumSamples();
-            const int smplsToEnd = ringBuffer.getNumSamples() - start1;
-            const int num1 = smplsToEnd > numSamplesToWrite ? numSamplesToWrite : smplsToEnd;
-            const int start2 = 0;
-            const int num2 = numSamplesToWrite - num1;
-
-
-            const int samplesLeftToWrite = numSamplesToWriteBack - numSamplesToWrite;
-
-            const int start3 = ringBufferWriteIndex;
-            const int smplsToEnd2 = ringBuffer.getNumSamples() - start3;
-            const int num3 = smplsToEnd2 > samplesLeftToWrite ? samplesLeftToWrite : smplsToEnd2;
-            const int start4 = 0;
-            const int num4 = numSamplesToWrite - num3;
-
-
             // == transform output ==
             for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)
             {
                 fftwf_execute (inverseTransforms[chOut]); // channel data is now in inverseTimeDomainBuffer
 
                 // write to output;
-                FloatVectorOperations::copy (outBlock.getChannelPointer (chOut), inverseTimeDomainBuffer, numSamplesToWrite);
-                FloatVectorOperations::add (outBlock.getChannelPointer (chOut), ringBuffer.getReadPointer(chOut) + start1, num1);
-                FloatVectorOperations::clear (ringBuffer.getWritePointer (chOut) + start1, num1);
-                FloatVectorOperations::add (outBlock.getChannelPointer (chOut) + num1, ringBuffer.getReadPointer(chOut) + start2, num2);
-                FloatVectorOperations::clear (ringBuffer.getWritePointer (chOut) + start2, num2);
+                FloatVectorOperations::copy (outBlock.getChannelPointer (chOut) + startIndex, inverseTimeDomainBuffer + writeIndex, numSamplesToWrite);
+                FloatVectorOperations::add (outBlock.getChannelPointer (chOut) + startIndex, overlapBuffer.getReadPointer(chOut) + writeIndex, numSamplesToWrite); //overlap
 
-                // write overlap to ringBuffer
-                FloatVectorOperations::add (ringBuffer.getWritePointer (chOut) + start3, inverseTimeDomainBuffer + numSamplesToWrite, num3);
-                FloatVectorOperations::add (ringBuffer.getWritePointer (chOut) + start4, inverseTimeDomainBuffer + numSamplesToWrite + num3, num4);
+
+                if (bufferCanBeFilled)
+                {
+                    FloatVectorOperations::copy (overlapBuffer.getWritePointer (chOut), &(inverseTimeDomainBuffer[partitionSize]), fftSize / 2 - 1);
+                }
+
             }
-
-            ringBufferWriteIndex += numSamplesToWrite;
-            while (ringBufferWriteIndex >= ringBuffer.getNumSamples())
-                ringBufferWriteIndex -= ringBuffer.getNumSamples();
-
 
             samplesLeft -= numSamplesToWrite;
             startIndex += numSamplesToWrite;
@@ -541,9 +543,6 @@ public:
             if (writeIndex >= partitionSize)
                 writeIndex -= partitionSize;
         }
-
-
-
     };
 
 
@@ -589,6 +588,8 @@ private:
 
         sumBuffersReal.resize (matrixSize.outputs);
         sumBuffersImag.resize (matrixSize.outputs);
+        fullBlockFreqDataReal.resize (matrixSize.outputs);
+        fullBlockFreqDataImag.resize (matrixSize.outputs);
         inverseTransforms.resize (matrixSize.outputs);
 
 
@@ -596,6 +597,10 @@ private:
         {
             sumBuffersReal[outCh] = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
             sumBuffersImag[outCh] = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
+            fullBlockFreqDataReal[outCh] = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
+            fullBlockFreqDataImag[outCh] = static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1)));
+            FloatVectorOperations::clear (fullBlockFreqDataReal[outCh], fftSize / 2 + 1);
+            FloatVectorOperations::clear (fullBlockFreqDataImag[outCh], fftSize / 2 + 1);
             inverseTransforms[outCh] = fftwf_plan_guru_split_dft_c2r (1, &dims, 0, &dims, sumBuffersReal[outCh], sumBuffersImag[outCh], inverseTimeDomainBuffer, FFTW_MEASURE);
         }
 
@@ -612,6 +617,9 @@ private:
             {
                 savedFrequencyDomainBuffersReal[inCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
                 savedFrequencyDomainBuffersImag[inCh].push_back (static_cast<float*> (fftwf_malloc (sizeof (float) * (fftSize / 2 + 1))));
+
+                FloatVectorOperations::clear (savedFrequencyDomainBuffersReal[inCh][p], fftSize / 2 + 1);
+                FloatVectorOperations::clear (savedFrequencyDomainBuffersImag[inCh][p], fftSize / 2 + 1);
             }
         }
     };
@@ -654,6 +662,21 @@ private:
             const auto& imagBuffer = &sumBuffersImag.back();
             fftwf_free (*imagBuffer);
             sumBuffersImag.pop_back();
+        }
+
+
+        while (fullBlockFreqDataReal.size() > 0)
+        {
+            const auto& realBuffer = &fullBlockFreqDataReal.back();
+            fftwf_free (*realBuffer);
+            fullBlockFreqDataReal.pop_back();
+        }
+
+        while (fullBlockFreqDataImag.size() > 0)
+        {
+            const auto& imagBuffer = &fullBlockFreqDataImag.back();
+            fftwf_free (*imagBuffer);
+            fullBlockFreqDataImag.pop_back();
         }
 
 
@@ -762,14 +785,15 @@ private:
     float* inverseTimeDomainBuffer = nullptr;
     std::vector<float*> sumBuffersReal;
     std::vector<float*> sumBuffersImag;
+    std::vector<float*> fullBlockFreqDataReal;
+    std::vector<float*> fullBlockFreqDataImag;
     std::vector<fftwf_plan> inverseTransforms;
     bool inverseTransformIsPlanned = false;
 
     CriticalSection updatingImpulseResponse;
 
     // buffers-------------------------------------------------------------------------------------------------------------------
-    AudioBuffer<float> ringBuffer;
-    int ringBufferWriteIndex = 0;
+    AudioBuffer<float> overlapBuffer;
 
     int maxNumPartitions = 0;
 };
