@@ -50,7 +50,7 @@ parameters (*this, nullptr), oscParams (parameters)
     options.osxLibrarySubFolder = "Preferences";
 
     properties = new PropertiesFile (options);
-    lastDir = File(properties->getValue ("configurationFolder"));
+    lastDir = File (properties->getValue ("configurationFolder"));
 
     oscReceiver.addListener (this);
 }
@@ -163,9 +163,6 @@ void MatrixConvolverAudioProcessor::processBlock (AudioSampleBuffer& buffer, Mid
     checkInputAndOutput (this, 0, 0, false);
     ScopedNoDenormals noDenormals;
 
-    const int totalNumInputChannels  = getTotalNumInputChannels();
-    const int totalNumOutputChannels = getTotalNumOutputChannels();
-
     AudioBlock<float> abIn (buffer);
     AudioBlock<float> abOut (buffer);
     ProcessContextNonReplacing<float> context (abIn, abOut);
@@ -190,7 +187,7 @@ void MatrixConvolverAudioProcessor::getStateInformation (MemoryBlock& destData)
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
     auto state = parameters.copyState();
-    state.setProperty("lastOpenedConfigurationFile", var(lastFile.getFullPathName()), nullptr);
+    state.setProperty ("lastOpenedConfigurationFile", var(lastFile.getFullPathName()), nullptr);
     state.setProperty ("OSCPort", var (oscReceiver.getPortNumber()), nullptr);
     std::unique_ptr<XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);

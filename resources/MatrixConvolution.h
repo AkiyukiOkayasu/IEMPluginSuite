@@ -257,16 +257,11 @@ public:
         this->specs = specs;
 
         if (newImpulseResponseAvailable)
-        {
             setUpEngineForNewImpulseResponse();
-        }
         else if (irBufferSampleRate > 0 && (sampleRateHasChanged || blockSizeHasChanged))
-        {
             forwardImpulseResponsesToWorkersAndCreateFFTs();
-        }
-
-
-        overlapBuffer.clear();
+        else
+            overlapBuffer.clear();
 
         if (fftSize != 0)
         {
@@ -293,8 +288,6 @@ public:
 
     void setUpEngineForNewImpulseResponse()
     {
-        ScopedLock lock (updatingImpulseResponse);
-
         clearWorkers();
         matrixSize = {newNumInputChannels, newNumOutputChannels};
 
@@ -317,6 +310,7 @@ public:
     void reset()
     {
         clearWorkers();
+        resetFFTs();
 
         irBuffer.setSize (0, 0);
         irBufferSampleRate = -1;
@@ -324,7 +318,6 @@ public:
         irBufferResampledSampleRate = -1;
 
         workersReady = false;
-        // TODO way more to do here...
     }
 
     void clearWorkers()
@@ -545,7 +538,7 @@ private:
         DBG ("Preparing FFTs");
         resetFFTs();
 
-        const int freqDomainBufferSize = fftSize + 2 * SIMDRegister<float>::size();
+        const int freqDomainBufferSize = fftSize + 2 * static_cast<int> (SIMDRegister<float>::size());
         const int freqDomainBufferHalf = freqDomainBufferSize / 2;
 
         // == forward transforms (input) ==
@@ -574,7 +567,6 @@ private:
         forwardTransformIsPlanned = true;
 
         // == inverse transform ==
-
         // complex sum buffers
         inverseTimeDomainBuffer = static_cast<float*> (fftwf_malloc (sizeof (float) * fftSize));
 
@@ -591,8 +583,6 @@ private:
 
             inverseTransforms[outCh] = fftwf_plan_guru_split_dft_c2r (1, &dims, 0, &dims, sumBuffers[outCh], &sumBuffers[outCh][freqDomainBufferHalf], inverseTimeDomainBuffer, FFTW_MEASURE);
         }
-
-
 
         savedFrequencyDomainBuffers.resize (matrixSize.inputs);
         savedFrequencyDomainBufferIndex.resize (matrixSize.inputs);
@@ -660,7 +650,6 @@ private:
             }
             savedFrequencyDomainBuffers.pop_back();
         }
-
 
 
         if (inverseTransformIsPlanned)
