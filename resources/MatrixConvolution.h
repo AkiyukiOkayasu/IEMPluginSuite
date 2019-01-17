@@ -158,6 +158,28 @@ private:
             FloatVectorOperations::addWithMultiply (outputImag, inputImag, factorReal, numSamples); // imag * real
         };
 
+        void processFirstPartition (float* inputSplitComplex, float* sumBuffer) // this will overwrite the sumBuffer
+        {
+            const int numSamples = fftSize / 2 + SIMDRegister<float>::size();
+
+            const float* factorReal = frequencyDomainPartitions[0];
+            const float* factorImag = factorReal + numSamples;
+
+            float* outputReal = sumBuffer;
+            float* outputImag = sumBuffer + numSamples;
+
+            float* inputReal = inputSplitComplex;
+            float* inputImag = inputSplitComplex + numSamples;
+
+
+            FloatVectorOperations::multiply (outputReal, inputReal, factorReal, numSamples); // real * real
+            FloatVectorOperations::subtractWithMultiply (outputReal, inputImag, factorImag, numSamples); // - imag * imag
+
+            // calculate imag part
+            FloatVectorOperations::multiply (outputImag, inputReal, factorImag, numSamples); // real * imag
+            FloatVectorOperations::addWithMultiply (outputImag, inputImag, factorReal, numSamples); // imag * real
+        };
+
 		//-----------------------------------------------------------------------------------------------------------------------
         void reset()
         {
@@ -453,7 +475,6 @@ public:
 
                             workers[ch][chOut]->process (savedFrequencyDomainBuffers[ch][index], p, fullBlockFreqData[chOut]);
                         }
-
                     }
                 }
             }
@@ -471,8 +492,8 @@ public:
 
                 for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut) // process only first partition
                 {
-                    // let worker do the complex multiplications and add results to the complex sum buffers
-                    workers[ch][chOut]->process (forwardFrequencyDomainBuffer, 0, sumBuffers[chOut]);
+                    // let worker do the complex multiplications and copy results to the complex sum buffers
+                    workers[ch][chOut]->processFirstPartition (forwardFrequencyDomainBuffer, sumBuffers[chOut]);
                 }
 
                 if (bufferCanBeFilled) // last transform can be pushed back to saved buffers
@@ -496,7 +517,6 @@ public:
                 // write to output;
                 FloatVectorOperations::copy (outBlock.getChannelPointer (chOut) + startIndex, inverseTimeDomainBuffer + writeIndex, numSamplesToWrite);
                 FloatVectorOperations::add (outBlock.getChannelPointer (chOut) + startIndex, overlapBuffer.getReadPointer(chOut) + writeIndex, numSamplesToWrite); //overlap
-
 
                 if (bufferCanBeFilled)
                 {
@@ -571,6 +591,7 @@ private:
 
             inverseTransforms[outCh] = fftwf_plan_guru_split_dft_c2r (1, &dims, 0, &dims, sumBuffers[outCh], &sumBuffers[outCh][freqDomainBufferHalf], inverseTimeDomainBuffer, FFTW_MEASURE);
         }
+
 
 
         savedFrequencyDomainBuffers.resize (matrixSize.inputs);
