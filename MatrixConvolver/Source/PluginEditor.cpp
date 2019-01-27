@@ -169,6 +169,6 @@ void  MatrixConvolverAudioProcessorEditor::comboBoxChanged (ComboBox *comboBoxTh
 {
 	if (comboBoxThatHasChanged == &chPartition)
 	{
-		// DBG(chPartition.getText());
+		DBG (chPartition.getText());
 	}
 }

@@ -297,7 +297,7 @@ public:
         savedInput.setSize (matrixSize.inputs, fftSize / 2);
         savedInput.clear();
 
-        ringBuffer.setSize (matrixSize.outputs, maxNumPartitions * fftSize / 2);
+        ringBuffer.setSize (matrixSize.outputs, maxNumPartitions * 2 * fftSize / 2);
         ringBuffer.clear();
 
         ringBufferReadPos = 0;
@@ -427,7 +427,7 @@ public:
 		DBG (partitionSize);
 		*/
 
-		const int numZerosToPad = jmax (0, (2* fftSize / 2) - numSamples);
+		const int numZerosToPad = jmax (0, (2 * fftSize / 2) - numSamples);
 		const int partitionSize = (2 * fftSize) / 2;
 
         // ==== clear the split complex sum buffers
