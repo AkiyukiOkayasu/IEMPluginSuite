@@ -34,6 +34,7 @@
 
 #include "../../resources/MatrixConvolution.h"
 using namespace dsp;
+
 //==============================================================================
 /**
  Use the IOHelper to detect which amount of channels or which Ambisonic order is possible with the current bus layout.
@@ -43,10 +44,10 @@ using namespace dsp;
  You can leave `maxChannelCount` and `maxOrder` empty for default values (64 channels and 7th order)
 */
 class MatrixConvolverAudioProcessor  : public AudioProcessor,
-                                        public AudioProcessorValueTreeState::Listener,
-                                        public IOHelper<IOTypes::AudioChannels<64>, IOTypes::AudioChannels<64>>,
-                                        public VSTCallbackHandler,
-                                        private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
+                                       public AudioProcessorValueTreeState::Listener,
+                                       public IOHelper<IOTypes::AudioChannels<64>, IOTypes::AudioChannels<64>>,
+                                       public VSTCallbackHandler,
+                                       private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
 {
 public:
     //==============================================================================
@@ -112,17 +113,18 @@ public:
     bool updateInfo {true};
     const MatrixConvolutionInformation getCurrentInfo() {return matrixConvolution.getInfo();}
     String getMessageForEditor() {return messageForEditor;}
+	
+	double scaling;
+	AudioProcessorValueTreeState parameters;
 
 private:
-    // ====== parameters
-    AudioProcessorValueTreeState parameters;
-    OSCParameterInterface oscParams;
+	// AudioProcessorValueTreeState parameters;
+	OSCParameterInterface oscParams;
     OSCReceiverPlus oscReceiver;
 
     File lastDir;
     File lastFile;
     ScopedPointer<PropertiesFile> properties;
-
     MatrixConvolution matrixConvolution;
 
     String messageForEditor {"Please load a configuration!"};

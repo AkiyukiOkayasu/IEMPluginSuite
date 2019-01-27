@@ -37,7 +37,6 @@ struct MatrixConvolutionInformation
 
 class MatrixConvolution
 {
-// Private Methods for our MatrixConvolution class.==============================================================================
 private:
     class Worker
     {
@@ -133,19 +132,16 @@ private:
             return numPartitions;
         }
 
-		//-----------------------------------------------------------------------------------------------------------------------
         const int getNumPartitions()
         {
             return numPartitions;
         }
 
-		//-----------------------------------------------------------------------------------------------------------------------
         const int getFftSize()
         {
             return fftSize;
         }
 
-		//-----------------------------------------------------------------------------------------------------------------------
         void process (float* inputReal, float* inputImag, std::vector<float*> &sumBufferReal, std::vector<float*> &sumBufferImag)
         {
             const int numSamples = fftSize / 2 + 1;
@@ -163,17 +159,16 @@ private:
                 float* outputReal = sumBufferReal[p];
                 float* outputImag = sumBufferImag[p];
 
-                FloatVectorOperations::addWithMultiply (outputReal, inputReal, factorReal, numSamples); // real * real
-                FloatVectorOperations::subtractWithMultiply (outputReal, inputImag, factorImag, numSamples); // - imag * imag
+                FloatVectorOperations::addWithMultiply (outputReal, inputReal, factorReal, numSamples);			// real * real
+                FloatVectorOperations::subtractWithMultiply (outputReal, inputImag, factorImag, numSamples);	// - imag * imag
 
                 // calculate imag part
-                FloatVectorOperations::addWithMultiply (outputImag, inputReal, factorImag, numSamples); // real * imag
-                FloatVectorOperations::addWithMultiply (outputImag, inputImag, factorReal, numSamples); // imag * real
+                FloatVectorOperations::addWithMultiply (outputImag, inputReal, factorImag, numSamples);			// real * imag
+                FloatVectorOperations::addWithMultiply (outputImag, inputImag, factorReal, numSamples);			// imag * real
 
             }
         };
 
-		//-----------------------------------------------------------------------------------------------------------------------
         void reset()
         {
             numPartitions = 0;
@@ -209,7 +204,6 @@ public:
     MatrixConvolution() {};
     ~MatrixConvolution() {};
 
-	//---------------------------------------------------------------------------------------------------------------------------
     void loadImpulseResponses (AudioBuffer<float>& buffer, const double sampleRate, const int numInputChannels, 
 		const int numOutputChannels)
     {
@@ -248,7 +242,6 @@ public:
         prepare (specs);
     }
 
-	//---------------------------------------------------------------------------------------------------------------------------
     const MatrixConvolutionInformation getInfo()
     {
         MatrixConvolutionInformation info;
@@ -264,7 +257,6 @@ public:
         return info;
     }
 
-	//---------------------------------------------------------------------------------------------------------------------------
     void prepare (const ProcessSpec& specs)
     {
         const bool blockSizeHasChanged = this->specs.maximumBlockSize != specs.maximumBlockSize;
@@ -311,7 +303,6 @@ public:
         ringBufferReadPos = 0;
     }
 
-	//---------------------------------------------------------------------------------------------------------------------------
     void resetAll()
     {
         { 
@@ -324,7 +315,6 @@ public:
         irWasLoaded = false;
     }
 
-	//---------------------------------------------------------------------------------------------------------------------------
     void forwardImpulseResponsesToWorkersAndCreateFFTs (bool useResampled = false)
     {
         { 
@@ -378,15 +368,13 @@ public:
         }
     }
 
-	//---------------------------------------------------------------------------------------------------------------------------
-    void process (const ProcessContextReplacing<float>& replacingContext)
+    void process (const ProcessContextReplacing<float>& replacingContext, int chID)
     {
         const ProcessContextNonReplacing<float> nonReplacingContext (replacingContext.getInputBlock(), replacingContext.getOutputBlock());
-        process (nonReplacingContext);
+        process (nonReplacingContext, chID);
     };
 
-	//---------------------------------------------------------------------------------------------------------------------------
-    void process (const ProcessContextNonReplacing<float>& context)
+    void process (const ProcessContextNonReplacing<float>& context, int chID)
     {
         auto inBlock = context.getInputBlock();
         auto outBlock = context.getOutputBlock();
@@ -402,12 +390,45 @@ public:
             return;
         }
 
-
         // ==== convolve each input channel
         const int numInputChannelsToProcess = jmin (matrixSize.inputs, numChIn);
         const int numOutputChannelsToProcess = jmin (matrixSize.outputs, numChOut);
-        const int numZerosToPad = jmax (0, fftSize / 2 - numSamples);
-        const int partitionSize = fftSize / 2;
+        
+		/*
+		// number of zeros to pad:----------------------------------------------------
+		int numZerosToPad;
+		int partitionSize;
+		
+		switch (chID)
+		{
+		case 0:
+			numZerosToPad = jmax(0, fftSize / 2 - numSamples);
+			partitionSize = fftSize / 2;
+			break;
+		case 1:
+			numZerosToPad = jmax(0, (2 * fftSize / 2) - numSamples);
+			partitionSize = (2 * fftSize) / 2;
+			break;
+		case 2:
+			numZerosToPad = jmax(0, (4 * fftSize / 2) - numSamples);
+			partitionSize = (4 * fftSize) / 2;
+			break;
+		case 3:
+			numZerosToPad = jmax(0, (8 * fftSize / 2) - numSamples);
+			partitionSize = (8 * fftSize) / 2;
+			break;
+		case 4:
+			numZerosToPad = jmax(0, (16 * fftSize / 2) - numSamples);
+			partitionSize = (16 * fftSize) / 2;
+			break;
+		default:
+			break;
+		}
+		DBG (partitionSize);
+		*/
+
+		const int numZerosToPad = jmax (0, (2* fftSize / 2) - numSamples);
+		const int partitionSize = (2 * fftSize) / 2;
 
         // ==== clear the split complex sum buffers
         for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)
@@ -475,7 +496,6 @@ public:
 
         }
 
-
         // == read from ringbuffers ==
         const int start1 = ringBufferReadPos;
         const int smplsToEnd = ringBuffer.getNumSamples() - start1;
@@ -502,10 +522,8 @@ public:
 
     };
 
-
 // Private Methods for our MatrixConvolution class.==============================================================================
 private:
-	//---------------------------------------------------------------------------------------------------------------------------
 	void prepareFFTs()
     {
         DBG ("Preparing FFTs");
@@ -549,7 +567,6 @@ private:
         }
     };
 
-	//---------------------------------------------------------------------------------------------------------------------------
     void resetFFTs()
     {
         // == free forward transforms
@@ -606,7 +623,6 @@ private:
         }
     };
 
-	//---------------------------------------------------------------------------------------------------------------------------
     void resampleIRs (const double targetSampleRate)
     {
         DBG ("Resampling IRs!");

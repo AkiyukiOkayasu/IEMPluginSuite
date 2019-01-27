@@ -34,21 +34,21 @@
 #include "../../resources/customComponents/SimpleLabel.h"
 #include "../../resources/customComponents/MatrixConvolutionInfoBox.h"
 
-
-typedef ReverseSlider::SliderAttachment SliderAttachment; // all ReverseSliders will make use of the parameters' valueToText() function
+// all ReverseSliders will make use of the parameters' valueToText() function
+typedef ReverseSlider::SliderAttachment SliderAttachment; 
 typedef AudioProcessorValueTreeState::ComboBoxAttachment ComboBoxAttachment;
 typedef AudioProcessorValueTreeState::ButtonAttachment ButtonAttachment;
 
-//==============================================================================
-/**
-*/
-class MatrixConvolverAudioProcessorEditor  : public AudioProcessorEditor, private Timer, private Button::Listener
+
+class MatrixConvolverAudioProcessorEditor : public AudioProcessorEditor,
+											public ComboBox::Listener,
+											private Timer, 
+											private Button::Listener
 {
 public:
     MatrixConvolverAudioProcessorEditor (MatrixConvolverAudioProcessor&, AudioProcessorValueTreeState&);
     ~MatrixConvolverAudioProcessorEditor();
 
-    //==============================================================================
     void paint (Graphics&) override;
     void resized() override;
 
@@ -56,17 +56,17 @@ public:
     void timerCallback() override;
     void buttonClicked (Button* button) override;
     void buttonStateChanged (Button* button) override;
+	void comboBoxChanged(ComboBox *comboBoxThatHasChanged) override;
     void loadConfigurationFile();
-
+	
 private:
     // ====================== begin essentials ==================
     // lookAndFeel class with the IEM plug-in suite design
     LaF globalLaF;
 
     // stored references to the AudioProcessor and ValueTreeState holding all the parameters
+	AudioProcessorValueTreeState& valueTreeState;
     MatrixConvolverAudioProcessor& processor;
-    AudioProcessorValueTreeState& valueTreeState;
-
 
     /* title and footer component
      title component can hold different widgets for in- and output:
@@ -81,6 +81,12 @@ private:
 
     GroupComponent gcConfiguration;
     TextButton btLoadFile;
+
+	// ===== ComboBox for changing the partition size:
+	ComboBox chPartition;
+	std::unique_ptr<AudioProcessorValueTreeState::ComboBoxAttachment> chPartitionAttachment;
+
+	// ===============================================
 
     MatrixConvolutionInfoBox infoBox;
     MatrixConvolutionInformation info;

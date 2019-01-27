@@ -23,36 +23,41 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-
-//==============================================================================
 MatrixConvolverAudioProcessor::MatrixConvolverAudioProcessor()
 #ifndef JucePlugin_PreferredChannelConfigurations
-     : AudioProcessor (BusesProperties()
-                     #if ! JucePlugin_IsMidiEffect
-                      #if ! JucePlugin_IsSynth
-                       .withInput  ("Input",  AudioChannelSet::discreteChannels (64), true)
-                      #endif
-                       .withOutput ("Output", AudioChannelSet::discreteChannels (64), true)
-                     #endif
-                       ),
+	: AudioProcessor (BusesProperties()
+	#if ! JucePlugin_IsMidiEffect
+		#if ! JucePlugin_IsSynth
+			.withInput  ("Input",  AudioChannelSet::discreteChannels (64), true)
+		#endif
+			.withOutput ("Output", AudioChannelSet::discreteChannels (64), true)
+    #endif
+	),
 #endif
-parameters (*this, nullptr), oscParams (parameters)
+parameters (*this, nullptr, "PARAMETERS", 
+	{
+		std::make_unique<AudioParameterFloat> ("chPart", "Change Partition Size",
+		NormalisableRange<float>(0.0f, 4.0f, 1.0f), 0.0f)
+	}
+	),
+oscParams (parameters)
+
 {
-    // this must be initialised after all calls to createAndAddParameter().
-    parameters.state = ValueTree (Identifier ("MatrixConvolver"));
-    // tip: you can also add other values to parameters.state, which are also saved and restored when the session is closed/reopened
+	// this must be initialised after all calls to createAndAddParameter().
+	parameters.state = ValueTree (Identifier ("MatrixConvolver"));
+	// tip: you can also add other values to parameters.state, 
+	// which are also saved and restored when the session is closed/reopened
 
+	PropertiesFile::Options options;
+	options.applicationName     = "MatrixConvolver";
+	options.filenameSuffix      = "settings";
+	options.folderName          = "IEM";
+	options.osxLibrarySubFolder = "Preferences";
 
-    PropertiesFile::Options options;
-    options.applicationName     = "MatrixConvolver";
-    options.filenameSuffix      = "settings";
-    options.folderName          = "IEM";
-    options.osxLibrarySubFolder = "Preferences";
+	properties = new PropertiesFile (options);
+	lastDir = File(properties->getValue ("configurationFolder"));
 
-    properties = new PropertiesFile (options);
-    lastDir = File(properties->getValue ("configurationFolder"));
-
-    oscReceiver.addListener (this);
+	oscReceiver.addListener (this);
 }
 
 MatrixConvolverAudioProcessor::~MatrixConvolverAudioProcessor()
@@ -66,7 +71,6 @@ void MatrixConvolverAudioProcessor::setLastDir (File newLastDir)
     properties->setValue ("configurationFolder", v);
 }
 
-//==============================================================================
 const String MatrixConvolverAudioProcessor::getName() const
 {
     return JucePlugin_Name;
@@ -128,7 +132,6 @@ void MatrixConvolverAudioProcessor::changeProgramName (int index, const String& 
 {
 }
 
-//==============================================================================
 void MatrixConvolverAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     checkInputAndOutput (this, 0, 0, true);
@@ -169,10 +172,14 @@ void MatrixConvolverAudioProcessor::processBlock (AudioSampleBuffer& buffer, Mid
     AudioBlock<float> abIn (buffer);
     AudioBlock<float> abOut (buffer);
     ProcessContextNonReplacing<float> context (abIn, abOut);
-    matrixConvolution.process (context);
+
+	// partition size:----------------------------------------------
+	int chID = roundToInt (*parameters.getRawParameterValue ("chPart"));
+	// DBG (chID);
+
+    matrixConvolution.process (context, chID);
 }
 
-//==============================================================================
 bool MatrixConvolverAudioProcessor::hasEditor() const
 {
     return true; // (change this to false if you choose to not supply an editor)
@@ -183,7 +190,6 @@ AudioProcessorEditor* MatrixConvolverAudioProcessor::createEditor()
     return new MatrixConvolverAudioProcessorEditor (*this, parameters);
 }
 
-//==============================================================================
 void MatrixConvolverAudioProcessor::getStateInformation (MemoryBlock& destData)
 {
     // You should use this method to store your parameters in the memory block.
@@ -195,7 +201,6 @@ void MatrixConvolverAudioProcessor::getStateInformation (MemoryBlock& destData)
     std::unique_ptr<XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
 }
-
 
 void MatrixConvolverAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
@@ -222,7 +227,6 @@ void MatrixConvolverAudioProcessor::setStateInformation (const void* data, int s
         }
 }
 
-//==============================================================================
 void MatrixConvolverAudioProcessor::parameterChanged (const String &parameterID, float newValue)
 {
     DBG ("Parameter with ID " << parameterID << " has changed. New value: " << newValue);
@@ -236,7 +240,6 @@ void MatrixConvolverAudioProcessor::updateBuffers()
     DBG ("IOHelper: output size: " << output.getSize());
 }
 
-//==============================================================================
 void MatrixConvolverAudioProcessor::loadConfiguration (const File& configurationFile)
 {
     AudioBuffer<float> buffer;
@@ -253,15 +256,12 @@ void MatrixConvolverAudioProcessor::loadConfiguration (const File& configuration
     else
         matrixConvolution.loadImpulseResponses (buffer, sampleRate, numInputChannels, numOutputChannels);
 
-
     messageForEditor = output;
     updateInfo = true;
 }
 
-
-//==============================================================================
 pointer_sized_int MatrixConvolverAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                     pointer_sized_int value, void* ptr, float opt)
+		pointer_sized_int value, void* ptr, float opt)
 {
     auto text = (const char*) ptr;
     auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
@@ -271,7 +271,6 @@ pointer_sized_int MatrixConvolverAudioProcessor::handleVstPluginCanDo (int32 ind
     return 0;
 }
 
-//==============================================================================
 void MatrixConvolverAudioProcessor::oscMessageReceived (const OSCMessage &message)
 {
     String prefix ("/" + String (JucePlugin_Name));
@@ -296,7 +295,6 @@ void MatrixConvolverAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
     }
 }
 
-//==============================================================================
 // This creates new instances of the plugin..
 AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {

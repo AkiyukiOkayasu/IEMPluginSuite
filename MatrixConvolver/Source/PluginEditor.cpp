@@ -25,13 +25,16 @@
 
 
 //==============================================================================
-MatrixConvolverAudioProcessorEditor::MatrixConvolverAudioProcessorEditor (MatrixConvolverAudioProcessor& p, AudioProcessorValueTreeState& vts)
-    : AudioProcessorEditor (&p), processor (p), valueTreeState (vts), footer (p.getOSCReceiver())
+MatrixConvolverAudioProcessorEditor::MatrixConvolverAudioProcessorEditor
+		(MatrixConvolverAudioProcessor& p, AudioProcessorValueTreeState& vts)
+		: AudioProcessorEditor (&p), processor (p), valueTreeState (vts), 
+		footer (p.getOSCReceiver())
 {
     // ============== BEGIN: essentials ======================
     // set GUI size and lookAndFeel
-    //setSize(500, 300); // use this to create a fixed-size GUI
-    setResizeLimits (500, 300, 800, 500); // use this to create a resizable GUI
+    // setSize(500, 300); // use this to create a fixed-size GUI
+	// use this to create a resizable GUI
+	setResizeLimits (500, 300, 800, 500); 
     setLookAndFeel (&globalLaF);
 
     // make title and footer visible, and set the PluginName
@@ -53,6 +56,18 @@ MatrixConvolverAudioProcessorEditor::MatrixConvolverAudioProcessorEditor (Matrix
     addAndMakeVisible (infoBox);
     infoBox.setInformation (processor.getCurrentInfo());
 
+	// Implement the combo box for changing the partition size
+	chPartition.setText ("Change the partition size");
+	chPartition.addItem ("Default partition size", 1);
+	chPartition.addItem ("Zero Pad factor of 2", 2);
+	chPartition.addItem ("Zero Pad factor of 4", 3);
+	chPartition.addItem ("Zero Pad factor of 8", 4);
+	chPartition.addItem ("Zero Pad factor of 16", 5);
+	chPartitionAttachment.reset (new AudioProcessorValueTreeState::
+			ComboBoxAttachment (processor.parameters, "chPart", chPartition));
+	chPartition.addListener (this);
+	addAndMakeVisible(chPartition);
+
     // start timer after everything is set up properly
     startTimer (20);
 }
@@ -62,7 +77,6 @@ MatrixConvolverAudioProcessorEditor::~MatrixConvolverAudioProcessorEditor()
     setLookAndFeel (nullptr);
 }
 
-//==============================================================================
 void MatrixConvolverAudioProcessorEditor::paint (Graphics& g)
 {
     g.fillAll (globalLaF.ClBackground);
@@ -87,11 +101,20 @@ void MatrixConvolverAudioProcessorEditor::resized()
     area.removeFromBottom (5);
     // =========== END: header and footer =================
 
-
-    gcConfiguration.setBounds(area);
-    area.removeFromTop(25);
+	// =========== Place the conif buttons ================
+    gcConfiguration.setBounds (area);
+    area.removeFromTop (25);
     auto buttonArea = area.removeFromTop (21).removeFromLeft (130);
     btLoadFile.setBounds (buttonArea);
+	// ====================================================
+
+	// =========== Place the combo box ====================
+	int xPosition = leftRightMargin + 250;
+	int yPosition = headerHeight + 35;
+	int width = 120;
+	int	height = 20;
+	chPartition.setBounds (xPosition , yPosition, width, height);
+	// ====================================================
 
     infoBox.setBounds (area);
 }
@@ -124,7 +147,6 @@ void MatrixConvolverAudioProcessorEditor::buttonClicked (Button* button)
     }
 }
 
-
 void MatrixConvolverAudioProcessorEditor::buttonStateChanged (juce::Button *button)
 {
 
@@ -143,3 +165,10 @@ void MatrixConvolverAudioProcessorEditor::loadConfigurationFile()
     }
 }
 
+void  MatrixConvolverAudioProcessorEditor::comboBoxChanged (ComboBox *comboBoxThatHasChanged)
+{
+	if (comboBoxThatHasChanged == &chPartition)
+	{
+		// DBG(chPartition.getText());
+	}
+}

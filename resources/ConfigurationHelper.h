@@ -397,8 +397,6 @@ public:
 
 #endif // #if CONFIGURATIONHELPER_ENABLE_MATRIXCONVOLUTION_METHODS
 
-
-
 #if CONFIGURATIONHELPER_ENABLE_DECODER_METHODS
     /**
      Converts a Decoder var object (decoderVar) to a ReferenceCountedDecoder (decoder).
