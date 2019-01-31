@@ -218,6 +218,8 @@ public:
 
         irBuffer = buffer;
         irBufferSampleRate = sampleRate;
+		DBG (sampleRate);
+
         matrixSize = {numInputChannels, numOutputChannels};
 
         // TODO this should become a separat method
@@ -259,7 +261,7 @@ public:
 
     void prepare (const ProcessSpec& specs)
     {
-        const bool blockSizeHasChanged = this->specs.maximumBlockSize != specs.maximumBlockSize;
+        const bool blockSizeHasChanged = this-> specs.maximumBlockSize != specs.maximumBlockSize;
         const bool sampleRateHasChanged = this->specs.sampleRate != specs.sampleRate;
 
         this->specs = specs;
@@ -297,7 +299,7 @@ public:
         savedInput.setSize (matrixSize.inputs, fftSize / 2);
         savedInput.clear();
 
-        ringBuffer.setSize (matrixSize.outputs, maxNumPartitions * 2 * fftSize / 2);
+        ringBuffer.setSize (matrixSize.outputs, maxNumPartitions * fftSize / 2);
         ringBuffer.clear();
 
         ringBufferReadPos = 0;
@@ -371,16 +373,17 @@ public:
     void process (const ProcessContextReplacing<float>& replacingContext, int chID)
     {
         const ProcessContextNonReplacing<float> nonReplacingContext (replacingContext.getInputBlock(), replacingContext.getOutputBlock());
-        process (nonReplacingContext, chID);
+        process (nonReplacingContext);
     };
 
-    void process (const ProcessContextNonReplacing<float>& context, int chID)
+    void process (const ProcessContextNonReplacing<float>& context)
     {
         auto inBlock = context.getInputBlock();
         auto outBlock = context.getOutputBlock();
         const int numChIn = static_cast<int> (inBlock.getNumChannels());
         const int numChOut = static_cast<int> (outBlock.getNumChannels());
         const int numSamples = static_cast<int> (inBlock.getNumSamples());
+		
 
         const ScopedLock lock (irChangeLock);
 
@@ -393,42 +396,9 @@ public:
         // ==== convolve each input channel
         const int numInputChannelsToProcess = jmin (matrixSize.inputs, numChIn);
         const int numOutputChannelsToProcess = jmin (matrixSize.outputs, numChOut);
-        
-		/*
-		// number of zeros to pad:----------------------------------------------------
-		int numZerosToPad;
-		int partitionSize;
-		
-		switch (chID)
-		{
-		case 0:
-			numZerosToPad = jmax(0, fftSize / 2 - numSamples);
-			partitionSize = fftSize / 2;
-			break;
-		case 1:
-			numZerosToPad = jmax(0, (2 * fftSize / 2) - numSamples);
-			partitionSize = (2 * fftSize) / 2;
-			break;
-		case 2:
-			numZerosToPad = jmax(0, (4 * fftSize / 2) - numSamples);
-			partitionSize = (4 * fftSize) / 2;
-			break;
-		case 3:
-			numZerosToPad = jmax(0, (8 * fftSize / 2) - numSamples);
-			partitionSize = (8 * fftSize) / 2;
-			break;
-		case 4:
-			numZerosToPad = jmax(0, (16 * fftSize / 2) - numSamples);
-			partitionSize = (16 * fftSize) / 2;
-			break;
-		default:
-			break;
-		}
-		DBG (partitionSize);
-		*/
 
-		const int numZerosToPad = jmax (0, (2 * fftSize / 2) - numSamples);
-		const int partitionSize = (2 * fftSize) / 2;
+		const int numZerosToPad = jmax (0, (fftSize / 2) - numSamples);
+		const int partitionSize = (fftSize) / 2;
 
         // ==== clear the split complex sum buffers
         for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut)

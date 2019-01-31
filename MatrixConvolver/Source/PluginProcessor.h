@@ -114,7 +114,6 @@ public:
     const MatrixConvolutionInformation getCurrentInfo() {return matrixConvolution.getInfo();}
     String getMessageForEditor() {return messageForEditor;}
 	
-	double scaling;
 	AudioProcessorValueTreeState parameters;
 
 private:

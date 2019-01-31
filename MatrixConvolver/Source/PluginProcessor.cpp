@@ -132,20 +132,43 @@ void MatrixConvolverAudioProcessor::changeProgramName (int index, const String& 
 {
 }
 
-void MatrixConvolverAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void MatrixConvolverAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    checkInputAndOutput (this, 0, 0, true);
+	// Use this method as the place to do any pre-playback
+	// initialisation that you need..
+	checkInputAndOutput (this, 0, 0, true);
 
-    // Use this method as the place to do any pre-playback
-    // initialisation that you need..
+	int factor;
+	int chPartID = roundToInt (*parameters.getRawParameterValue("chPart"));
+	ProcessSpec specs;
 
-    ProcessSpec specs;
-    specs.maximumBlockSize = samplesPerBlock;
-    specs.numChannels = 1;
-    specs.sampleRate = sampleRate;
-
-    matrixConvolution.prepare (specs);
-    updateInfo = true;
+	// changing the scaling factor of our block size
+	switch (chPartID)
+	{
+	case 0:
+		factor = 1;
+		break;
+	case 1:
+		factor = 2;
+		break;
+	case 2:
+		factor = 4;
+		break;
+	case 3:
+		factor = 8;
+		break;
+	case 4:
+		factor = 16;
+		break;
+	default:
+		break;
+	}
+	
+	specs.maximumBlockSize = factor * samplesPerBlock;
+	specs.numChannels = 1;
+	specs.sampleRate = sampleRate;
+	matrixConvolution.prepare (specs);
+	updateInfo = true;
 }
 
 void MatrixConvolverAudioProcessor::releaseResources()
@@ -174,10 +197,7 @@ void MatrixConvolverAudioProcessor::processBlock (AudioSampleBuffer& buffer, Mid
     ProcessContextNonReplacing<float> context (abIn, abOut);
 
 	// partition size:----------------------------------------------
-	int chID = roundToInt (*parameters.getRawParameterValue ("chPart"));
-	// DBG (chID);
-
-    matrixConvolution.process (context, chID);
+    matrixConvolution.process (context);
 }
 
 bool MatrixConvolverAudioProcessor::hasEditor() const
@@ -196,7 +216,7 @@ void MatrixConvolverAudioProcessor::getStateInformation (MemoryBlock& destData)
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
     auto state = parameters.copyState();
-    state.setProperty("lastOpenedConfigurationFile", var(lastFile.getFullPathName()), nullptr);
+    state.setProperty ("lastOpenedConfigurationFile", var(lastFile.getFullPathName()), nullptr);
     state.setProperty ("OSCPort", var (oscReceiver.getPortNumber()), nullptr);
     std::unique_ptr<XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
@@ -230,8 +250,6 @@ void MatrixConvolverAudioProcessor::setStateInformation (const void* data, int s
 void MatrixConvolverAudioProcessor::parameterChanged (const String &parameterID, float newValue)
 {
     DBG ("Parameter with ID " << parameterID << " has changed. New value: " << newValue);
-
-
 }
 
 void MatrixConvolverAudioProcessor::updateBuffers()

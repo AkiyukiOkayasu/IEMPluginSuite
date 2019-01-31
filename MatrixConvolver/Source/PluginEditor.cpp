@@ -57,6 +57,7 @@ MatrixConvolverAudioProcessorEditor::MatrixConvolverAudioProcessorEditor
     infoBox.setInformation (processor.getCurrentInfo());
 
 	// Implement the combo box for changing the partition size
+	addAndMakeVisible (&chPartition);
 	chPartition.setText ("Change the partition size");
 	chPartition.addItem ("Default partition size", 1);
 	chPartition.addItem ("Zero Pad factor of 2", 2);
@@ -64,9 +65,8 @@ MatrixConvolverAudioProcessorEditor::MatrixConvolverAudioProcessorEditor
 	chPartition.addItem ("Zero Pad factor of 8", 4);
 	chPartition.addItem ("Zero Pad factor of 16", 5);
 	chPartitionAttachment.reset (new AudioProcessorValueTreeState::
-			ComboBoxAttachment (processor.parameters, "chPart", chPartition));
+			ComboBoxAttachment (valueTreeState, "chPart", chPartition));
 	chPartition.addListener (this);
-	addAndMakeVisible(chPartition);
 
     // start timer after everything is set up properly
     startTimer (20);

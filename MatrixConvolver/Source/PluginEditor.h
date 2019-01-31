@@ -56,7 +56,7 @@ public:
     void timerCallback() override;
     void buttonClicked (Button* button) override;
     void buttonStateChanged (Button* button) override;
-	void comboBoxChanged(ComboBox *comboBoxThatHasChanged) override;
+	void comboBoxChanged (ComboBox *comboBoxThatHasChanged) override;
     void loadConfigurationFile();
 	
 private:
