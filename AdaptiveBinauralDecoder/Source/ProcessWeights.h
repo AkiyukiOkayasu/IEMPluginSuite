@@ -27,8 +27,24 @@
 #include <fftw3.h>
 #include <netcdfcpp.h>
 #include "boost/multi_array.hpp"
+#include <hdf5.h>
+
+#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray2.hpp"
+#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray3.hpp"
+#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray4.hpp"
 
 #define READ_WEIGHTS_RECORD_WISE false
+
+struct WeightsMeta
+{
+    int nshExp;
+    int nEars;
+    int nshIn;
+    int nsmpls;
+    int fs;
+    int orderIn;
+    int orderExp;
+};
 
 
 class ProcessWeights
@@ -47,11 +63,12 @@ protected:
     bool validFileLoaded() const { return m_validFileLoaded; };
     
 private:
+    void h5read(const String& fln, MDArray4<float> &md_weights, WeightsMeta &meta) const;
 
-    void loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn, int& orderMax, int& nEars,
-                     const String& ncWeightsFln, const int pad,  const int fsUser) const;
+    void loadWeightsFromFile(const String& ncWeightsFln, const int padded_length, const int fsUser, Vec4Float& paddedWeights, WeightsMeta &meta) const;
+   // int& orderIn, int& orderMax, int& nEars, const String& ncWeightsFln, const int pad,  const int fsUser) const;
     
-    int resampleWeights(const boost::multi_array<float, 4> &weights,  boost::multi_array<float, 4> &resampledWeights, int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const;
+    int resampleWeights( MDArray4<float> &weights,   MDArray4<float> &resampledWeights, int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const;
     
     const int m_maxInCh;
     int m_inCh;

@@ -22,6 +22,8 @@
 
 #include "ProcessWeights.h"
 
+const String dataset_name = "weights";
+
 using namespace std;
 
 ProcessWeights::ProcessWeights(int nInChMax, int nOutCh) :
@@ -35,6 +37,7 @@ m_validFileLoaded(false),
 m_isAllocated(false)
 {
 }
+
 
 
 ProcessWeights::~ProcessWeights()
@@ -63,8 +66,20 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
     int ncnEars;
     int inputOrderMax;
 
-    loadWeightsFromFile(/* output: */ input, inputOrderMax, expOrderMax, ncnEars,
-                        /*  input: */ netCDFWeightsFln, fftSize, fsUser);
+
+    
+
+//    loadWeightsFromFile(/* output: */ input, inputOrderMax, expOrderMax, ncnEars,
+//                        /*  input: */ netCDFWeightsFln, fftSize, fsUser);
+    
+    WeightsMeta meta;
+    loadWeightsFromFile(netCDFWeightsFln, fftSize, fsUser, input, meta);
+    
+    
+    // H5TODO
+    ncnEars = meta.nEars;
+    inputOrderMax = meta.orderIn;
+    expOrderMax = meta.orderExp;
     
 
     //const int ncnshIn (pow(ncInputOrder+1,2));
@@ -77,11 +92,13 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
     if (expOrderMax<expOrderUser)
         cout << "Warning: File has smaller expansion order than requested." << endl;
     
+    // limit order to order chosen by user
     const int expOrder = min(expOrderMax, expOrderUser);
     //const int inputOrder = min(inputOrderMax, inputOrderUser);
-    
     m_nshExp = pow(expOrder+1,2);
-    m_inCh   = pow(inputOrder+1,2);
+    
+//    m_inCh   = pow(inputOrder+1,2);
+    m_inCh  = meta.nshIn;
     
     m_validFileLoaded = true;
     //ncExpOrder = sqrt(ncnshExp)-1; // (return value)
@@ -126,10 +143,9 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
     m_isAllocated = true;
 }
 
-
 //==============================================================================
-void ProcessWeights::loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn, int& orderExp, int& nEars,
-                                  const String& ncWeightsFln, const int pad, const int fsUser) const
+void ProcessWeights::loadWeightsFromFile(const String& ncWeightsFln, const int padded_length, const int fsUser, Vec4Float& paddedWeights, WeightsMeta &meta) const
+// int& orderIn, int& orderMax, int& nEars, const String& ncWeightsFln, const int pad,  const int fsUser) const;
 {
     
     NcError ncErr(NcError::verbose_nonfatal);
@@ -138,158 +154,256 @@ void ProcessWeights::loadWeightsFromFile(Vec4Float& paddedWeights, int& orderIn,
      dim order: ears, shExp, shInput, frequencyBins
      */
     
+    MDArray4<float> md_weights;
+    h5read(String(TEST_FLN), md_weights, meta);
+    
     cout << "loadWeightsAndCheck, fln: " << ncWeightsFln << endl;
     
     
-    NcFile dataFile(ncWeightsFln.getCharPointer(), NcFile::ReadOnly);
-    if (!dataFile.is_valid()) {
-        throw MyException(ERR_INVALID_WEIGHTS_File, String("Couldn't open file: ") += ncWeightsFln );
-    }
+//    NcFile dataFile(ncWeightsFln.getCharPointer(), NcFile::ReadOnly);
+//    if (!dataFile.is_valid()) {
+//        throw MyException(ERR_INVALID_WEIGHTS_File, String("Couldn't open file: ") += ncWeightsFln );
+//    }
     
-    if (dataFile.num_dims() != 4)
-        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid number of dimensions.");
-    if (dataFile.num_vars() != 1)
-        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid number of variables.");
+//    if (dataFile.num_dims() != 4)
+//        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid number of dimensions.");
+//    if (dataFile.num_vars() != 1)
+//        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid number of variables.");
     
     
-    int nshIn, nshExp, nsmpl;
+//    int nshIn, nshExp, nsmpl;
     
-    try {
-        nshExp = (int)dataFile.get_dim(NcWeightsDimShExp.getCharPointer())->size();
-        nEars  = (int)dataFile.get_dim(NcWeightsDimEars.getCharPointer())->size();
-        nshIn  = (int)dataFile.get_dim(NcWeightsDimShIn.getCharPointer())->size();
-        nsmpl  = (int)dataFile.get_dim(NcWeightsDimBins.getCharPointer())->size();
-    }
-    catch (exception &e) {
-        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file");
-    }
+//    try {
+//        nshExp = (int)dataFile.get_dim(NcWeightsDimShExp.getCharPointer())->size();
+//        nEars  = (int)dataFile.get_dim(NcWeightsDimEars.getCharPointer())->size();
+//        nshIn  = (int)dataFile.get_dim(NcWeightsDimShIn.getCharPointer())->size();
+//        nsmpl  = (int)dataFile.get_dim(NcWeightsDimBins.getCharPointer())->size();
+//    }
+//    catch (exception &e) {
+//        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file");
+//    }
     
-    if(nsmpl > MinFFTSize)
+//    if(nsmpl > MinFFTSize)
+//        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (nsmpl > MinFFTSize).");
+//    if(nsmpl%2 != 0)
+//        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (nsmpl%2 != 0).");
+//    if(nshIn > m_maxInCh )
+//        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (nshIn > m_maxInCh).");
+//    if(nEars != m_outCh)
+//        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (nEars != m_outCh).");
+//    if(nshExp<pow(MinAllowedExpansionOrder+1,2))
+//        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (SH order too low).");
+//    if(nshExp>pow(MaxAllowedExpansionOrder+1,2))
+//        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (SH order too high).");
+//    if( (sqrt((double)nshExp)-1. - floor(sqrt((double)nshExp)-1.)) != 0. )
+//        throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (invalid number of SHs).");
+
+    if(meta.nsmpls > MinFFTSize)
         throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (nsmpl > MinFFTSize).");
-    if(nsmpl%2 != 0)
+    if(meta.nsmpls%2 != 0)
         throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (nsmpl%2 != 0).");
-    if(nshIn > m_maxInCh )
+    if(meta.nshIn > m_maxInCh )
         throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (nshIn > m_maxInCh).");
-    if(nEars != m_outCh)
+    if(meta.nEars != m_outCh)
         throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (nEars != m_outCh).");
-    if(nshExp<pow(MinAllowedExpansionOrder+1,2))
+    if(meta.nshExp<pow(MinAllowedExpansionOrder+1,2))
         throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (SH order too low).");
-    if(nshExp>pow(MaxAllowedExpansionOrder+1,2))
+    if(meta.nshExp>pow(MaxAllowedExpansionOrder+1,2))
         throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (SH order too high).");
-    if( (sqrt((double)nshExp)-1. - floor(sqrt((double)nshExp)-1.)) != 0. )
+    if( (sqrt((double)meta.nshExp)-1. - floor(sqrt((double)meta.nshExp)-1.)) != 0. )
         throw MyException(ERR_INVALID_DIMENSIONS, "Invalid dimensions in weights file (invalid number of SHs).");
     
-    
-    NcVar *var;
-    if(!(var = dataFile.get_var(NcWeightsVarWeights.getCharPointer())))
-        throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load variable ") += NcWeightsVarWeights);
+//    NcVar *var;
+//    if(!(var = dataFile.get_var(NcWeightsVarWeights.getCharPointer())))
+//        throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load variable ") += NcWeightsVarWeights);
     
     /* get and check sample rate */
-    NcAtt *weightsFs;
-    if(!(weightsFs = var->get_att(NcWeightsAttFs.getCharPointer())))
-        throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load attribute ") += NcWeightsAttFs);
-    
-//    if(weightsFs->as_int(0) != WeightsGenerationSampleRate)
-//        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid sample rate.");
+//    NcAtt *weightsFs;
+//    if(!(weightsFs = var->get_att(NcWeightsAttFs.getCharPointer())))
+//        throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load attribute ") += NcWeightsAttFs);
+    // H5TODO
     
     /* get inputOrder */
-    NcAtt *weightsOrderIn;
-    if(!(weightsOrderIn = var->get_att(NcWeightsAttOrderIn.getCharPointer())))
-        throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load attribute ") += NcWeightsAttOrderIn);
+//    NcAtt *weightsOrderIn;
+//    if(!(weightsOrderIn = var->get_att(NcWeightsAttOrderIn.getCharPointer())))
+//        throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load attribute ") += NcWeightsAttOrderIn);
+//    orderIn = weightsOrderIn->as_int(0);
     
-    
-    orderIn = weightsOrderIn->as_int(0);
-    
-    /* check input order */
-    //    if( (orderIn > MaxAllowedInputOrder) || (pow(orderIn+1,2) != nshIn) )
-    //        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid input order.");
     
     /* get expansion order */
-    NcAtt *weightsOrderExp;
-    if(!(weightsOrderExp = var->get_att(NcWeightsAttExpOrder.getCharPointer())))
-        throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load attribute ") += NcWeightsAttExpOrder);
-    
-    orderExp = weightsOrderExp->as_int(0);
-    
+//    NcAtt *weightsOrderExp;
+//    if(!(weightsOrderExp = var->get_att(NcWeightsAttExpOrder.getCharPointer())))
+//        throw MyException(ERR_INVALID_DIMENSIONS, String("Couldn't load attribute ") += NcWeightsAttExpOrder);
+//
+//    orderExp = weightsOrderExp->as_int(0);
+//
     /* check expansion order */
-    if( (orderExp > MaxAllowedExpansionOrder)
-       || (orderExp < MinAllowedExpansionOrder)
-       || (pow(orderExp+1,2) != nshExp) )
+//    if( (orderExp > MaxAllowedExpansionOrder)
+//       || (orderExp < MinAllowedExpansionOrder)
+//       || (pow(orderExp+1,2) != nshExp) )
+//        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid expansion order.");
+    if( (meta.orderExp > MaxAllowedExpansionOrder)
+       || (meta.orderExp < MinAllowedExpansionOrder)
+       || (pow(meta.orderExp+1,2) != meta.nshExp) )
         throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid expansion order.");
-    
-    
-    
-    
-    
-    
-    
-    vecresize(paddedWeights, nshExp, nEars, nshIn, pad);
 
-#if READ_WEIGHTS_RECORD_WISE
-    assert(false); // Resampling is not implemented here!
-    float weights[dim2Len][dim3Len][dim4Len];
-    int n1;
-    for (int shRec=0; shRec<nshExp; shRec++) {
-        // Read the data one record at a time.
-        if (!var->set_cur(shRec, 0, 0, 0))
-            throw MyException(ERR_NETCDF, "couldn't set record");
-        if (!var->get(&weights[0][0][0], 1, dim2Len, dim3Len, dim4Len))
-            throw MyException(ERR_NETCDF, "couldn't get variable");
-        
-        // zero-padding, write to output
-        for (int lr=0; lr<nEars; lr++) {
-            for (int wxyz=0; wxyz<nshIn; wxyz++) {
-                n1 = 0;
-                for (int n=0; n<nsmpl/2; n++) /* first half */
-                    paddedWeights[shRec][lr][wxyz][n] = weights[lr][wxyz][n1++];
-                /* (zero in between */
-                for (int n2=nsmpl/2; n2<(pad-nsmpl/2); n2++)
-                    paddedWeights[shRec][lr][wxyz][n2] = 0;
-                for (int n2=pad-nsmpl/2; n2<pad; n2++) /* second half */
-                    paddedWeights[shRec][lr][wxyz][n2] = weights[lr][wxyz][n1++];
-            }
-        }
-    }
-#else
-    auto dims = boost::extents[nshExp][nEars][nshIn][nsmpl];
-    boost::multi_array<float, 4> weights(dims);
     
-    if(!var->get(&weights[0][0][0][0], nshExp, nEars, nshIn, nsmpl))
-        throw MyException(ERR_NETCDF, "couldn't read weights");
+    vecresize(paddedWeights, meta.nshExp, meta.nEars, meta.nshIn, padded_length); // TODO last dim = ?
+
+//#if READ_WEIGHTS_RECORD_WISE
+//    assert(false); // Resampling is not implemented here!
+//    float weights[dim2Len][dim3Len][dim4Len];
+//    int n1;
+//    for (int shRec=0; shRec<nshExp; shRec++) {
+//        // Read the data one record at a time.
+//        if (!var->set_cur(shRec, 0, 0, 0))
+//            throw MyException(ERR_NETCDF, "couldn't set record");
+//        if (!var->get(&weights[0][0][0], 1, dim2Len, dim3Len, dim4Len))
+//            throw MyException(ERR_NETCDF, "couldn't get variable");
+//
+//        // zero-padding, write to output
+//        for (int lr=0; lr<nEars; lr++) {
+//            for (int wxyz=0; wxyz<nshIn; wxyz++) {
+//                n1 = 0;
+//                for (int n=0; n<nsmpl/2; n++) /* first half */
+//                    paddedWeights[shRec][lr][wxyz][n] = weights[lr][wxyz][n1++];
+//                /* (zero in between */
+//                for (int n2=nsmpl/2; n2<(pad-nsmpl/2); n2++)
+//                    paddedWeights[shRec][lr][wxyz][n2] = 0;
+//                for (int n2=pad-nsmpl/2; n2<pad; n2++) /* second half */
+//                    paddedWeights[shRec][lr][wxyz][n2] = weights[lr][wxyz][n1++];
+//            }
+//        }
+//    }
+//#else
+//    auto dims = boost::extents[meta.nshExp][meta.nEars][meta.nshIn][meta.nsmpls];
+//    boost::multi_array<float, 4> weights(dims);
     
+//    if(!var->get(&weights[0][0][0][0], nshExp, nEars, nshIn, nsmpl))
+//        throw MyException(ERR_NETCDF, "couldn't read weights");
+//
     // resampling
-    boost::multi_array<float, 4> resampledWeights;
-    nsmpl = resampleWeights(weights, resampledWeights, fsUser, weightsFs->as_int(0), nshExp, nEars, nshIn, nsmpl);
+//    boost::multi_array<float, 4> resampledWeights;
+    MDArray4<float> resampledWeights;
+    meta.nsmpls = resampleWeights(md_weights, resampledWeights, fsUser, meta.fs, meta.nshExp, meta.nEars, meta.nshIn, meta.nsmpls);
     
     
     /* get full weights variable, zero padding */
     int n1;
-    for (int shRec=0; shRec<nshExp; shRec++) {
-        for (int lr=0; lr<nEars; lr++) {
-            for (int wxyz=0; wxyz<nshIn; wxyz++) {
+    for (int sh=0; sh<meta.nshExp; sh++) {
+        for (int ear=0; ear<meta.nEars; ear++) {
+            for (int sh_in=0; sh_in<meta.nshIn; sh_in++) {
                 n1 = 0;
-                for (int n=0; n<nsmpl/2; n++) /* first half */
-                    paddedWeights[shRec][lr][wxyz][n] = resampledWeights[shRec][lr][wxyz][n1++];
+                for (int n=0; n<meta.nsmpls/2; n++) /* first half */
+//                    paddedWeights[sh][ear][sh_in][n] = resampledWeights[sh][ear][sh_in][n1++];
+                    paddedWeights[sh][ear][sh_in][n] = resampledWeights(sh,ear,sh_in,n1++);
+                
                 /* (zero in between */
-                for (int n2=nsmpl/2; n2<(pad-nsmpl/2); n2++)
-                    paddedWeights[shRec][lr][wxyz][n2] = 0;
-                for (int n2=pad-nsmpl/2; n2<pad; n2++) /* second half */
-                    paddedWeights[shRec][lr][wxyz][n2] = resampledWeights[shRec][lr][wxyz][n1++];
+                for (int n2=meta.nsmpls/2; n2<(padded_length-meta.nsmpls/2); n2++)
+                    paddedWeights[sh][ear][sh_in][n2] = 0;
+                for (int n2=padded_length-meta.nsmpls/2; n2<padded_length; n2++) /* second half */
+//                    paddedWeights[sh][ear][sh_in][n2] = resampledWeights[sh][ear][sh_in][n1++];
+                    paddedWeights[sh][ear][sh_in][n2] = resampledWeights(sh,ear,sh_in,n1++);
             }
         }
     }
-#endif
+//#endif
 }
 
 
-int ProcessWeights::resampleWeights(const boost::multi_array<float, 4> &weights,
-                                    boost::multi_array<float, 4> &resampledWeights,
-                                    int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const
+
+
+
+
+
+
+//==============================================================================
+void ProcessWeights::h5read(const String& fln, MDArray4<float> &md_weights, WeightsMeta &meta) const
+{
+    hid_t       h5_file, h5_dataset;         /* handles */
+    hid_t       h5_datatype, h5_dataspace;
+    H5T_class_t h5_t_class;                 /* data type class */
+    H5T_order_t h5_data_order;                 /* data order */
+    size_t      h5_tsize;                  /* data element size */
+    vector<hsize_t>     UNUSED_dimsm(3);              /* memory space dimensions */
+    vector<hsize_t> h5_dims_in(4);
+    herr_t      h5_err_status;
+    int  h5_status_n, h5_rank;
+    
+    /*
+     * Open the file and the dataset.
+     */
+    h5_file = H5Fopen(fln.getCharPointer(), H5F_ACC_RDONLY, H5P_DEFAULT);
+    h5_dataset = H5Dopen2(h5_file, dataset_name.getCharPointer(), H5P_DEFAULT);
+    
+    /*
+     * Get datatype and dataspace handles and then query
+     * dataset class, order, size, rank and dimensions.
+     */
+    h5_datatype  = H5Dget_type(h5_dataset);     /* datatype handle */
+    h5_t_class     = H5Tget_class(h5_datatype);
+    if (h5_t_class == H5T_INTEGER) printf("Data set has INTEGER type \n");
+    h5_data_order     = H5Tget_order(h5_datatype);
+    if (h5_data_order == H5T_ORDER_LE) printf("Little endian order \n");
+    
+    h5_tsize  = H5Tget_size(h5_datatype);
+    printf(" Data size is %d \n", (int)h5_tsize);
+    
+    h5_dataspace = H5Dget_space(h5_dataset);    /* dataspace handle */
+    h5_rank      = H5Sget_simple_extent_ndims(h5_dataspace);
+    h5_status_n  = H5Sget_simple_extent_dims(h5_dataspace, h5_dims_in.data(), NULL);
+    printf("rank %d, dimensions %lu x %lu \n", h5_rank,
+           (unsigned long)(h5_dims_in[0]), (unsigned long)(h5_dims_in[1]));
+    cout << "dims: "<< h5_dims_in.at(0) << " " << h5_dims_in.at(1) << " " << h5_dims_in.at(2) << " "<< h5_dims_in.at(3) << endl;
+    
+    assert(h5_rank==4);
+    
+    
+    //    MDArray4<int> data_out_full(h5_dims_out[0], h5_dims_out[1], h5_dims_out[2], h5_dims_out[3]);
+    md_weights.setdimensions(h5_dims_in.at(0), h5_dims_in.at(1), h5_dims_in.at(2), h5_dims_in.at(0));
+    h5_err_status = H5Dread(h5_dataset, H5T_NATIVE_INT, H5S_ALL, H5S_ALL, H5P_DEFAULT, &md_weights(0,0,0,0));
+    
+    for (int j = 0; j < h5_dims_in[0]; j++) {
+        for (int i = 0; i < h5_dims_in[1]; i++) {
+            cout << md_weights(j, i, 0, 0) << " ";
+        }
+        cout << endl;
+    }
+    
+    
+    // H5TODO use Attributes/variables!
+    meta.nshExp = static_cast<int>(h5_dims_in.at(0));
+    meta.nEars = static_cast<int>(h5_dims_in.at(1));
+    meta.nshIn = static_cast<int>(h5_dims_in.at(2));
+    meta.nsmpls = static_cast<int>(h5_dims_in.at(3));
+    meta.fs = 48000;
+    meta.orderIn = sqrt(meta.nshIn)-1;
+    meta.orderExp = sqrt(meta.nshExp)-1;
+    
+    
+    /*
+     * Close/release resources.
+     */
+    H5Tclose(h5_datatype);
+    H5Dclose(h5_dataset);
+    H5Sclose(h5_dataspace);
+    //    H5Sclose(memspace);
+    H5Fclose(h5_file);
+}
+
+
+
+int ProcessWeights::resampleWeights( MDArray4<float> &weights,   MDArray4<float> &resampledWeights, int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const
+//resampleWeights(const boost::multi_array<float, 4> &weights,
+//                                  boost::multi_array<float, 4> &resampledWeights,
+//                                  int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const
 {
     double factorReading = (double)fs / (double)targetFs;
     int resampledLen = std::ceil((double)nsmpl / factorReading);
-    auto resampledDims = boost::extents[nshExp][nEars][nshIn][resampledLen];
-    resampledWeights.resize(resampledDims);
+//    auto resampledDims = boost::extents[nshExp][nEars][nshIn][resampledLen];
+//    resampledWeights.resize(resampledDims);
+    resampledWeights.setdimensions(nshExp, nEars, nshIn, resampledLen);
+    
     int nCh = 1;
     AudioBuffer<float> resampledIRsBuf(nCh,resampledLen);
     const float* resampledIrsBufReadPtr = resampledIRsBuf.getReadPointer(0);
@@ -302,14 +416,16 @@ int ProcessWeights::resampleWeights(const boost::multi_array<float, 4> &weights,
     for (int shRec=0; shRec<nshExp; shRec++) {
         for (int lr=0; lr<nEars; lr++) {
             for (int shIn=0; shIn<nshIn; shIn++) {
-                inBuf.copyFrom(0, 0, &weights[shRec][lr][shIn][0], nsmpl);  // input: convert to audio buffer
+//                inBuf.copyFrom(0, 0, &weights[shRec][lr][shIn][0], nsmpl);  // input: convert to audio buffer
+                inBuf.copyFrom(0, 0, &weights(shRec,lr,shIn,0), nsmpl);  // input: convert to audio buffer
                 resamplingSource.prepareToPlay(resampledLen, targetFs);
                 info.startSample = 0;
                 info.numSamples = resampledLen;
                 info.buffer = &resampledIRsBuf;
                 resamplingSource.getNextAudioBlock(info);
                 for(int smpl=0; smpl<resampledLen; smpl++)  // output: convert to boost multi_array
-                    resampledWeights[shRec][lr][shIn][smpl] = resampledIrsBufReadPtr[smpl];
+//                    resampledWeights[shRec][lr][shIn][smpl] = resampledIrsBufReadPtr[smpl];
+                    resampledWeights(shRec,lr,shIn,smpl) = resampledIrsBufReadPtr[smpl];
             }
         }
     }

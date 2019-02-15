@@ -40,13 +40,18 @@
 
 #include "thirdparty/boost/threadpool.hpp"
 #include "../../resources/Eigen/Eigenvalues"
-#include <netcdfcpp.h>
 #include <fstream>
 #include <complex.h>
 #include <fftw3.h>
 #include <boost/multi_array.hpp>
 #include <boost/exception_ptr.hpp>
 
+
+#include <netcdfcpp.h>
+#include <hdf5.h>
+#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray2.hpp"
+#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray3.hpp"
+#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray4.hpp"
 
 
 class GenWeights : public HRTFHandler,
@@ -82,12 +87,14 @@ private:
                                   const int L, const int P, const int Q, const int S, const int nbins,
                                   const Eigen::MatrixXd& svecs) const;
 
-    void shiftDimInverseTransformSave(const String& filename,
+    void ifftAndSave(const String& filename,
                                             const std::vector<Eigen::MatrixXcd>& leftB,
                                             const std::vector<Eigen::MatrixXcd>& rightB,
                                             int nfft, int nbins);
 
     void throwBoostException(const String msg, const String info) const override;
+    
+    void h5_writeWeights(MDArray4<float> &md_weights, const std::vector<hsize_t> &dims, const String &fln) const;
 
     /* Algorithm Parameters */
     const int m_nfft;

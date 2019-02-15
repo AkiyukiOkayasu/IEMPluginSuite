@@ -48,6 +48,7 @@
 #define espace ; (void)
 #endif
 
+
 const int    OrderInP                              = 1;          // FOA input
 const int    NumSrcL                               = 1;          // one plane wave per time-frequency bin
 const double HRTFModCutoffFreq                     = 3000;       // in Hz
@@ -428,7 +429,7 @@ void GenWeights::generate()
     if (threadShouldExit())
         return;
 
-    shiftDimInverseTransformSave(m_weightsFln, BSH.leftB, BSH.rightB, m_nfft, m_nbins);
+    ifftAndSave(m_weightsFln, BSH.leftB, BSH.rightB, m_nfft, m_nbins);
 
     m_succeededFlag->store(true);
 
@@ -646,7 +647,7 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 //==============================================================================
 // inverse transform and save float values
 // TODO: implement downsampling to save space?
-void GenWeights::shiftDimInverseTransformSave(const String& filename,
+void GenWeights::ifftAndSave(const String& filename,
                                                     const std::vector<Eigen::MatrixXcd>& leftB,
                                                     const std::vector<Eigen::MatrixXcd>& rightB,
                                                     int nfft, int nbins)
@@ -694,55 +695,60 @@ void GenWeights::shiftDimInverseTransformSave(const String& filename,
     if(!(var = dataFile.add_var(NcWeightsVarWeights.getCharPointer(), ncFloat, dim1, dim2, dim3, dim4)))
         throwBoostException(ERR_NETCDF, String("Couldn't add variable ") += NcWeightsVarWeights);
 
-    int lridx;
+    
+    
+    vector<hsize_t> h5_dims;// = {static_cast<int>(dim1Len), static_cast<int>(dim2Len), static_cast<int>(dim3Len), static_cast<int>(dim4Len)};
+    h5_dims.resize(4);
+    h5_dims[0] = static_cast<int>(dim1Len);
+    h5_dims[1] = static_cast<int>(dim2Len);
+    h5_dims[2] = static_cast<int>(dim3Len);
+    h5_dims[3] = static_cast<int>(dim4Len);
+//    Vec4Float h5_weights;
+//    vecresize(h5_weights, dim1Len, dim2Len, dim3Len, dim4Len);
+    MDArray4<float> md_weights(h5_dims.at(0), h5_dims.at(2), h5_dims.at(2), h5_dims.at(3));
+    
+    int ear;
 
     for (int sh=0; sh<nshExp; sh++) {
 
 
         // transform left IR
-        lridx = 0;
-        for (int wxyz=0; wxyz<nshIn; wxyz++) {
-            
-//            if (threadShouldExit()) {
-//                cout << "shiftDimAndInverseTransformAndSave(): aborted" << endl;
-//                return;
-//            }
+        ear = 0;
+        for (int sh_in=0; sh_in<nshIn; sh_in++) {
 
             for (int bin=0; bin<nfft; bin++) {
-                m_freqFFTW[bin][Real] = (bin<nbins) ? leftB[bin](sh,wxyz).real() : 0.;
-                m_freqFFTW[bin][Imag] = (bin<nbins) ? leftB[bin](sh,wxyz).imag() : 0.;
+                m_freqFFTW[bin][Real] = (bin<nbins) ? leftB[bin](sh,sh_in).real() : 0.;
+                m_freqFFTW[bin][Imag] = (bin<nbins) ? leftB[bin](sh,sh_in).imag() : 0.;
             }
 
             fftw_execute(m_fftwPlanBackward);
 
-            for (int smpl=0; smpl<nfft; smpl++)
-                ir[lridx][wxyz][smpl] = (float)m_timeFFTW[smpl]/(float)nfft;
-        }
-
-        // transform right IR
-        lridx = 1;
-        for (int wxyz=0; wxyz<nshIn; wxyz++) {
-            
-//            if (threadShouldExit()) {
-//                cout << "shiftDimAndInverseTransformAndSave(): aborted" << endl;
-//                return;
-//            }
-
-            for (int bin=0; bin<nfft; bin++) {
-                m_freqFFTW[bin][Real] = (bin<nbins) ? rightB[bin](sh,wxyz).real() : 0.;
-                m_freqFFTW[bin][Imag] = (bin<nbins) ? rightB[bin](sh,wxyz).imag() : 0.;
+            for (int smpl=0; smpl<nfft; smpl++) {
+                ir[ear][sh_in][smpl] = (float)m_timeFFTW[smpl]/(float)nfft;
+                md_weights(sh, ear, sh_in, smpl) = static_cast<float>(m_timeFFTW[smpl])/static_cast<float>(nfft);
             }
-
-            fftw_execute(m_fftwPlanBackward);
-
-            for (int smpl=0; smpl<nfft; smpl++)
-                ir[lridx][wxyz][smpl] = (float)m_timeFFTW[smpl]/(float)nfft;
         }
         
-//        if (threadShouldExit()) {
-//            cout << "shiftDimAndInverseTransformAndSave(): aborted" << endl;
-//            return;
-//        }
+        
+
+        // transform right IR
+        ear = 1;
+        for (int sh_in=0; sh_in<nshIn; sh_in++) {
+
+            for (int bin=0; bin<nfft; bin++) {
+                m_freqFFTW[bin][Real] = (bin<nbins) ? rightB[bin](sh,sh_in).real() : 0.;
+                m_freqFFTW[bin][Imag] = (bin<nbins) ? rightB[bin](sh,sh_in).imag() : 0.;
+            }
+
+            fftw_execute(m_fftwPlanBackward);
+
+            for (int smpl=0; smpl<nfft; smpl++) {
+                ir[ear][sh_in][smpl] = (float)m_timeFFTW[smpl]/(float)nfft;
+                md_weights(sh, ear, sh_in, smpl) = static_cast<float>(m_timeFFTW[smpl])/static_cast<float>(nfft);
+            }
+        }
+        
+
 
         // write record to file
         if (!var->put_rec(&ir[0][0][0], sh))
@@ -759,8 +765,56 @@ void GenWeights::shiftDimInverseTransformSave(const String& filename,
 
     if (!var->add_att(NcWeightsAttFs.getCharPointer(), WeightsGenerationSampleRate))
         throwBoostException(ERR_NETCDF, String("Couldn't write attribute ") += NcWeightsAttFs);
+    
+
+    h5_writeWeights(md_weights, h5_dims, String(TEST_FLN));
 }
 
+
+//==============================================================================
+void GenWeights::h5_writeWeights(MDArray4<float> &md_weights, const std::vector<hsize_t> &dims, const String &fln) const
+{
+    const int rank (4);
+    
+    
+    hid_t       h5_file, h5_dataset;         /* file and dataset handles */
+    hid_t       h5_datatype, h5_dataspace;   /* handles */
+//    hsize_t     dimsf[2];              /* dataset dimensions */
+    herr_t      h5_status;
+    //    int         data[NX][NY];          /* data to write */
+    
+    /*
+     * Create a new file using H5F_ACC_TRUNC access,
+     * default file creation properties, and default file
+     * access properties.
+     */
+    h5_file = H5Fcreate(fln.getCharPointer(), H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
+    h5_dataspace = H5Screate_simple(rank, dims.data(), NULL);
+    
+    /*
+     * Define datatype for the data in the file.
+     * We will store little endian INT numbers.
+     */
+    h5_datatype = H5Tcopy(H5T_NATIVE_INT);
+    h5_status = H5Tset_order(h5_datatype, H5T_ORDER_LE);
+    
+    /*
+     * Create a new dataset within the file using defined dataspace and
+     * datatype and default dataset creation properties.
+     */
+    h5_dataset = H5Dcreate2(h5_file, "weights", h5_datatype, h5_dataspace,
+                            H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+    
+    /*
+     * Write the data to the dataset using default transfer properties.
+     */
+    h5_status = H5Dwrite(h5_dataset, H5T_NATIVE_INT, H5S_ALL, H5S_ALL, H5P_DEFAULT, &md_weights(0,0,0,0));
+    
+    H5Sclose(h5_dataspace);
+    H5Tclose(h5_datatype);
+    H5Dclose(h5_dataset);
+    H5Fclose(h5_file);
+}
 
 
 //==============================================================================
