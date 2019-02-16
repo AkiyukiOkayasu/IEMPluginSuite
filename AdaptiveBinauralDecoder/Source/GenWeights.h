@@ -43,15 +43,15 @@
 #include <fstream>
 #include <complex.h>
 #include <fftw3.h>
-#include <boost/multi_array.hpp>
+//#include <boost/multi_array.hpp>
 #include <boost/exception_ptr.hpp>
 
 
-#include <netcdfcpp.h>
+//#include <netcdfcpp.h>
 #include <hdf5.h>
-#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray2.hpp"
-#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray3.hpp"
-#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray4.hpp"
+//#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray2.hpp"
+//#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray3.hpp"
+//#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray4.hpp"
 
 
 class GenWeights : public HRTFHandler,
@@ -94,7 +94,7 @@ private:
 
     void throwBoostException(const String msg, const String info) const override;
     
-    void h5_writeWeights(MDArray4<float> &md_weights, const std::vector<hsize_t> &dims, const String &fln) const;
+    int h5_writeWeights(const Vec4Float &weights, const std::vector<hsize_t> &dims, const String &fln) const;
 
     /* Algorithm Parameters */
     const int m_nfft;

@@ -75,7 +75,6 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
     WeightsMeta meta;
     loadWeightsFromFile(netCDFWeightsFln, fftSize, fsUser, input, meta);
     
-    
     // H5TODO
     ncnEars = meta.nEars;
     inputOrderMax = meta.orderIn;
@@ -144,8 +143,8 @@ void ProcessWeights::loadWeights(int& expOrderMax, String netCDFWeightsFln, int 
 }
 
 //==============================================================================
-void ProcessWeights::loadWeightsFromFile(const String& ncWeightsFln, const int padded_length, const int fsUser, Vec4Float& paddedWeights, WeightsMeta &meta) const
-// int& orderIn, int& orderMax, int& nEars, const String& ncWeightsFln, const int pad,  const int fsUser) const;
+void ProcessWeights::loadWeightsFromFile(const String& fln, const int padded_length, const int fsUser, Vec4Float& paddedWeights, WeightsMeta &meta) const
+// int& orderIn, int& orderMax, int& nEars, const String& fln, const int pad,  const int fsUser) const;
 {
     
     NcError ncErr(NcError::verbose_nonfatal);
@@ -154,15 +153,17 @@ void ProcessWeights::loadWeightsFromFile(const String& ncWeightsFln, const int p
      dim order: ears, shExp, shInput, frequencyBins
      */
     
-    MDArray4<float> md_weights;
-    h5read(String(TEST_FLN), md_weights, meta);
+    // MDArray4<float> md_weights;
+    Vec4Float weights;
+    h5read(fln, weights, meta);
+//    vecresize(weights, 441, 2, 4, 512);
     
-    cout << "loadWeightsAndCheck, fln: " << ncWeightsFln << endl;
+    cout << "loadWeightsAndCheck, fln: " << fln << endl;
     
     
-//    NcFile dataFile(ncWeightsFln.getCharPointer(), NcFile::ReadOnly);
+//    NcFile dataFile(fln.getCharPointer(), NcFile::ReadOnly);
 //    if (!dataFile.is_valid()) {
-//        throw MyException(ERR_INVALID_WEIGHTS_File, String("Couldn't open file: ") += ncWeightsFln );
+//        throw MyException(ERR_INVALID_WEIGHTS_File, String("Couldn't open file: ") += fln );
 //    }
     
 //    if (dataFile.num_dims() != 4)
@@ -284,8 +285,9 @@ void ProcessWeights::loadWeightsFromFile(const String& ncWeightsFln, const int p
 //
     // resampling
 //    boost::multi_array<float, 4> resampledWeights;
-    MDArray4<float> resampledWeights;
-    meta.nsmpls = resampleWeights(md_weights, resampledWeights, fsUser, meta.fs, meta.nshExp, meta.nEars, meta.nshIn, meta.nsmpls);
+    // MDArray4<float> resampledWeights;
+    Vec4Float resampledWeights;
+    meta.nsmpls = resampleWeights(weights, resampledWeights, fsUser, meta.fs, meta.nshExp, meta.nEars, meta.nshIn, meta.nsmpls);
     
     
     /* get full weights variable, zero padding */
@@ -295,15 +297,15 @@ void ProcessWeights::loadWeightsFromFile(const String& ncWeightsFln, const int p
             for (int sh_in=0; sh_in<meta.nshIn; sh_in++) {
                 n1 = 0;
                 for (int n=0; n<meta.nsmpls/2; n++) /* first half */
-//                    paddedWeights[sh][ear][sh_in][n] = resampledWeights[sh][ear][sh_in][n1++];
-                    paddedWeights[sh][ear][sh_in][n] = resampledWeights(sh,ear,sh_in,n1++);
+                   paddedWeights[sh][ear][sh_in][n] = resampledWeights[sh][ear][sh_in][n1++];
+                    // paddedWeights[sh][ear][sh_in][n] = resampledWeights(sh,ear,sh_in,n1++);
                 
                 /* (zero in between */
                 for (int n2=meta.nsmpls/2; n2<(padded_length-meta.nsmpls/2); n2++)
                     paddedWeights[sh][ear][sh_in][n2] = 0;
                 for (int n2=padded_length-meta.nsmpls/2; n2<padded_length; n2++) /* second half */
-//                    paddedWeights[sh][ear][sh_in][n2] = resampledWeights[sh][ear][sh_in][n1++];
-                    paddedWeights[sh][ear][sh_in][n2] = resampledWeights(sh,ear,sh_in,n1++);
+                   paddedWeights[sh][ear][sh_in][n2] = resampledWeights[sh][ear][sh_in][n1++];
+                    // paddedWeights[sh][ear][sh_in][n2] = resampledWeights(sh,ear,sh_in,n1++);
             }
         }
     }
@@ -318,7 +320,7 @@ void ProcessWeights::loadWeightsFromFile(const String& ncWeightsFln, const int p
 
 
 //==============================================================================
-void ProcessWeights::h5read(const String& fln, MDArray4<float> &md_weights, WeightsMeta &meta) const
+void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &meta) const
 {
     hid_t       h5_file, h5_dataset;         /* handles */
     hid_t       h5_datatype, h5_dataspace;
@@ -342,7 +344,9 @@ void ProcessWeights::h5read(const String& fln, MDArray4<float> &md_weights, Weig
      */
     h5_datatype  = H5Dget_type(h5_dataset);     /* datatype handle */
     h5_t_class     = H5Tget_class(h5_datatype);
-    if (h5_t_class == H5T_INTEGER) printf("Data set has INTEGER type \n");
+    if (h5_t_class == H5T_INTEGER) {printf("Data set has INTEGER type \n");}
+    else if (h5_t_class == H5T_FLOAT) {printf("Data set has FLOAT type \n");}
+    else {printf("Data set has UNKNOWN type \n");}
     h5_data_order     = H5Tget_order(h5_datatype);
     if (h5_data_order == H5T_ORDER_LE) printf("Little endian order \n");
     
@@ -358,19 +362,6 @@ void ProcessWeights::h5read(const String& fln, MDArray4<float> &md_weights, Weig
     
     assert(h5_rank==4);
     
-    
-    //    MDArray4<int> data_out_full(h5_dims_out[0], h5_dims_out[1], h5_dims_out[2], h5_dims_out[3]);
-    md_weights.setdimensions(h5_dims_in.at(0), h5_dims_in.at(1), h5_dims_in.at(2), h5_dims_in.at(0));
-    h5_err_status = H5Dread(h5_dataset, H5T_NATIVE_INT, H5S_ALL, H5S_ALL, H5P_DEFAULT, &md_weights(0,0,0,0));
-    
-    for (int j = 0; j < h5_dims_in[0]; j++) {
-        for (int i = 0; i < h5_dims_in[1]; i++) {
-            cout << md_weights(j, i, 0, 0) << " ";
-        }
-        cout << endl;
-    }
-    
-    
     // H5TODO use Attributes/variables!
     meta.nshExp = static_cast<int>(h5_dims_in.at(0));
     meta.nEars = static_cast<int>(h5_dims_in.at(1));
@@ -380,6 +371,37 @@ void ProcessWeights::h5read(const String& fln, MDArray4<float> &md_weights, Weig
     meta.orderIn = sqrt(meta.nshIn)-1;
     meta.orderExp = sqrt(meta.nshExp)-1;
     
+    const int dim1 (static_cast<int>(h5_dims_in.at(0)));
+    const int dim2 (static_cast<int>(h5_dims_in.at(1)));
+    const int dim3 (static_cast<int>(h5_dims_in.at(2)));
+    const int dim4 (static_cast<int>(h5_dims_in.at(3)));
+    
+    float* input = new float[dim1*dim2*dim3*dim4];
+    
+    
+    vecresize(weights, meta.nshExp, meta.nEars, meta.nshIn, meta.nsmpls);
+    
+//    h5_err_status = H5Dread(h5_dataset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, &md_weights(0,0,0,0));
+    h5_err_status = H5Dread(h5_dataset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, input);
+    
+
+    for (int d1=0; d1<meta.nshExp; d1++) {
+        for (int d2=0; d2<meta.nEars; d2++) {
+            for (int d3=0; d3<meta.nshIn; d3++) {
+                for (int d4=0; d4<meta.nsmpls; d4++) {
+//                    weights[sh][ear][sh_in][n] = input[sh][ear][sh_in][n];
+                    weights[d1][d2][d3][d4] = input[d1*dim2*dim3*dim4 + d2*dim3*dim4 + d3*dim4 + d4];
+                }
+            }
+        }
+    }
+    
+    cout << "H5 DATASET " << (h5_dataset) << endl;
+    cout << "H5 ERR STATUS " << (h5_err_status) << endl;
+    
+    cout << "h5 dims: " << h5_dims_in[0] << " " << h5_dims_in[1] << " "<< h5_dims_in[2] << " "<< h5_dims_in[3] << " "<<endl;
+    
+
     
     /*
      * Close/release resources.
@@ -389,11 +411,13 @@ void ProcessWeights::h5read(const String& fln, MDArray4<float> &md_weights, Weig
     H5Sclose(h5_dataspace);
     //    H5Sclose(memspace);
     H5Fclose(h5_file);
+    
+    delete input;
 }
 
 
 
-int ProcessWeights::resampleWeights( MDArray4<float> &weights,   MDArray4<float> &resampledWeights, int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const
+int ProcessWeights::resampleWeights(const Vec4Float &weights,   Vec4Float &resampledWeights, int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const
 //resampleWeights(const boost::multi_array<float, 4> &weights,
 //                                  boost::multi_array<float, 4> &resampledWeights,
 //                                  int targetFs, int fs, int nshExp, int nEars, int nshIn, int nsmpl) const
@@ -402,7 +426,8 @@ int ProcessWeights::resampleWeights( MDArray4<float> &weights,   MDArray4<float>
     int resampledLen = std::ceil((double)nsmpl / factorReading);
 //    auto resampledDims = boost::extents[nshExp][nEars][nshIn][resampledLen];
 //    resampledWeights.resize(resampledDims);
-    resampledWeights.setdimensions(nshExp, nEars, nshIn, resampledLen);
+    // resampledWeights.setdimensions(nshExp, nEars, nshIn, resampledLen);
+    vecresize(resampledWeights, nshExp, nEars, nshIn, resampledLen);
     
     int nCh = 1;
     AudioBuffer<float> resampledIRsBuf(nCh,resampledLen);
@@ -416,16 +441,16 @@ int ProcessWeights::resampleWeights( MDArray4<float> &weights,   MDArray4<float>
     for (int shRec=0; shRec<nshExp; shRec++) {
         for (int lr=0; lr<nEars; lr++) {
             for (int shIn=0; shIn<nshIn; shIn++) {
-//                inBuf.copyFrom(0, 0, &weights[shRec][lr][shIn][0], nsmpl);  // input: convert to audio buffer
-                inBuf.copyFrom(0, 0, &weights(shRec,lr,shIn,0), nsmpl);  // input: convert to audio buffer
+                inBuf.copyFrom(0, 0, &weights[shRec][lr][shIn][0], nsmpl);  // input: convert to audio buffer
+//                inBuf.copyFrom(0, 0, &weights(shRec,lr,shIn,0), nsmpl);  // input: convert to audio buffer
                 resamplingSource.prepareToPlay(resampledLen, targetFs);
                 info.startSample = 0;
                 info.numSamples = resampledLen;
                 info.buffer = &resampledIRsBuf;
                 resamplingSource.getNextAudioBlock(info);
                 for(int smpl=0; smpl<resampledLen; smpl++)  // output: convert to boost multi_array
-//                    resampledWeights[shRec][lr][shIn][smpl] = resampledIrsBufReadPtr[smpl];
-                    resampledWeights(shRec,lr,shIn,smpl) = resampledIrsBufReadPtr[smpl];
+                   resampledWeights[shRec][lr][shIn][smpl] = resampledIrsBufReadPtr[smpl];
+                    // resampledWeights(shRec,lr,shIn,smpl) = resampledIrsBufReadPtr[smpl];
             }
         }
     }

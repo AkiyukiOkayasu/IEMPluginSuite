@@ -74,6 +74,12 @@ m_oscParams(m_parameters)
     m_parameters.addParameterListener(SHOrderID, this);
     m_parameters.addParameterListener(FFTSizeID, this);
     m_oscReceiver.addListener (this);
+    
+    srand(time(NULL));   // Initialization, should only be called once.
+    int r = rand() % 20;      // Returns a pseudo-random integer between 0 and RAND_MAX.
+    float a[r];
+    for (int idx=0; idx<19; idx++)
+        a[idx] = 0;
 }
 
 //==============================================================================

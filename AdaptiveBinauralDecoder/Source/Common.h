@@ -29,8 +29,6 @@
 #include <iostream>
 #include <exception>
 
-#define TEST_FLN "/Users/max/Library/Audio/Plug-Ins/VST/IEM/test.h5"
-
 
 
 /* Constants and indices */
