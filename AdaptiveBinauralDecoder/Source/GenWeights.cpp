@@ -184,7 +184,8 @@ void GenWeights::generate()
 
     HrirData hrir;
 
-    loadHRTF(hrir, m_sofa.getCharPointer());
+    if (loadHRTF(hrir, m_sofa.getCharPointer()) != 0)
+        throwBoostException(ERR_GENERIC_CRITICAL, "Failed to load HRTF.");
 
 
     Eigen::MatrixXcd HL(m_nbins, hrir.M);
@@ -664,11 +665,11 @@ void GenWeights::ifftAndSave(const String& filename,
 
     // dimension of records:
     const int rank (4);
-    const int dim1Len = (int)nshExp;  const String dim1Name = NcWeightsDimShExp;
+    const int dim1Len = (int)nshExp;  const String dim1Name = H5WeightsDimShExp;
     // other dimensions:
-    const int dim2Len = 2;              const String dim2Name = NcWeightsDimEars;
-    const int dim3Len = (int)nshIn;     const String dim3Name = NcWeightsDimShIn;
-    const int dim4Len = nfft;           const String dim4Name = NcWeightsDimBins;
+    const int dim2Len = 2;              const String dim2Name = H5WeightsDimEars;
+    const int dim3Len = (int)nshIn;     const String dim3Name = H5WeightsDimShIn;
+    const int dim4Len = nfft;           const String dim4Name = H5WeightsDimBins;
 
     // impulse responses are loaded record-wise
 //    float impulseResponses[dim2Len][dim3Len][dim4Len];
@@ -830,7 +831,7 @@ int GenWeights::h5_writeWeights(const Vec4Float &weights, const std::vector<hsiz
     H5Dclose(h5_dataset);
     H5Fclose(h5_file);
     
-    delete output;
+    delete[] output;
 
     return 0;
 }

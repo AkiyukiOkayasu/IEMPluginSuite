@@ -43,15 +43,9 @@
 #include <fstream>
 #include <complex.h>
 #include <fftw3.h>
-//#include <boost/multi_array.hpp>
 #include <boost/exception_ptr.hpp>
-
-
-//#include <netcdfcpp.h>
 #include <hdf5.h>
-//#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray2.hpp"
-//#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray3.hpp"
-//#include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray4.hpp"
+
 
 
 class GenWeights : public HRTFHandler,

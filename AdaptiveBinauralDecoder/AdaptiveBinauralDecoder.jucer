@@ -89,7 +89,7 @@
     </GROUP>
   </MAINGROUP>
   <EXPORTFORMATS>
-    <XCODE_MAC targetFolder="Builds/MacOSX" vst3Folder="~/SDKs/VST3_SDK/" extraLinkerFlags="/usr/local/lib/libboost_system.a /usr/local/lib/libboost_thread.a&#10;/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libnetcdf_c++.a /usr/local/lib/libnetcdf.a &#10;/opt/local/lib/libhdf5.a /opt/local/lib/libhdf5_hl.a&#10;-lz -ldl -lm -lcurl">
+    <XCODE_MAC targetFolder="Builds/MacOSX" vst3Folder="~/SDKs/VST3_SDK/" extraLinkerFlags="/usr/local/lib/libboost_system.a /usr/local/lib/libboost_thread.a&#10;/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libmysofa.a&#10;/opt/local/lib/libhdf5.a&#10;-lz -ldl -lm -lcurl">
       <CONFIGURATIONS>
         <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="H5AdaptiveBinauralDecoder"
                        osxArchitecture="Native" headerPath="/usr/local/include&#10;/opt/local/include&#10;"

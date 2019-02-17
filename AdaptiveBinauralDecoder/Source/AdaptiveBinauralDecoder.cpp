@@ -266,7 +266,7 @@ void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
 void AdaptiveBinauralDecoder::genWeights()
 {
     resetToDefaultsAndLoad(String(""));
-    String outFln = m_curSofa + NcWeightsEnding;
+    String outFln = m_curSofa + H5WeightsEnding;
     m_fileToLoadAfterGenWeights = outFln;
     m_genWeightsSPtr = unique_ptr<GenWeights>(new GenWeights(m_gwNfft, m_gwnbins, m_gwOrderMax, m_gwOrderMod, m_gwOrderOut, m_gwNumThreads, m_curSofa,  outFln, m_genWeightsSucceeded));
     m_genWeightsSPtr->addListener(this);

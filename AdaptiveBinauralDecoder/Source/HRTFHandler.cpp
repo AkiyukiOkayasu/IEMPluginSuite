@@ -55,126 +55,132 @@ HRTFHandler::~HRTFHandler()
     fftw_destroy_plan(m_fftwPlanBackward);
 }
 
+
+
+
 //==============================================================================
 // TODO: check receiver position and orientation
-void HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
+int HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
 {
-    NcError ncErr(NcError::verbose_nonfatal);
-
-    NcFile netcdfDataFile(sofaFile.getCharPointer(), NcFile::ReadOnly);
-    if (!netcdfDataFile.is_valid())
-        throwBoostException(ERR_INVALID_SOFA, String("Couldn't open file: ") += sofaFile);
-
-
-    data.M = netcdfDataFile.get_dim("M")->size(); // Number of measurements: 2707
-    data.R = netcdfDataFile.get_dim("R")->size(); // Number of receivers: 2 (num ears)
-    data.N = netcdfDataFile.get_dim("N")->size(); // Number of data samples describing one measurement: 128
-    data.E = netcdfDataFile.get_dim("E")->size(); // Number of emitters; must be integer greater than zero.
-    data.I = netcdfDataFile.get_dim("I")->size();
-    data.C = netcdfDataFile.get_dim("C")->size(); // always 3
-
-    NcVar *varFs;
-    if(!(varFs = netcdfDataFile.get_var("Data.SamplingRate")))
-        throwBoostException(ERR_INVALID_SOFA, "Couldn't read samplig rate.");
-    varFs->get(&data.fs,1);
-
+    int dim1, dim2, dim3;
+//    NcError ncErr(NcError::verbose_nonfatal);
+    int err;
+    MYSOFA_HRTF* hrtf = nullptr;
+    
+    hrtf = mysofa_load(sofaFile.getCharPointer(), &err);
+    if (hrtf == nullptr)
+        return err;
+  
+    data.M = hrtf->M; // Number of measurements
+    data.R = hrtf->R; // Number of receivers: 2 (num ears)
+    data.N = hrtf->N; // Number of data samples describing one measurement
+    data.E = hrtf->E; // Number of emitters
+    data.I = hrtf->I;
+    data.C = hrtf->C; // always 3
+    
+    
+    // TODO: implement resampling
+    // get sampling frequency
+    if(hrtf->DataSamplingRate.elements != 1)
+        throwBoostException(ERR_INVALID_SOFA, "SOFA file has invalid sampling rate.");
+    data.fs = hrtf->DataSamplingRate.values[0];
+    
+    if (data.fs!=WeightsGenerationSampleRate)
+        if(!mysofa_resample(hrtf, WeightsGenerationSampleRate))
+            throwBoostException(ERR_INVALID_SOFA, "Resampling not possible.");
+    
     /* check file */
     if ((data.R!=2) || (data.E!=1) || (data.I!=1) || (data.C!=3))
         throwBoostException(ERR_INVALID_DIMENSIONS, "SOFA file has invalid dimensions.");
+    
 
-    // TODO: resample if needed
-    if (data.fs!=WeightsGenerationSampleRate)
-        throwBoostException(ERR_INVALID_SOFA_FS, "Invalid sampling rate.");
-
-
-    boost::multi_array<double, 2> srcPos(boost::extents[data.M][data.C]);
-    boost::multi_array<double, 3> recPos(boost::extents[data.R][data.C][data.I]);
-
-    /* Receiver positions */
-    NcVar *varRecPos;
-    if(!(varRecPos = netcdfDataFile.get_var(NetcdfVarRecPos))) {
-        throwBoostException(ERR_INVALID_SOFA, "Couldn't read receiver position");
-    }
-
-    varRecPos->get(&recPos[0][0][0],data.R,data.C,data.I);
-
+//    boost::multi_array<double, 2> srcPos(boost::extents[data.M][data.C]);
+//    boost::multi_array<double, 3> recPos(boost::extents[data.R][data.C][data.I]);
+//
+    
+    
     const int nEars = 2;
-    boost::multi_array<double, 2> recPosLR(boost::extents[nEars][data.C]);
-    recPosLR[0][0] = recPos[0][0][0];
-    recPosLR[0][1] = recPos[0][1][0];
-    recPosLR[0][2] = recPos[0][2][0];
-    recPosLR[1][0] = recPos[1][0][0];
-    recPosLR[1][1] = recPos[1][1][0];
-    recPosLR[1][2] = recPos[1][2][0];
+//    boost::multi_array<double, 2> recPosLR(boost::extents[nEars][data.C]);
 
-    /* Convert to cartesian if necessary */
-    if(NcAttSpherical.compareIgnoreCase(varRecPos->get_att("Type")->values()->as_string(0)) == 0) {
-        // TODO: check units
-        netcdfSph2Cart(recPosLR, nEars, varRecPos->get_att("Units"), "setRadiusToOne");
+    
+    mysofa_tospherical(hrtf); // got to spherical coordinats to normalize radius
+    
+    // check if unit is degree
+    char queryAttUnits[] = "Units";
+    String units (mysofa_getAttribute(hrtf->ReceiverPosition.attributes, queryAttUnits));
+    cout << "query unit: " << units << endl;
+    if((0 == NcAttDegreeDegreeMeterSpelling1.compareIgnoreCase(units))
+       || (0 == NcAttDegreeDegreeMeterSpelling2.compareIgnoreCase(units)))
+        cout << "Unit is degree" << endl;
+    
+    char queryAttType[] = "Type";
+    cout << "units attribute: " << mysofa_getAttribute(hrtf->ReceiverPosition.attributes, queryAttType) << endl;
+    
+    // TODO check units
+    // TODO check if radius is 1
+    
+    // set radius to one befor convert to cart
+    const int radiusIdx = 2;
+    if(0==NcAttSpherical.compareIgnoreCase(mysofa_getAttribute(hrtf->ReceiverPosition.attributes, queryAttType))) {
+        dim1 = static_cast<int>(data.M);
+        dim2 = static_cast<int>(data.C);
+        for (int d1=0; d1<dim1; d1++) {
+            hrtf->SourcePosition.values[d1*dim2 + radiusIdx] = 1;
+        }
     }
-
-    /* write vEars into matrix */
+    mysofa_tocartesian(hrtf); // try to convert to cartesion always!
+    
     data.vEarL.resize(data.C);
     data.vEarR.resize(data.C);
-    for (int xyz=0; xyz<data.C; xyz++) {
-        data.vEarL(xyz) = recPosLR[0][xyz];
-        data.vEarR(xyz) = recPosLR[1][xyz];
+    dim1 = static_cast<int>(data.R);
+    dim2 = static_cast<int>(data.C);
+    for (int d2=0; d2<dim2; d2++) {
+        data.vEarL(d2)=  hrtf->ReceiverPosition.values[0*data.C + d2];
+        data.vEarR(d2) = hrtf->ReceiverPosition.values[1*data.C + d2];
     }
 
-    /* Source positions */
-    NcVar *varSrcPos;
-    if(!(varSrcPos = netcdfDataFile.get_var(NetcdfVarSrcPos)))
-        throwBoostException(ERR_INVALID_SOFA, "Couldn't read source position");
-    varSrcPos->get(&srcPos[0][0],data.M,data.C);
 
-    /* Convert to cartesian if necessary */
-    if(NcAttSpherical.compareIgnoreCase(varSrcPos->get_att("Type")->values()->as_string(0)) == 0) {
-        netcdfSph2Cart(srcPos, (int)data.M, varSrcPos->get_att("Units"), "setRadiusToOne");
-    }
-
-    /* write hdirs into matrix */
     data.hdirs.resize(data.M, data.C);
-    for(int m=0; m<data.M; m++) {
-        for (int xyz=0; xyz<data.C; xyz++) {
-            data.hdirs(m,xyz) = srcPos[m][xyz];
-        }
+    dim1 = static_cast<int>(data.M);
+    dim2 = static_cast<int>(data.C);
+    for (int d1=0; d1<dim1; d1++) {
+        for (int d2=0; d2<dim2; d2++)
+            data.hdirs(d1, d2) = hrtf->SourcePosition.values[d1*dim2 + d2];
     }
-
-    /* Impulse responses*/
-
-    NcVar *varIr;
-    if(!(varIr = netcdfDataFile.get_var(NetcdfVarHRIR)))
-        throwBoostException(ERR_INVALID_SOFA, "Couldn't read impulse responses");
-
-    // get IR from file
-    boost::multi_array<double, 3> irarray(boost::extents[data.M][data.R][data.N]);
-    varIr->get(&irarray[0][0][0], data.M, data.R, data.N);
-
-    // write IRs into matrices
+    
+    
     data.hL.resize(data.N,data.M);
     data.hR.resize(data.N,data.M);
-    for (int c1=0; c1<data.M; c1++) {
-        for (int c3=0; c3<data.N; c3++) {
-            data.hL(c3,c1) = irarray[c1][0][c3];
-            data.hR(c3,c1) = irarray[c1][1][c3];
+    dim1 = static_cast<int>(data.M);
+    dim2 = nEars;
+    dim3 = static_cast<int>(data.N);
+    int d2;
+    for (int d1=0; d1<dim1; d1++) {
+        for (int d3=0; d3<dim3; d3++) {
+            d2 = 0;
+            data.hL(d3, d1) = hrtf->DataIR.values[d1*dim2*dim3 + d2*dim3 + d3];
+            d2 = 1;
+            data.hR(d3, d1) = hrtf->DataIR.values[d1*dim2*dim3 + d2*dim3 + d3];
+            
         }
     }
-
+    
+    
     // normalization
-
+    
     if (NormalizeHRTF) {
         double totalmax = 0;
         double lastmax = 0;
-
+        
         // find total maximum
         for(int m=0; m<data.M; m++) {
             totalmax = max(data.hL.col(m).cwiseAbs().maxCoeff(), data.hR.col(m).cwiseAbs().maxCoeff());
             totalmax = max(lastmax, totalmax);
         }
-
+        
         // downscale by a constant
         totalmax *= pow(10., NormalizationOffsetdB/20.);
-
+        
         // normalize
         for(int m=0; m<data.M; m++) {
             for (int n=0; n<data.N; n++) {
@@ -183,7 +189,203 @@ void HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
             }
         }
     }
+
+    return 0;
 }
+
+
+#if 0
+//void HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
+//{
+//    NcError ncErr(NcError::verbose_nonfatal);
+//    
+//    NcFile netcdfDataFile(sofaFile.getCharPointer(), NcFile::ReadOnly);
+//    if (!netcdfDataFile.is_valid())
+//        throwBoostException(ERR_INVALID_SOFA, String("Couldn't open file: ") += sofaFile);
+//    
+//    
+//    data.M = netcdfDataFile.get_dim("M")->size(); // Number of measurements: 2707
+//    data.R = netcdfDataFile.get_dim("R")->size(); // Number of receivers: 2 (num ears)
+//    data.N = netcdfDataFile.get_dim("N")->size(); // Number of data samples describing one measurement: 128
+//    data.E = netcdfDataFile.get_dim("E")->size(); // Number of emitters; must be integer greater than zero.
+//    data.I = netcdfDataFile.get_dim("I")->size();
+//    data.C = netcdfDataFile.get_dim("C")->size(); // always 3
+//    
+//    NcVar *varFs;
+//    if(!(varFs = netcdfDataFile.get_var("Data.SamplingRate")))
+//        throwBoostException(ERR_INVALID_SOFA, "Couldn't read samplig rate.");
+//    varFs->get(&data.fs,1);
+//    
+//    /* check file */
+//    if ((data.R!=2) || (data.E!=1) || (data.I!=1) || (data.C!=3))
+//        throwBoostException(ERR_INVALID_DIMENSIONS, "SOFA file has invalid dimensions.");
+//    
+//    // TODO: resample if needed
+//    if (data.fs!=WeightsGenerationSampleRate)
+//        throwBoostException(ERR_INVALID_SOFA_FS, "Invalid sampling rate.");
+//    
+//    
+//    boost::multi_array<double, 2> srcPos(boost::extents[data.M][data.C]);
+//    boost::multi_array<double, 3> recPos(boost::extents[data.R][data.C][data.I]);
+//    
+//    /* Receiver positions */
+//    NcVar *varRecPos;
+//    if(!(varRecPos = netcdfDataFile.get_var(NetcdfVarRecPos))) {
+//        throwBoostException(ERR_INVALID_SOFA, "Couldn't read receiver position");
+//    }
+//    
+//    varRecPos->get(&recPos[0][0][0],data.R,data.C,data.I);
+//    
+//    const int nEars = 2;
+//    boost::multi_array<double, 2> recPosLR(boost::extents[nEars][data.C]);
+//    recPosLR[0][0] = recPos[0][0][0];
+//    recPosLR[0][1] = recPos[0][1][0];
+//    recPosLR[0][2] = recPos[0][2][0];
+//    recPosLR[1][0] = recPos[1][0][0];
+//    recPosLR[1][1] = recPos[1][1][0];
+//    recPosLR[1][2] = recPos[1][2][0];
+//    
+//    /* Convert to cartesian if necessary */
+//    if(NcAttSpherical.compareIgnoreCase(varRecPos->get_att("Type")->values()->as_string(0)) == 0) {
+//        // TODO: check units
+//        netcdfSph2Cart(recPosLR, nEars, varRecPos->get_att("Units"), "setRadiusToOne");
+//    }
+//    
+//    /* write vEars into matrix */
+//    data.vEarL.resize(data.C);
+//    data.vEarR.resize(data.C);
+//    for (int xyz=0; xyz<data.C; xyz++) {
+//        data.vEarL(xyz) = recPosLR[0][xyz];
+//        data.vEarR(xyz) = recPosLR[1][xyz];
+//    }
+//    
+//    /* Source positions */
+//    NcVar *varSrcPos;
+//    if(!(varSrcPos = netcdfDataFile.get_var(NetcdfVarSrcPos)))
+//        throwBoostException(ERR_INVALID_SOFA, "Couldn't read source position");
+//    varSrcPos->get(&srcPos[0][0],data.M,data.C);
+//    
+//    /* Convert to cartesian if necessary */
+//    if(NcAttSpherical.compareIgnoreCase(varSrcPos->get_att("Type")->values()->as_string(0)) == 0) {
+//        netcdfSph2Cart(srcPos, (int)data.M, varSrcPos->get_att("Units"), "setRadiusToOne");
+//    }
+//    
+//    /* write hdirs into matrix */
+//    data.hdirs.resize(data.M, data.C);
+//    for(int m=0; m<data.M; m++) {
+//        for (int xyz=0; xyz<data.C; xyz++) {
+//            data.hdirs(m,xyz) = srcPos[m][xyz];
+//        }
+//    }
+//    
+//    /* Impulse responses*/
+//    
+//    NcVar *varIr;
+//    if(!(varIr = netcdfDataFile.get_var(NetcdfVarHRIR)))
+//        throwBoostException(ERR_INVALID_SOFA, "Couldn't read impulse responses");
+//    
+//    // get IR from file
+//    boost::multi_array<double, 3> irarray(boost::extents[data.M][data.R][data.N]);
+//    varIr->get(&irarray[0][0][0], data.M, data.R, data.N);
+//    
+//    // write IRs into matrices
+//    data.hL.resize(data.N,data.M);
+//    data.hR.resize(data.N,data.M);
+//    for (int c1=0; c1<data.M; c1++) {
+//        for (int c3=0; c3<data.N; c3++) {
+//            data.hL(c3,c1) = irarray[c1][0][c3];
+//            data.hR(c3,c1) = irarray[c1][1][c3];
+//        }
+//    }
+//    
+//    // normalization
+//    
+//    if (NormalizeHRTF) {
+//        double totalmax = 0;
+//        double lastmax = 0;
+//        
+//        // find total maximum
+//        for(int m=0; m<data.M; m++) {
+//            totalmax = max(data.hL.col(m).cwiseAbs().maxCoeff(), data.hR.col(m).cwiseAbs().maxCoeff());
+//            totalmax = max(lastmax, totalmax);
+//        }
+//        
+//        // downscale by a constant
+//        totalmax *= pow(10., NormalizationOffsetdB/20.);
+//        
+//        // normalize
+//        for(int m=0; m<data.M; m++) {
+//            for (int n=0; n<data.N; n++) {
+//                data.hL(n,m) /= totalmax;
+//                data.hR(n,m) /= totalmax;
+//            }
+//        }
+//    }
+//}
+//
+//
+//void HRTFHandler::netcdfSph2Cart(boost::multi_array<double, 2>& coord, int numEntries, const NcAtt *units, string normalization) const
+//{
+//    double azi, ele, rad, x, y, z;
+//    
+//    if(!NcAttDegreeDegreeMeterSpelling1.compareIgnoreCase(units->values()->as_string(0))
+//       || !NcAttDegreeDegreeMeterSpelling2.compareIgnoreCase(units->values()->as_string(0))) {
+//        for(int n=0; n<numEntries; n++) {
+//            azi = 2.*M_PI/360. * coord[n][0];
+//            ele = 2.*M_PI/360. * (90-coord[n][1]);
+//            /* normalization */
+//            if (normalization.compare("setRadiusToOne") == 0) {
+//                rad = 1;
+//            }
+//            else if (normalization.compare("none") == 0) {
+//                rad = coord[n][2];
+//            }
+//            else if (normalization.compare("norm") == 0) {
+//                rad = coord[n][2];
+//            }
+//            else if (normalization.compare("norm") == 0) {
+//                rad = coord[n][2];
+//            }
+//            else {
+//                throwBoostException(ERR_INVALID_ARGUMENT, normalization);
+//            }
+//            x = rad * std::cos(azi) * std::sin(ele);
+//            y = rad * std::sin(azi) * std::sin(ele);
+//            z = rad * cos(ele);
+//            
+//            /* normalization */
+//            if (normalization.compare("maxabs") == 0) {
+//                double divideby = std::max(std::max(std::abs(x), std::abs(y)), std::abs(z)); // max(abs)
+//                x /= divideby;
+//                y /= divideby;
+//                z /= divideby;
+//            }
+//            else if (normalization.compare("norm") == 0) {
+//                double divideby = std::sqrt(std::pow(x,2)+std::pow(y,2)+std::pow(z,2)); // norm
+//                x /= divideby;
+//                y /= divideby;
+//                z /= divideby;
+//            }
+//            else if (normalization.compare("setRadiusToOne") == 0) {
+//                /* do nothing */
+//            }
+//            else if (normalization.compare("none") == 0) {
+//                /* do nothing */
+//            }
+//            else {
+//                throwBoostException(ERR_INVALID_ARGUMENT, normalization);
+//            }
+//            
+//            coord[n][0] = x;
+//            coord[n][1] = y;
+//            coord[n][2] = z;
+//        }
+//    }
+//    else {
+//        throwBoostException(ERR_INVALID_ARGUMENT, units->values()->as_string(0));
+//    }
+//}
+#endif
 
 
 //==============================================================================
@@ -408,65 +610,66 @@ void HRTFHandler::addInterpolatedPoints(Eigen::MatrixXcd& HL, Eigen::MatrixXcd& 
 }
 
 
-//==============================================================================
-void HRTFHandler::netcdfSph2Cart(boost::multi_array<double, 2>& coord, int numEntries, const NcAtt *units, string normalization) const
-{
-    double azi, ele, rad, x, y, z;
+////==============================================================================
+//void HRTFHandler::netcdfSph2Cart(boost::multi_array<double, 2>& coord, int numEntries, const NcAtt *units, string normalization) const
+//{
+//    double azi, ele, rad, x, y, z;
+//
+//    if(!NcAttDegreeDegreeMeterSpelling1.compareIgnoreCase(units->values()->as_string(0))
+//       || !NcAttDegreeDegreeMeterSpelling2.compareIgnoreCase(units->values()->as_string(0))) {
+//        for(int n=0; n<numEntries; n++) {
+//            azi = 2.*M_PI/360. * coord[n][0];
+//            ele = 2.*M_PI/360. * (90-coord[n][1]);
+//            /* normalization */
+//            if (normalization.compare("setRadiusToOne") == 0) {
+//                rad = 1;
+//            }
+//            else if (normalization.compare("none") == 0) {
+//                rad = coord[n][2];
+//            }
+//            else if (normalization.compare("norm") == 0) {
+//                rad = coord[n][2];
+//            }
+//            else if (normalization.compare("norm") == 0) {
+//                rad = coord[n][2];
+//            }
+//            else {
+//                throwBoostException(ERR_INVALID_ARGUMENT, normalization);
+//            }
+//            x = rad * std::cos(azi) * std::sin(ele);
+//            y = rad * std::sin(azi) * std::sin(ele);
+//            z = rad * cos(ele);
+//
+//            /* normalization */
+//            if (normalization.compare("maxabs") == 0) {
+//                double divideby = std::max(std::max(std::abs(x), std::abs(y)), std::abs(z)); // max(abs)
+//                x /= divideby;
+//                y /= divideby;
+//                z /= divideby;
+//            }
+//            else if (normalization.compare("norm") == 0) {
+//                double divideby = std::sqrt(std::pow(x,2)+std::pow(y,2)+std::pow(z,2)); // norm
+//                x /= divideby;
+//                y /= divideby;
+//                z /= divideby;
+//            }
+//            else if (normalization.compare("setRadiusToOne") == 0) {
+//                /* do nothing */
+//            }
+//            else if (normalization.compare("none") == 0) {
+//                /* do nothing */
+//            }
+//            else {
+//                throwBoostException(ERR_INVALID_ARGUMENT, normalization);
+//            }
+//
+//            coord[n][0] = x;
+//            coord[n][1] = y;
+//            coord[n][2] = z;
+//        }
+//    }
+//    else {
+//        throwBoostException(ERR_INVALID_ARGUMENT, units->values()->as_string(0));
+//    }
+//}
 
-    if(!NcAttDegreeDegreeMeterSpelling1.compareIgnoreCase(units->values()->as_string(0))
-       || !NcAttDegreeDegreeMeterSpelling2.compareIgnoreCase(units->values()->as_string(0))) {
-        for(int n=0; n<numEntries; n++) {
-            azi = 2.*M_PI/360. * coord[n][0];
-            ele = 2.*M_PI/360. * (90-coord[n][1]);
-            /* normalization */
-            if (normalization.compare("setRadiusToOne") == 0) {
-                rad = 1;
-            }
-            else if (normalization.compare("none") == 0) {
-                rad = coord[n][2];
-            }
-            else if (normalization.compare("norm") == 0) {
-                rad = coord[n][2];
-            }
-            else if (normalization.compare("norm") == 0) {
-                rad = coord[n][2];
-            }
-            else {
-                throwBoostException(ERR_INVALID_ARGUMENT, normalization);
-            }
-            x = rad * std::cos(azi) * std::sin(ele);
-            y = rad * std::sin(azi) * std::sin(ele);
-            z = rad * cos(ele);
-
-            /* normalization */
-            if (normalization.compare("maxabs") == 0) {
-                double divideby = std::max(std::max(std::abs(x), std::abs(y)), std::abs(z)); // max(abs)
-                x /= divideby;
-                y /= divideby;
-                z /= divideby;
-            }
-            else if (normalization.compare("norm") == 0) {
-                double divideby = std::sqrt(std::pow(x,2)+std::pow(y,2)+std::pow(z,2)); // norm
-                x /= divideby;
-                y /= divideby;
-                z /= divideby;
-            }
-            else if (normalization.compare("setRadiusToOne") == 0) {
-                /* do nothing */
-            }
-            else if (normalization.compare("none") == 0) {
-                /* do nothing */
-            }
-            else {
-                throwBoostException(ERR_INVALID_ARGUMENT, normalization);
-            }
-
-            coord[n][0] = x;
-            coord[n][1] = y;
-            coord[n][2] = z;
-        }
-    }
-    else {
-        throwBoostException(ERR_INVALID_ARGUMENT, units->values()->as_string(0));
-    }
-}

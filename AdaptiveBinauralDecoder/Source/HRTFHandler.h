@@ -28,11 +28,10 @@
 #include "thirdparty/t57-1683.h"
 
 #include "../../resources/Eigen/Eigenvalues"
-#include <netcdfcpp.h>
+#include <mysofa.h>
 #include <fstream>
 #include <complex.h>
 #include <fftw3.h>
-#include <boost/multi_array.hpp>
 #include <boost/exception_ptr.hpp>
 
 
@@ -55,9 +54,12 @@ protected:
     const String NcAttRad = "radians";
     const String NcAttMeterSpelling1 = "meter";
     const String NcAttMeterSpelling2 = "metre";
-    const NcToken NetcdfVarSrcPos = "SourcePosition";
-    const NcToken NetcdfVarRecPos = "ReceiverPosition";
-    const NcToken NetcdfVarHRIR = "Data.IR";
+//    const NcToken NetcdfVarSrcPos = "SourcePosition";
+//    const NcToken NetcdfVarRecPos = "ReceiverPosition";
+//    const NcToken NetcdfVarHRIR = "Data.IR";
+    const String NetcdfVarSrcPos = "SourcePosition";
+    const String NetcdfVarRecPos = "ReceiverPosition";
+    const String NetcdfVarHRIR = "Data.IR";
 
 
     struct HrirData {
@@ -82,7 +84,8 @@ protected:
 
     virtual void throwBoostException(const String msg, const String info) const = 0;
 
-    void loadHRTF(HrirData& data, String sofaFile) const;
+    int loadHRTF(HrirData& data, String sofaFile) const;
+//    void loadHRTF(HrirData& data, String sofaFile) const;
 
     void loadTDesign(Eigen::MatrixXd& tDesign, String filename) const;
     void loadT57Design(Eigen::MatrixXd& tDesign) const;
@@ -99,8 +102,8 @@ protected:
 
     
 
-    void netcdfSph2Cart(boost::multi_array<double, 2>& coord, int numEntries, const NcAtt *units,
-                        std::string normalization) const;
+//    void netcdfSph2Cart(boost::multi_array<double, 2>& coord, int numEntries, const NcAtt *units,
+//                        std::string normalization) const;
     
 
 

@@ -239,7 +239,7 @@ bool BinauralAudioProcessorEditor::fillPresetComboBox(File dir, String selectFln
 {
     if (dir.getFullPathName().isNotEmpty()) {
         cout << "editor: fill preset combo box." << endl;
-        Array<File> presets = dir.findChildFiles(File::findFiles, false, NcWeightsWildcard);
+        Array<File> presets = dir.findChildFiles(File::findFiles, false, H5WeightsWildcard);
         if (!presets.isEmpty()) {
             presets.sort();
             m_cbSelPreset->clear();

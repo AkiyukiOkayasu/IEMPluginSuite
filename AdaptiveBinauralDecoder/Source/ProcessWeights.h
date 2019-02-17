@@ -25,13 +25,7 @@
 
 #include "Common.h"
 #include <fftw3.h>
-#include <netcdfcpp.h>
-//#include "boost/multi_array.hpp"
 #include <hdf5.h>
-
-// #include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray2.hpp"
-// #include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray3.hpp"
-// #include "thirdparty/c_arrays/nik-mdarray-hpp/nik-mdarray4.hpp"
 
 #define READ_WEIGHTS_RECORD_WISE false
 

@@ -60,17 +60,17 @@ const int Z    = 2; //!< Index for the z component of the intensity or direction
 
 /* Weights file naming */
 
-const String NcWeightsEnding          = ".nc";
-const String NcWeightsWildcard        = "*.nc";
+const String H5WeightsEnding          = ".h5";
+const String H5WeightsWildcard        = "*.h5";
 const String SofaWildcard             = "*.sofa";
-const String NcWeightsDimBins         = "frequencyBins";
-const String NcWeightsDimShIn         = "shInput";
-const String NcWeightsDimShExp        = "shMax";
-const String NcWeightsDimEars         = "ears";
-const String NcWeightsVarWeights      = "weights";
-const String NcWeightsAttFs           = "sampling_frequency";
-const String NcWeightsAttExpOrder     = "expansion_order";
-const String NcWeightsAttOrderIn      = "max_input_order";
+const String H5WeightsDimBins         = "impulseResponseLength";
+const String H5WeightsDimShIn         = "inputNumSH";
+const String H5WeightsDimShExp        = "weightsNumSH";
+const String H5WeightsDimEars         = "numEars";
+const String H5WeightsVarWeights      = "weights";
+const String H5WeightsAttFs           = "samplingFrequency";
+const String H5WeightsAttExpOrder     = "weightsExpOrder";
+const String H5WeightsAttOrderIn      = "inputOrder";
 
 
 /* Algorithm constants (that are not supposed to be changed) */

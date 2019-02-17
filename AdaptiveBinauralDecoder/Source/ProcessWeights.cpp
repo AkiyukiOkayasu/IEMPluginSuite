@@ -147,7 +147,7 @@ void ProcessWeights::loadWeightsFromFile(const String& fln, const int padded_len
 // int& orderIn, int& orderMax, int& nEars, const String& fln, const int pad,  const int fsUser) const;
 {
     
-    NcError ncErr(NcError::verbose_nonfatal);
+//    NcError ncErr(NcError::verbose_nonfatal);
     
     /*
      dim order: ears, shExp, shInput, frequencyBins
@@ -336,6 +336,8 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
      * Open the file and the dataset.
      */
     h5_file = H5Fopen(fln.getCharPointer(), H5F_ACC_RDONLY, H5P_DEFAULT);
+    if (h5_file < 0)
+        throw MyException(ERR_GENERIC_IGNORE, "h5_status_n");
     h5_dataset = H5Dopen2(h5_file, dataset_name.getCharPointer(), H5P_DEFAULT);
     
     /*
@@ -356,6 +358,13 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
     h5_dataspace = H5Dget_space(h5_dataset);    /* dataspace handle */
     h5_rank      = H5Sget_simple_extent_ndims(h5_dataspace);
     h5_status_n  = H5Sget_simple_extent_dims(h5_dataspace, h5_dims_in.data(), NULL);
+    
+    // TODO
+    if (h5_status_n < 0)
+        throw MyException(ERR_GENERIC_IGNORE, "h5_status_n");
+    
+    
+    
     printf("rank %d, dimensions %lu x %lu \n", h5_rank,
            (unsigned long)(h5_dims_in[0]), (unsigned long)(h5_dims_in[1]));
     cout << "dims: "<< h5_dims_in.at(0) << " " << h5_dims_in.at(1) << " " << h5_dims_in.at(2) << " "<< h5_dims_in.at(3) << endl;
@@ -383,7 +392,8 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
     
 //    h5_err_status = H5Dread(h5_dataset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, &md_weights(0,0,0,0));
     h5_err_status = H5Dread(h5_dataset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, input);
-    
+    if (h5_err_status < 0)
+        throw MyException(ERR_GENERIC_IGNORE, "h5_err_status");
 
     for (int d1=0; d1<meta.nshExp; d1++) {
         for (int d2=0; d2<meta.nEars; d2++) {
@@ -412,7 +422,7 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
     //    H5Sclose(memspace);
     H5Fclose(h5_file);
     
-    delete input;
+    delete[] input;
 }
 
 
@@ -448,7 +458,7 @@ int ProcessWeights::resampleWeights(const Vec4Float &weights,   Vec4Float &resam
                 info.numSamples = resampledLen;
                 info.buffer = &resampledIRsBuf;
                 resamplingSource.getNextAudioBlock(info);
-                for(int smpl=0; smpl<resampledLen; smpl++)  // output: convert to boost multi_array
+                for(int smpl=0; smpl<resampledLen; smpl++)  
                    resampledWeights[shRec][lr][shIn][smpl] = resampledIrsBufReadPtr[smpl];
                     // resampledWeights(shRec,lr,shIn,smpl) = resampledIrsBufReadPtr[smpl];
             }
