@@ -63,14 +63,25 @@ const int Z    = 2; //!< Index for the z component of the intensity or direction
 const String H5WeightsEnding          = ".h5";
 const String H5WeightsWildcard        = "*.h5";
 const String SofaWildcard             = "*.sofa";
-const String H5WeightsDimBins         = "impulseResponseLength";
-const String H5WeightsDimShIn         = "inputNumSH";
-const String H5WeightsDimShExp        = "weightsNumSH";
-const String H5WeightsDimEars         = "numEars";
+//const String H5WeightsDimBins         = "impulseResponseLength";
+//const String H5WeightsDimShIn         = "inputNumSH";
+//const String H5WeightsDimShExp        = "weightsNumSH";
+//const String H5WeightsDimEars         = "numEars";
 const String H5WeightsVarWeights      = "weights";
 const String H5WeightsAttFs           = "samplingFrequency";
 const String H5WeightsAttExpOrder     = "weightsExpOrder";
 const String H5WeightsAttOrderIn      = "inputOrder";
+const String H5WeightsAttInfo         = "info";
+
+struct WeightsMeta {
+    int nshExp {-1};
+    int nEars {-1};
+    int nshIn {-1};
+    int nsmpls {-1};
+    int fs {-1};
+    int orderIn {-1};
+    int orderExp {-1};
+};
 
 
 /* Algorithm constants (that are not supposed to be changed) */
@@ -219,14 +230,13 @@ public:
 #define ERR_INVALID_SOFA         "Invalid sofa file"
 #define ERR_INVALID_SOFA_FS      "Sampling frequency of HRTF must be 48 kHz"
 #define ERR_SOFA_FORMAT          "Sofa format error"
-#define ERR_COULDNT_WRITE_NCDF   "Couldn't write netcdf"
 #define ERR_INVALID_WEIGHTS_File "Invalid weights file"
 #define ERR_INVALID_T_DESIGN     "Invalid t-design file"
 #define ERR_INVALID_BASE         "No valid vector base found"
 #define ERR_BAD_CONSTRAINT       "Could not satisfy constraints (ignored - " \
                                  "probably caused by a insufficient measurement " \
                                  "point density of the HRTF)."
-#define ERR_NETCDF               "netCDF error"
+#define ERR_WRITE                "Could not write file"
 
 
 

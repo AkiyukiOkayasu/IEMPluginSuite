@@ -81,14 +81,12 @@ private:
                                   const int L, const int P, const int Q, const int S, const int nbins,
                                   const Eigen::MatrixXd& svecs) const;
 
-    void ifftAndSave(const String& filename,
-                                            const std::vector<Eigen::MatrixXcd>& leftB,
-                                            const std::vector<Eigen::MatrixXcd>& rightB,
-                                            int nfft, int nbins);
+    void ifftAndSave(const String& filename, const std::vector<Eigen::MatrixXcd>& leftB,
+                    const std::vector<Eigen::MatrixXcd>& rightB, int nfft, int nbins);
 
     void throwBoostException(const String msg, const String info) const override;
     
-    int h5_writeWeights(const Vec4Float &weights, const std::vector<hsize_t> &dims, const String &fln) const;
+    int h5_writeWeights(const Vec4Float &weights, const WeightsMeta &meta, const String &fln) const;
 
     /* Algorithm Parameters */
     const int m_nfft;

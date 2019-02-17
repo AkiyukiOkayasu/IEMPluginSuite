@@ -54,12 +54,6 @@ protected:
     const String NcAttRad = "radians";
     const String NcAttMeterSpelling1 = "meter";
     const String NcAttMeterSpelling2 = "metre";
-//    const NcToken NetcdfVarSrcPos = "SourcePosition";
-//    const NcToken NetcdfVarRecPos = "ReceiverPosition";
-//    const NcToken NetcdfVarHRIR = "Data.IR";
-    const String NetcdfVarSrcPos = "SourcePosition";
-    const String NetcdfVarRecPos = "ReceiverPosition";
-    const String NetcdfVarHRIR = "Data.IR";
 
 
     struct HrirData {
@@ -75,9 +69,9 @@ protected:
         long I; // always 1
         long C; // always 3
         int fs; // sampling frequency
-        Eigen::VectorXd vEarL;
-        Eigen::VectorXd vEarR;
-        Eigen::MatrixXd hdirs;
+        Eigen::VectorXd recPosLeftEar;
+        Eigen::VectorXd recPosRightEar;
+        Eigen::MatrixXd sourcePositions;
         Eigen::MatrixXd hL;
         Eigen::MatrixXd hR;
     };
@@ -85,7 +79,6 @@ protected:
     virtual void throwBoostException(const String msg, const String info) const = 0;
 
     int loadHRTF(HrirData& data, String sofaFile) const;
-//    void loadHRTF(HrirData& data, String sofaFile) const;
 
     void loadTDesign(Eigen::MatrixXd& tDesign, String filename) const;
     void loadT57Design(Eigen::MatrixXd& tDesign) const;
@@ -99,12 +92,6 @@ protected:
 
     void addInterpolatedPoints(Eigen::MatrixXcd& HL, Eigen::MatrixXcd& HR,
                                Eigen::MatrixXd& coord, const Eigen::MatrixXd& tDesign) const;
-
-    
-
-//    void netcdfSph2Cart(boost::multi_array<double, 2>& coord, int numEntries, const NcAtt *units,
-//                        std::string normalization) const;
-    
 
 
 private:

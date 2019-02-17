@@ -89,8 +89,8 @@ m_succeededFlag(&succeededFlag)
     /* FFTW */
     m_timeFFTW         = (double *)       fftw_malloc(sizeof(double) * m_nfft);
     m_freqFFTW         = (fftw_complex *) fftw_malloc(sizeof(fftw_complex) * m_nfft);
-    m_fftwPlanForward  = fftw_plan_dft_r2c_1d((int)m_nfft, m_timeFFTW, m_freqFFTW, FFTW_ESTIMATE);
-    m_fftwPlanBackward = fftw_plan_dft_c2r_1d((int)m_nfft,  m_freqFFTW, m_timeFFTW, FFTW_ESTIMATE);
+    m_fftwPlanForward  = fftw_plan_dft_r2c_1d(static_cast<int>(m_nfft), m_timeFFTW, m_freqFFTW, FFTW_ESTIMATE);
+    m_fftwPlanBackward = fftw_plan_dft_c2r_1d(static_cast<int>(m_nfft),  m_freqFFTW, m_timeFFTW, FFTW_ESTIMATE);
 
     /* threadpool */
     /* if number of threads is 0, we still need one partition to process: */
@@ -236,7 +236,7 @@ void GenWeights::generate()
     if (threadShouldExit())
         return;
 
-    addInterpolatedPoints(HL, HR, hrir.hdirs, tDesign);
+    addInterpolatedPoints(HL, HR, hrir.sourcePositions, tDesign);
 
     /* ------- modify HRTFs */
 
@@ -248,12 +248,12 @@ void GenWeights::generate()
         return;
 
 
-    Eigen::MatrixXcd HmL(m_nbins, hrir.hdirs.rows());
-    Eigen::MatrixXcd HmR(m_nbins, hrir.hdirs.rows());
+    Eigen::MatrixXcd HmL(m_nbins, hrir.sourcePositions.rows());
+    Eigen::MatrixXcd HmR(m_nbins, hrir.sourcePositions.rows());
 
-    HRTFCompensateLinearPhase(HmL, HL, hrir.vEarL, hrir.hdirs, HRTFModCutoffFreq, m_nbins, m_nfft,
+    HRTFCompensateLinearPhase(HmL, HL, hrir.recPosLeftEar, hrir.sourcePositions, HRTFModCutoffFreq, m_nbins, m_nfft,
         WeightsGenerationSampleRate);
-    HRTFCompensateLinearPhase(HmR, HR, hrir.vEarR, hrir.hdirs, HRTFModCutoffFreq, m_nbins, m_nfft,
+    HRTFCompensateLinearPhase(HmR, HR, hrir.recPosRightEar, hrir.sourcePositions, HRTFModCutoffFreq, m_nbins, m_nfft,
         WeightsGenerationSampleRate);
 
     /* ------- convert HRTFs to SH */
@@ -269,7 +269,7 @@ void GenWeights::generate()
     if (m_numThreads > 0) {
         auto shtWithExc = [&](Eigen::MatrixXcd& hOut, const Eigen::MatrixXcd& hIn, int order) {
             try {
-                sphericalFourierTransform(hOut, hIn, hrir.hdirs, order, "pinv");
+                sphericalFourierTransform(hOut, hIn, hrir.sourcePositions, order, "pinv");
             }
             catch (exception& e) {
                 errorPtrs[0] = boost::current_exception();
@@ -296,10 +296,10 @@ void GenWeights::generate()
         }
     }
     else {
-        sphericalFourierTransform(HSHL, HL, hrir.hdirs, m_orderMaxS, "pinv");
-        sphericalFourierTransform(HSHR, HR, hrir.hdirs, m_orderMaxS, "pinv");
-        sphericalFourierTransform(HmSHL, HmL, hrir.hdirs, m_orderModQ, "pinv");
-        sphericalFourierTransform(HmSHR, HmR, hrir.hdirs, m_orderModQ, "pinv");
+        sphericalFourierTransform(HSHL, HL, hrir.sourcePositions, m_orderMaxS, "pinv");
+        sphericalFourierTransform(HSHR, HR, hrir.sourcePositions, m_orderMaxS, "pinv");
+        sphericalFourierTransform(HmSHL, HmL, hrir.sourcePositions, m_orderModQ, "pinv");
+        sphericalFourierTransform(HmSHR, HmR, hrir.sourcePositions, m_orderModQ, "pinv");
     }
 
 
@@ -647,76 +647,36 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 
 //==============================================================================
 // inverse transform and save float values
-// TODO: implement downsampling to save space?
-void GenWeights::ifftAndSave(const String& filename,
-                                                    const std::vector<Eigen::MatrixXcd>& leftB,
-                                                    const std::vector<Eigen::MatrixXcd>& rightB,
-                                                    int nfft, int nbins)
+void GenWeights::ifftAndSave(const String& filename, const std::vector<Eigen::MatrixXcd>& leftB,
+                            const std::vector<Eigen::MatrixXcd>& rightB, int nfft, int nbins)
 {
+    const int nEars (2);
     if(!(nbins==leftB.capacity()))
         throwBoostException(ERR_GENERIC_CRITICAL, "invalid dimensions (!(nbins==leftB.capacity()))");
-    long nshExp = leftB[0].rows();
-    long nshIn    = leftB[0].cols();
+    const int nshExp (static_cast<int>(leftB[0].rows()));
+    const int nshIn  (static_cast<int>(leftB[0].cols()));
     if(nshIn!=4)
         throwBoostException(ERR_GENERIC_CRITICAL, "invalid dimensions (!(nshIn==4))");
 
-    const int inputOrder = sqrt(nshIn)-1;
+    const int inputOrder     = sqrt(nshIn)-1;
     const int expansionOrder = sqrt(nshExp)-1;
 
-    // dimension of records:
-    const int rank (4);
-    const int dim1Len = (int)nshExp;  const String dim1Name = H5WeightsDimShExp;
-    // other dimensions:
-    const int dim2Len = 2;              const String dim2Name = H5WeightsDimEars;
-    const int dim3Len = (int)nshIn;     const String dim3Name = H5WeightsDimShIn;
-    const int dim4Len = nfft;           const String dim4Name = H5WeightsDimBins;
+    WeightsMeta meta;
+    meta = (WeightsMeta) {
+      .nshExp   = nshExp,
+      .nEars    = nEars,
+      .nshIn    = nshIn,
+      .nsmpls   = nfft,
+      .fs       = WeightsGenerationSampleRate,
+      .orderIn  = inputOrder,
+      .orderExp = expansionOrder 
+    };
 
-    // impulse responses are loaded record-wise
-//    float impulseResponses[dim2Len][dim3Len][dim4Len];
-
-//    NcFile dataFile(filename.getCharPointer(), NcFile::Replace);
-
-//    if (!dataFile.is_valid())
-//    {
-//        cout << "Couldn't open file!\n";
-//        throwBoostException(ERR_NETCDF, String("Couldn't open file") += " haha");
-//    }
-
-//
-//    NcDim *dim1, *dim2, *dim3, *dim4;
-//    if (!(dim1 = dataFile.add_dim(dim1Name.getCharPointer(), dim1Len)))
-//        throwBoostException(ERR_NETCDF, String("Couldn't add dimension ") += dim1Name);
-//    if (!(dim2 = dataFile.add_dim(dim2Name.getCharPointer(), dim2Len)))
-//        throwBoostException(ERR_NETCDF, String("Couldn't add dimension ") += dim2Name);
-//    if (!(dim3 = dataFile.add_dim(dim3Name.getCharPointer(), dim3Len)))
-//        throwBoostException(ERR_NETCDF, String("Couldn't add dimension ") += dim2Name);
-//    if (!(dim4 = dataFile.add_dim(dim4Name.getCharPointer(), dim4Len)))
-//        throwBoostException(ERR_NETCDF, String("Couldn't add dimension ") += dim2Name);
-//
-//    NcVar* var;
-//    if(!(var = dataFile.add_var(NcWeightsVarWeights.getCharPointer(), ncFloat, dim1, dim2, dim3, dim4)))
-//        throwBoostException(ERR_NETCDF, String("Couldn't add variable ") += NcWeightsVarWeights);
-
-    
-    
-    vector<hsize_t> h5_dims;// = {static_cast<int>(dim1Len), static_cast<int>(dim2Len), static_cast<int>(dim3Len), static_cast<int>(dim4Len)};
-    h5_dims.resize(rank);
-    h5_dims[0] = static_cast<int>(dim1Len);
-    h5_dims[1] = static_cast<int>(dim2Len);
-    h5_dims[2] = static_cast<int>(dim3Len);
-    h5_dims[3] = static_cast<int>(dim4Len);
-//    Vec4Float h5_weights;
-//    vecresize(h5_weights, dim1Len, dim2Len, dim3Len, dim4Len);
-//    MDArray4<float> md_weights(h5_dims.at(0), h5_dims.at(2), h5_dims.at(2), h5_dims.at(3));
     Vec4Float output;
-    vecresize(output, dim1Len, dim2Len, dim3Len, dim4Len);
-    
+    vecresize(output, nshExp, nEars, nshIn, nfft);
     
     int ear;
-
     for (int sh_exp=0; sh_exp<nshExp; sh_exp++) {
-
-
         // transform left IR
         ear = 0;
         for (int sh_in=0; sh_in<nshIn; sh_in++) {
@@ -729,12 +689,10 @@ void GenWeights::ifftAndSave(const String& filename,
             fftw_execute(m_fftwPlanBackward);
 
             for (int smpl=0; smpl<nfft; smpl++) {
-//                impulseResponses[ear][sh_in][smpl] = (float)m_timeFFTW[smpl]/(float)nfft;
                 output[sh_exp][ear][sh_in][smpl] = static_cast<float>(m_timeFFTW[smpl])/static_cast<float>(nfft);
             }
         }
         
-
         // transform right IR
         ear = 1;
         for (int sh_in=0; sh_in<nshIn; sh_in++) {
@@ -747,92 +705,125 @@ void GenWeights::ifftAndSave(const String& filename,
             fftw_execute(m_fftwPlanBackward);
 
             for (int smpl=0; smpl<nfft; smpl++) {
-//                impulseResponses[ear][sh_in][smpl] = (float)m_timeFFTW[smpl]/(float)nfft;
                 output[sh_exp][ear][sh_in][smpl] = static_cast<float>(m_timeFFTW[smpl])/static_cast<float>(nfft);
             }
         }
-        
-
-
-        // write record to file
-//        if (!var->put_rec(&impulseResponses[0][0][0], sh_exp))
-//            throwBoostException(ERR_NETCDF, String("Couldn't write variable ") += NcWeightsVarWeights);
     }
-
-    /* add attributes */
-
-//    if (!var->add_att(NcWeightsAttOrderIn.getCharPointer(), inputOrder))
-//        throwBoostException(ERR_NETCDF, String("Couldn't write attribute ") += NcWeightsAttOrderIn);
-//
-//    if (!var->add_att(NcWeightsAttExpOrder.getCharPointer(), expansionOrder))
-//        throwBoostException(ERR_NETCDF, String("Couldn't write attribute ") += NcWeightsAttExpOrder);
-//
-//    if (!var->add_att(NcWeightsAttFs.getCharPointer(), WeightsGenerationSampleRate))
-//        throwBoostException(ERR_NETCDF, String("Couldn't write attribute ") += NcWeightsAttFs);
     
     int ret;
-    ret = h5_writeWeights(output, h5_dims, filename);
+    ret = h5_writeWeights(output, meta, filename);
     if (ret != 0)
-        throwBoostException(ERR_NETCDF, String("Couldn't write file "));
+        throwBoostException(ERR_WRITE, String("Couldn't write file "));
 }
 
 
 //==============================================================================
-int GenWeights::h5_writeWeights(const Vec4Float &weights, const std::vector<hsize_t> &dims, const String &fln) const
+int GenWeights::h5_writeWeights(const Vec4Float &weights, const WeightsMeta &meta, const String &fln) const
 {
-    const int rank (4);
-    const int dim1 (static_cast<int>(dims.at(0)));
-    const int dim2  (static_cast<int>(dims.at(1)));
-    const int dim3  (static_cast<int>(dims.at(2)));
-    const int dim4 (static_cast<int>(dims.at(3)));
+    hid_t       h5_file, h5_dataset;         /* file and dataset handles */
+    hid_t       h5_datatype, h5_dataspace;   /* handles */
+    herr_t      h5_status;
     
+    const int rank (4);
+    const int dim1 (meta.nshExp);
+    const int dim2 (meta.nEars);
+    const int dim3 (meta.nshIn);
+    const int dim4 (meta.nsmpls);
 
     float* output = new float[dim1*dim2*dim3*dim4];
     
     for (int d1=0; d1<dim1; d1++) {
         for (int d2=0; d2<dim2; d2++) {
             for (int d3=0; d3<dim3; d3++) {
-                for (int d4=0; d4<dim4; d4++) {
+                for (int d4=0; d4<dim4; d4++)
                     output[d1*dim2*dim3*dim4 + d2*dim3*dim4 + d3*dim4 + d4] = weights[d1][d2][d3][d4];
-                }
             }
         }
     }
     
-
-    
-    hid_t       h5_file, h5_dataset;         /* file and dataset handles */
-    hid_t       h5_datatype, h5_dataspace;   /* handles */
-    herr_t      h5_status;
-    
     // create hdf5 file, dataspace, etc.
     h5_file = H5Fcreate(fln.getCharPointer(), H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
-    h5_dataspace = H5Screate_simple(rank, dims.data(), NULL);
+    hsize_t dims[] = {static_cast<hsize_t>(dim1), static_cast<hsize_t>(dim2),
+                      static_cast<hsize_t>(dim3), static_cast<hsize_t>(dim4)};
+    h5_dataspace = H5Screate_simple(rank, dims, NULL);
     h5_datatype = H5Tcopy(H5T_NATIVE_FLOAT);
-    h5_status = H5Tset_order(h5_datatype, H5T_ORDER_LE);
+    h5_status = H5Tset_order(h5_datatype, H5T_ORDER_LE); // H5T_ORDER_LE
     cout << "hf status datatype " << h5_status << endl;
     if (h5_status != 0) return h5_status;
     
     // create dataset within file
-    h5_dataset = H5Dcreate2(h5_file, "weights", h5_datatype, h5_dataspace,
+    h5_dataset = H5Dcreate2(h5_file, H5WeightsVarWeights.getCharPointer(), h5_datatype, h5_dataspace,
                             H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
     
     // write data
-//    h5_status = H5Dwrite(h5_dataset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, output);
-//    cout << "hf status write 1 " << h5_status << endl;
-    
     h5_status = H5Dwrite(h5_dataset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, output);
     cout << "hf status write 2 " << h5_status << endl;
     
     if (h5_status != 0) return h5_status;
     
+    
+    herr_t  ret;
+    hid_t   atype;
+    
+    // Create fs attribute
+    hid_t aid_fs  = H5Screate(H5S_SCALAR);
+    hid_t attr_fs = H5Acreate2(h5_dataset, H5WeightsAttFs.getCharPointer(), H5T_NATIVE_INT,
+                               aid_fs, H5P_DEFAULT, H5P_DEFAULT);
+    ret = H5Awrite(attr_fs, H5T_NATIVE_INT, &meta.fs);
+    if (ret != 0) return ret;
+    ret = H5Sclose(aid_fs);
+    if (ret != 0) return ret;
+    ret = H5Aclose(attr_fs);
+    if (ret != 0) return ret;
+    
+    // Create expOrder attribute
+    hid_t aid_expOrder  = H5Screate(H5S_SCALAR);
+    hid_t attr_expOrder = H5Acreate2(h5_dataset, H5WeightsAttExpOrder.getCharPointer(), H5T_NATIVE_INT,
+                                     aid_expOrder, H5P_DEFAULT, H5P_DEFAULT);
+    ret = H5Awrite(attr_expOrder, H5T_NATIVE_INT, &meta.orderExp);
+    if (ret != 0) return ret;
+    ret = H5Sclose(aid_expOrder);
+    if (ret != 0) return ret;
+    ret = H5Aclose(attr_expOrder);
+    if (ret != 0) return ret;
+
+    // Create expOrder attribute
+    hid_t aid_inputOrder  = H5Screate(H5S_SCALAR);
+    hid_t attr_inputOrder = H5Acreate2(h5_dataset, H5WeightsAttOrderIn.getCharPointer(), H5T_NATIVE_INT,
+                                       aid_inputOrder, H5P_DEFAULT, H5P_DEFAULT);
+    ret = H5Awrite(attr_inputOrder, H5T_NATIVE_INT, &meta.orderIn);
+    if (ret != 0) return ret;
+    ret = H5Sclose(aid_inputOrder);
+    if (ret != 0) return ret;
+    ret = H5Aclose(attr_inputOrder);
+    if (ret != 0) return ret;
+    
+    // Create info attribute.
+    String infoString("This is just a dummy string.");
+    hid_t aid_info  = H5Screate(H5S_SCALAR);
+    atype = H5Tcopy(H5T_C_S1);
+    H5Tset_size(atype, infoString.length());
+    H5Tset_strpad(atype, H5T_STR_NULLTERM);
+    char* infoStringPtr = new char[infoString.length()];
+    for (int i=0; i<infoString.length(); i++)
+        infoStringPtr[i] = infoString[i];
+    hid_t attr_info = H5Acreate2(h5_dataset, H5WeightsAttInfo.getCharPointer(), atype,
+                                 aid_info, H5P_DEFAULT, H5P_DEFAULT);
+    ret = H5Awrite(attr_info, atype, infoStringPtr);
+    if (ret != 0) return ret;
+    ret = H5Sclose(aid_info);
+    if (ret != 0) return ret;
+    ret = H5Aclose(attr_info);
+    if (ret != 0) return ret;
+    
+    ret = H5Tclose(atype);
+    if (ret != 0) return ret;
+    
     H5Sclose(h5_dataspace);
     H5Tclose(h5_datatype);
     H5Dclose(h5_dataset);
     H5Fclose(h5_file);
-    
     delete[] output;
-
     return 0;
 }
 

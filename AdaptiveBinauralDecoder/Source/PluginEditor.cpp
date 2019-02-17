@@ -121,7 +121,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     
     // label to denote beta version
     addAndMakeVisible(&m_silBeta);
-    m_silBeta.setText(TRANS("BETA VERSION"));
+    m_silBeta.setText(TRANS("BETA VERSION (H5)"));
     m_silBeta.setTextColour((Colours::lightgrey).withMultipliedAlpha (0.5));
     m_silBeta.setJustification(Justification::centredLeft);
     m_silBeta.setBounds(170, footerArea.getY()+6, 80, 20);
