@@ -40,13 +40,14 @@ void SHT::getSpatialHarmonicsReal3D (Eigen::MatrixXd& YshMat, long N, const Eige
 {
     int numSh = getNumAmbiCh((int)N);
     int numDirections = (int)svecs.rows();
-    float Ysh[numSh];
+    float* Ysh = new float[numSh];
     YshMat.resize(numDirections, numSh); /* meas x numSh */
     for (int row=0; row<numDirections; row++) {
         SHEval.at(N)(svecs(row,X), svecs(row,Y), svecs(row,Z), Ysh);
         for(int col=0; col<numSh; col++)
             YshMat(row, col) = Ysh[col];
     }
+	delete[] Ysh;
 }
 
 

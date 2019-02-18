@@ -71,7 +71,7 @@ protected:
     int loadWeightsAndHandleExceptions(int fftSizeTotal, int shOrder);
     void genWeightsThread();
     
-    void printMaxExTime();
+    // void printMaxExTime();
     
     //==============================================================================
     // This must be overridden in order to use JUCE parameter values as shown below

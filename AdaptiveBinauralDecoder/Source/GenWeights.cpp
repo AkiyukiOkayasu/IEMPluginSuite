@@ -140,9 +140,9 @@ void GenWeights::run()
 //==============================================================================
 void GenWeights::generate()
 {
-    chrono::high_resolution_clock::time_point t1;
-    chrono::high_resolution_clock::time_point t2;
-    t1 = chrono::high_resolution_clock::now();
+    //chrono::high_resolution_clock::time_point t1;
+    //chrono::high_resolution_clock::time_point t2;
+    //t1 = chrono::high_resolution_clock::now();
 
     double progressStep = 0;
     const double numProgressSteps = 10;
@@ -434,9 +434,9 @@ void GenWeights::generate()
 
     m_succeededFlag->store(true);
 
-    t2 = chrono::high_resolution_clock::now();
+ /*   t2 = chrono::high_resolution_clock::now();
     auto duration = chrono::duration_cast<chrono::seconds>( t2 - t1 ).count();
-    cout << "Weights generation took " << duration << " s"<< endl;
+    cout << "Weights generation took " << duration << " s"<< endl;*/
 }
 
 
@@ -662,15 +662,15 @@ void GenWeights::ifftAndSave(const String& filename, const std::vector<Eigen::Ma
     const int expansionOrder = sqrt(nshExp)-1;
 
     WeightsMeta meta;
-    meta = (WeightsMeta) {
-      .nshExp   = nshExp,
-      .nEars    = nEars,
-      .nshIn    = nshIn,
-      .nsmpls   = nfft,
-      .fs       = WeightsGenerationSampleRate,
-      .orderIn  = inputOrder,
-      .orderExp = expansionOrder 
-    };
+    
+		meta.nshExp = nshExp;
+			meta.nEars = nEars;
+			meta.nshIn = nshIn;
+			meta.nsmpls = nfft;
+			meta.fs = WeightsGenerationSampleRate;
+			meta.orderIn = inputOrder;
+			meta.orderExp = expansionOrder;
+   
 
     Vec4Float output;
     vecresize(output, nshExp, nEars, nshIn, nfft);

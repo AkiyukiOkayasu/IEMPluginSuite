@@ -23,7 +23,7 @@
 #include "AdaptiveBinauralDecoder.h"
 
 using namespace std;
-using namespace chrono;
+//using namespace chrono;
 
 
 /* Algorithm Parameters */
@@ -303,14 +303,14 @@ void AdaptiveBinauralDecoder::timerCallback()
 }
 
 
-//==============================================================================
-void AdaptiveBinauralDecoder::printMaxExTime()
-{
-    m_exTimeMean = m_exTimeAcc/(m_exTimeCnt+1);
-    std::cout << "CB ex. time: max " << m_maxExTime <<  " mean " << m_exTimeMean << "\n";
-    m_maxExTime  = 0;
-    m_exTimeMean = 0;
-    m_exTimeCnt  = 0;
-    m_exTimeAcc  = 0;
-}
+////==============================================================================
+//void AdaptiveBinauralDecoder::printMaxExTime()
+//{
+//    m_exTimeMean = m_exTimeAcc/(m_exTimeCnt+1);
+//    std::cout << "CB ex. time: max " << m_maxExTime <<  " mean " << m_exTimeMean << "\n";
+//    m_maxExTime  = 0;
+//    m_exTimeMean = 0;
+//    m_exTimeCnt  = 0;
+//    m_exTimeAcc  = 0;
+//}
 

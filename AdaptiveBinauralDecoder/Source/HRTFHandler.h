@@ -31,8 +31,9 @@
 #include <mysofa.h>
 #include <fstream>
 #include <complex.h>
+#undef I
 #include <fftw3.h>
-#include <boost/exception_ptr.hpp>
+//#include "boost/exception_ptr.hpp"
 
 
 

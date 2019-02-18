@@ -75,7 +75,7 @@ int HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
     data.R = hrtf->R; // Number of receivers: 2 (num ears)
     data.N = hrtf->N; // Number of data samples describing one measurement
     data.E = hrtf->E; // Number of emitters
-    data.I = hrtf->I; // always 1
+	data.I = hrtf->I; // always 1
     data.C = hrtf->C; // always 3
     
     // get sampling frequency
@@ -88,7 +88,7 @@ int HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
             throwBoostException(ERR_INVALID_SOFA, "Resampling not possible.");
     
     /* check file */
-    if ((data.R!=nEars) || (data.E!=1) || (data.I!=1) || (data.C!=3))
+	if ((data.R!=nEars) || (data.E!=1) || (data.I!=1) || (data.C!=3))
         throwBoostException(ERR_INVALID_DIMENSIONS, "SOFA file has invalid dimensions.");
     
     mysofa_tospherical(hrtf); // got to spherical coordinats to normalize radius
