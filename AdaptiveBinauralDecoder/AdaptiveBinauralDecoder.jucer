@@ -127,6 +127,35 @@
         <MODULEPATH id="juce_osc" path="../../../../src/c++/JUCE/modules"/>
       </MODULEPATHS>
     </XCODE_MAC>
+    <VS2017 targetFolder="Builds/VisualStudio2017" extraLinkerFlags="C:\Users\iem\Desktop\binauralizer\libmysofa-master\windows\bin\x64\Release\mysofa.lib&#10;&quot;C:\Program Files\HDF_Group\HDF5\1.10.4\lib\libhdf5.lib&quot;&#10;&quot;C:\Program Files\HDF_Group\HDF5\1.10.4\lib\libzlib.lib&quot;&#10;&quot;C:\Program Files\HDF_Group\HDF5\1.10.4\lib\libszip.lib&quot;&#10;D:\Projekte\fftw3\x64\libfftw-3.3.lib&#10;D:\Projekte\fftw3\x64\libfftwf-3.3.lib&#10;&#10;"
+            extraCompilerFlags="/bigobj">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" headerPath="C:\Users\iem\Desktop\binauralizer\libmysofa-master\src\hrtf&#10;C:\Program Files\HDF_Group\HDF5\1.10.4\include&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\boost_1_65_1"
+                       targetName="H5AdaptiveBinauralDecoder" libraryPath="D:\Projekte\boost_1_65_1\stage\x64\lib&#10;&#10;"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="H5AdaptiveBinauralDecoder"
+                       headerPath="C:\Users\iem\Desktop\binauralizer\libmysofa-master\src\hrtf&#10;C:\Program Files\HDF_Group\HDF5\1.10.4\include&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\boost_1_65_1"
+                       libraryPath="D:\Projekte\boost_1_65_1\stage\x64\lib&#10;&#10;"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_video" path="../../juce"/>
+        <MODULEPATH id="juce_osc" path="../../juce"/>
+        <MODULEPATH id="juce_opengl" path="../../juce"/>
+        <MODULEPATH id="juce_gui_extra" path="../../juce"/>
+        <MODULEPATH id="juce_gui_basics" path="../../juce"/>
+        <MODULEPATH id="juce_graphics" path="../../juce"/>
+        <MODULEPATH id="juce_events" path="../../juce"/>
+        <MODULEPATH id="juce_dsp" path="../../juce"/>
+        <MODULEPATH id="juce_data_structures" path="../../juce"/>
+        <MODULEPATH id="juce_cryptography" path="../../juce"/>
+        <MODULEPATH id="juce_core" path="../../juce"/>
+        <MODULEPATH id="juce_audio_utils" path="../../juce"/>
+        <MODULEPATH id="juce_audio_processors" path="../../juce"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="../../juce"/>
+        <MODULEPATH id="juce_audio_formats" path="../../juce"/>
+        <MODULEPATH id="juce_audio_devices" path="../../juce"/>
+        <MODULEPATH id="juce_audio_basics" path="../../juce"/>
+      </MODULEPATHS>
+    </VS2017>
   </EXPORTFORMATS>
   <MODULES>
     <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
@@ -151,5 +180,6 @@
   <JUCEOPTIONS JUCE_QUICKTIME="disabled"/>
   <LIVE_SETTINGS>
     <OSX/>
+    <WINDOWS/>
   </LIVE_SETTINGS>
 </JUCERPROJECT>
