@@ -11,7 +11,7 @@
               pluginProducesMidiOut="0" pluginIsMidiEffectPlugin="0" pluginEditorRequiresKeys="0"
               pluginAUExportPrefix="AdaptiveBinauralDecoder" pluginRTASCategory=""
               aaxIdentifier="at.iem.AdaptiveBinauralDecoder" pluginAAXCategory="2"
-              jucerVersion="5.4.1" cppLanguageStandard="14" companyCopyright="IEM - Peter Maximilian Giller"
+              jucerVersion="5.3.2" cppLanguageStandard="14" companyCopyright="IEM - Peter Maximilian Giller"
               pluginFormats="buildVST,buildStandalone" companyName="IEM" companyWebsite="iem.at">
   <MAINGROUP id="TYVrbx" name="AdaptiveBinauralDecoder">
     <GROUP id="{15F17074-9926-D8B2-DCCA-915E12FA7B7A}" name="resources">
@@ -91,19 +91,19 @@
   <EXPORTFORMATS>
     <XCODE_MAC targetFolder="Builds/MacOSX" vst3Folder="~/SDKs/VST3_SDK/" extraLinkerFlags="/usr/local/lib/libboost_system.a /usr/local/lib/libboost_thread.a&#10;/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libmysofa.a&#10;/opt/local/lib/libhdf5.a&#10;-lz -ldl -lm -lcurl">
       <CONFIGURATIONS>
-        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="H5AdaptiveBinauralDecoder"
+        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoder"
                        osxArchitecture="Native" headerPath="/usr/local/include&#10;/opt/local/include&#10;"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib" cppLanguageStandard="c++11"
                        cppLibType="libc++" linkTimeOptimisation="0" enablePluginBinaryCopyStep="1"
                        vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM" osxCompatibility="10.13 SDK"/>
-        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="H5AdaptiveBinauralDecoder"
+        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="AdaptiveBinauralDecoder"
                        headerPath="/usr/local/include&#10;/opt/local/include&#10;/usr/local/include/threadpool/boost/threadpool"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib" osxCompatibility="10.13 SDK"
                        linkTimeOptimisation="1" osxArchitecture="64BitIntel" cppLibType="libc++"
                        enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"/>
         <CONFIGURATION name="Debug with opt." isDebug="1" optimisation="3" cppLibType="libc++"
                        linkTimeOptimisation="0" headerPath="/usr/local/include&#10;/opt/local/include&#10;/usr/local/include/threadpool/boost/threadpool"
-                       libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="H5AdaptiveBinauralDecoder"
+                       libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="AdaptiveBinauralDecoder"
                        enablePluginBinaryCopyStep="1" osxArchitecture="Native" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"
                        osxCompatibility="10.13 SDK"/>
       </CONFIGURATIONS>

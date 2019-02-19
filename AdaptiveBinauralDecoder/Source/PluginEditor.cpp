@@ -121,7 +121,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     
     // label to denote beta version
     addAndMakeVisible(&m_silBeta);
-    m_silBeta.setText(TRANS("BETA VERSION (H5)"));
+    m_silBeta.setText(TRANS("BETA VERSION"));
     m_silBeta.setTextColour((Colours::lightgrey).withMultipliedAlpha (0.5));
     m_silBeta.setJustification(Justification::centredLeft);
     m_silBeta.setBounds(170, footerArea.getY()+6, 80, 20);
@@ -247,12 +247,11 @@ bool BinauralAudioProcessorEditor::fillPresetComboBox(File dir, String selectFln
                 m_cbSelPreset->addItem(presets[id-1].getFileName(), id);
         }
         if (selectFln.isNotEmpty()) {
-            String dirPath = dir.getFullPathName();
             const int numItems = m_cbSelPreset->getNumItems();
             // select the right file
             for (int id=0; id<numItems; id++) {
                 String itemText = m_cbSelPreset->getItemText(id);
-                String curFile = dirPath + "/" + itemText;
+                String curFile (dir.getChildFile(itemText).getFullPathName());
                 if(curFile == selectFln) {
                     m_cbSelPreset->setSelectedId(m_cbSelPreset->getItemId(id));
                     cout << "editor: setting selected to restored: " << itemText << endl;
