@@ -135,7 +135,7 @@
         <CONFIGURATION isDebug="0" name="Release" targetName="AdaptiveBinauralDecoder"
                        headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\boost_1_69_0&#10;D:\Projekte\HDF5\include"
                        libraryPath="D:\Projekte\boost_1_69_0\lib64-msvc-14.1"/>
-        <CONFIGURATION isDebug="1" name="Debug with opt." headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\boost_1_69_0&#10;D:\Projekte\HDF5\include"
+        <CONFIGURATION isDebug="1" name="DebugOpt" headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\boost_1_69_0&#10;D:\Projekte\HDF5\include"
                        libraryPath="D:\Projekte\boost_1_69_0\lib64-msvc-14.1" optimisation="4"
                        linkTimeOptimisation="0"/>
       </CONFIGURATIONS>

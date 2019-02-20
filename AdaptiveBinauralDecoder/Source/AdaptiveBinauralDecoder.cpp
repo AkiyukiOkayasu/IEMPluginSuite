@@ -250,9 +250,9 @@ void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
         // otherwise if the order was not changed before.
         if (getJuceParam(SHOrderID) == getSHOrder()) {
             DBG("Additional order change to trigger file re-load if order is unchanged.");
-            setJuceParam(SHOrderID, MinAccuracySliderValue, false);
+            setJuceParam(SHOrderID, MinAccuracySliderValue, true);
         }
-        setJuceParam(SHOrderID, m_defaultSHOrder, false); // does not always trigger loading of file with filename m_curWeightsPath
+        setJuceParam(SHOrderID, m_defaultSHOrder, true); // does not always trigger loading of file with filename m_curWeightsPath
 //        paramChangeProcedureNoSuspend(getFs(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID)); // TODO
          m_presetHasChangedFlag = true;
     }
