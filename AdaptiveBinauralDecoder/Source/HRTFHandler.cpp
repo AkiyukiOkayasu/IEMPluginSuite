@@ -96,13 +96,13 @@ int HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
     // check if unit is degree
     char queryAttUnits[] = "Units";
     String units (mysofa_getAttribute(hrtf->ReceiverPosition.attributes, queryAttUnits));
-    cout << "query unit: " << units << endl;
+    DBG("query unit: " << units);
     if((0 == NcAttDegreeDegreeMeterSpelling1.compareIgnoreCase(units))
        || (0 == NcAttDegreeDegreeMeterSpelling2.compareIgnoreCase(units)))
-        cout << "Unit is degree" << endl;
+        DBG("Unit is degree");
     
     char queryAttType[] = "Type";
-    cout << "units attribute: " << mysofa_getAttribute(hrtf->ReceiverPosition.attributes, queryAttType) << endl;
+    DBG("units attribute: " << mysofa_getAttribute(hrtf->ReceiverPosition.attributes, queryAttType));
     
     // TODO check units
     // TODO check if radius is 1
@@ -202,7 +202,7 @@ void HRTFHandler::loadTDesign(Eigen::MatrixXd& tDesign, String filename) const
     }
     catch (exception& e)
     {
-        cout << "loadTDesign: Invalid t-Design (1)" << endl;
+        DBG("loadTDesign: Invalid t-Design (1)");
         throwBoostException(e.what(), "couldn't open t-design file");
     }
 
@@ -239,7 +239,7 @@ void HRTFHandler::loadTDesign(Eigen::MatrixXd& tDesign, String filename) const
     }
     else
     {
-        cout << "loadTDesign: Invalid t-Design (2)" << endl;
+        DBG("loadTDesign: Invalid t-Design (2)");
         throwBoostException(ERR_INVALID_T_DESIGN, filename);
     }
 }

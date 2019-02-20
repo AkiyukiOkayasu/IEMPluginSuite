@@ -33,21 +33,6 @@
 
 #include "GenWeights.h"
 
-#define GEN_WEIGHTS_DBG_OUT true
-//#define GEN_WEIGHTS_DBG_IDX 17 /* where to start if DBG_OUT==true */
-
-#if (GEN_WEIGHTS_DBG_OUT == true)
-#define eout1    std::cout << std::endl <<
-#define eout2 << std::endl << std::endl
-#define esep  << std::endl <<
-#define espace << " " <<
-#else
-#define eout1 (void)
-#define eout2 ;
-#define esep  ; (void)
-#define espace ; (void)
-#endif
-
 
 const int    OrderInP                              = 1;          // FOA input
 const int    NumSrcL                               = 1;          // one plane wave per time-frequency bin
@@ -57,8 +42,6 @@ const int    ThreadTimeout                         = 60000;      // in ms
 using namespace std;
 using namespace Eigen;
 using namespace SHT;
-
-
 
 //==============================================================================
 GenWeights::GenWeights(int nfft, int nbins, int orderMaxS, int orderModQ, int orderOutQ2,
@@ -75,7 +58,7 @@ m_weightsFln(outFln),
 m_succeededFlag(&succeededFlag)
 {
 #ifdef GEN_WEIGHTS_STANDALONE_MODE
-    cout << "GenWeights: Standalone mode." << endl;
+    DBG("GenWeights: Standalone mode.");
 #endif
 
     // If threads are disabled, pressing the 'cancel' button may lead
@@ -102,7 +85,6 @@ m_succeededFlag(&succeededFlag)
         m_start[i] = i*len;
         m_stop[i] = (i != numPartitions-1) ? (i+1)*len-1 : (i+1)*len;
     }
-
     m_threadPool.size_controller().resize(m_numThreads);
 }
 
@@ -130,7 +112,7 @@ void GenWeights::run()
         AlertWindow::showMessageBoxAsync(AlertWindow::WarningIcon, "Weights generation failed.", e.get_full_msg());
     }
     catch (exception& e) {
-        cout << e.what() << endl;
+        DBG(e.what());
         AlertWindow::showMessageBoxAsync(AlertWindow::WarningIcon, "Weights generation failed.", String(e.what()) +
                                          String("\nPlease let the developer know this error occured."));
     }
@@ -157,16 +139,14 @@ void GenWeights::generate()
 
     String msg;
     msg = "Starting weights generation.";
-    cout << msg << endl;
+    DBG(msg);
     setStatusMessage(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
 
-
     if (!(m_orderModQ<=m_orderMaxS))
         throwBoostException(ERR_INVALID_DIMENSIONS, "!(orderMod<=orderMax)");
-
 
     const int nshInP = getNumAmbiCh(OrderInP);        // N_P
     const int nshMaxS = getNumAmbiCh(m_orderMaxS);    // N_S
@@ -177,7 +157,7 @@ void GenWeights::generate()
 
     msg = "Loading HRIRs.";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
@@ -187,7 +167,6 @@ void GenWeights::generate()
     if (loadHRTF(hrir, m_sofa.getCharPointer()) != 0)
         throwBoostException(ERR_GENERIC_CRITICAL, "Failed to load HRTF.");
 
-
     Eigen::MatrixXcd HL(m_nbins, hrir.M);
     Eigen::MatrixXcd HR(m_nbins, hrir.M);
     Eigen::MatrixXcd HSHL(m_nbins, nshMaxS);
@@ -195,32 +174,27 @@ void GenWeights::generate()
     Eigen::MatrixXcd HmSHL(m_nbins, nshModQ);
     Eigen::MatrixXcd HmSHR(m_nbins, nshModQ);
 
-
+    
     /* ------- load T Design */
     Eigen::MatrixXd tDesign;
     msg = "Loading t design";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
-
     loadT57Design(tDesign);
-
     long ndirs = tDesign.rows();
 
-
 #ifdef DBG_DONT_COMPUTE_ANYTHING
-
-    cout << endl<< "DBG MODE, SKIP COMPUTATIONS" << endl << endl;
-
+    DBG(NL << "DBG MODE, SKIP COMPUTATIONS" << NL);
 #else
 
     /* ------- transform HRIRs */
 
     msg = "Transforming HRIRs.";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
@@ -231,7 +205,7 @@ void GenWeights::generate()
 
     msg = "Interpolate HRTFs (if needed).";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
@@ -242,11 +216,10 @@ void GenWeights::generate()
 
     msg = "Compensating linear phase.";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
-
 
     Eigen::MatrixXcd HmL(m_nbins, hrir.sourcePositions.rows());
     Eigen::MatrixXcd HmR(m_nbins, hrir.sourcePositions.rows());
@@ -260,7 +233,7 @@ void GenWeights::generate()
 
     msg = "SH transformation of HRTFs.";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
@@ -302,8 +275,6 @@ void GenWeights::generate()
         sphericalFourierTransform(HmSHR, HmR, hrir.sourcePositions, m_orderModQ, "pinv");
     }
 
-
-
     /* ------- compute B matrix */
 
     BeamformerWeights B, BSH;
@@ -321,7 +292,7 @@ void GenWeights::generate()
 
     msg = "Computing weights.";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
@@ -369,7 +340,7 @@ void GenWeights::generate()
 
     msg = "SH transformation of weights.";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
@@ -425,7 +396,7 @@ void GenWeights::generate()
 
     msg = "IFFT and save.";
     setStatusMessage(msg);
-    cout << msg << endl;
+    DBG(msg);
     setProgress(progressStep++ / numProgressSteps);
     if (threadShouldExit())
         return;
@@ -433,10 +404,6 @@ void GenWeights::generate()
     ifftAndSave(m_weightsFln, BSH.leftB, BSH.rightB, m_nfft, m_nbins);
 
     m_succeededFlag->store(true);
-
- /*   t2 = chrono::high_resolution_clock::now();
-    auto duration = chrono::duration_cast<chrono::seconds>( t2 - t1 ).count();
-    cout << "Weights generation took " << duration << " s"<< endl;*/
 }
 
 
@@ -529,7 +496,7 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
     for (int freq=m_start[taskID]; freq<=m_stop[taskID]; freq++)
     {
         if (shouldExit) {
-            cout << "getPrecomputedCLSWeights(): aborted" << endl;
+            DBG("getPrecomputedCLSWeights(): aborted");
             return;
         }
         fHSH.row(0) = HorigSHL.row(freq);
@@ -556,7 +523,7 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
         for(int jj=0; jj<ndirs; jj++)
         {
             if (shouldExit) {
-                cout << "getPrecomputedCLSWeights(): aborted" << endl;
+                DBG("getPrecomputedCLSWeights(): aborted");
                 return;
             }
             yq = Yq.row(jj);
@@ -623,21 +590,21 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
             e1 = ( fB.adjoint() * fB - pow(gc,2) * (K.adjoint() * K) ).norm(); /* quadratic constraint */
             e2 = ( fB.adjoint() * yp -       gl  *  fHq         * yq ).norm(); /* linear constraint    */
             if(e1>1.e-3) {
-                eout1 "warning: e1=" espace e1 espace ", f=" espace freq espace ", jj=" espace jj eout2;
+                DBG("warning: e1=" << " " << e1 << " " << ", f=" << " " << freq << " " << ", jj=" << " " << jj );;
                 e1count++;
             }
             if(e2>1.e-5) {
                 e2count++;
-                eout1 "warning: e2=" espace e2 espace ", f=" espace freq espace ", jj=" espace jj eout2;
+                DBG("warning: e2=" << " " << e2 << " " << ", f=" << " " << freq << " " << ", jj=" << " " << jj );;
             }
 
             B.leftB.at(freq).row(jj)  = fB.col(0).transpose();
             B.rightB.at(freq).row(jj) = fB.col(1).transpose();
         }
         if ((e1count>0) || (e2count>0)) {
-            cout << "e1 not satisfied " << e1count << " times." << endl;
-            cout << "e2 not satisfied " << e2count << " times." << endl;
-            cout << "e1 or e2 not satisfied." << endl;
+            DBG("e1 not satisfied " << e1count << " times.");
+            DBG("e2 not satisfied " << e2count << " times.");
+            DBG("e1 or e2 not satisfied.");
             throwBoostException(ERR_BAD_CONSTRAINT, "e1 or e2 not satisfied one or multiple times");
         }
     }
@@ -748,7 +715,7 @@ int GenWeights::h5_writeWeights(const Vec4Float &weights, const WeightsMeta &met
     h5_dataspace = H5Screate_simple(rank, dims, NULL);
     h5_datatype = H5Tcopy(H5T_NATIVE_FLOAT);
     h5_status = H5Tset_order(h5_datatype, H5T_ORDER_LE); // H5T_ORDER_LE
-    cout << "hf status datatype " << h5_status << endl;
+    DBG("hf status datatype " << h5_status);
     if (h5_status != 0) return h5_status;
     
     // create dataset within file
@@ -757,7 +724,7 @@ int GenWeights::h5_writeWeights(const Vec4Float &weights, const WeightsMeta &met
     
     // write data
     h5_status = H5Dwrite(h5_dataset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, output);
-    cout << "hf status write 2 " << h5_status << endl;
+    DBG("hf status write 2 " << h5_status);
     
     if (h5_status != 0) return h5_status;
     

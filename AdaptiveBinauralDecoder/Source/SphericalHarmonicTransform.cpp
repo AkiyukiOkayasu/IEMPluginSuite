@@ -178,7 +178,7 @@ void SHT::sphericalFourierTrafoMulti(int taskID,  std::atomic<bool>& shouldExit,
             getSpatialHarmonicsReal3D(YshMat, order, hdirs); /* numDir x numSh */
             
             if (shouldExit) {
-                std::cout << "sphericalFourierTrafoMulti(): aborted" << std::endl;
+                DBG("sphericalFourierTrafoMulti(): aborted");
                 return;
             }
             
@@ -188,7 +188,7 @@ void SHT::sphericalFourierTrafoMulti(int taskID,  std::atomic<bool>& shouldExit,
             
             for (int freq=startIndices[taskID]; freq<=stopIndices[taskID]; freq++) {
                 if (shouldExit) {
-                    std::cout << "sphericalFourierTrafoMulti(): aborted" << std::endl;
+                    DBG("sphericalFourierTrafoMulti(): aborted");
                     return;
                 }
                 hOut.at(freq) = hIn.at(freq) * pinvmat.transpose();
@@ -210,7 +210,7 @@ void SHT::sphericalFourierTrafoMulti(int taskID,  std::atomic<bool>& shouldExit,
             getSpatialHarmonicsReal3D(YshMat, order, hdirs); /* numDir x numSh */
             
             if (shouldExit) {
-                std::cout << "sphericalFourierTrafoMulti(): aborted" << std::endl;
+                DBG("sphericalFourierTrafoMulti(): aborted");
                 return;
             }
             
@@ -220,7 +220,7 @@ void SHT::sphericalFourierTrafoMulti(int taskID,  std::atomic<bool>& shouldExit,
             
             for (int freq=startIndices[taskID]; freq<=stopIndices[taskID]; freq++) {
                 if (shouldExit) {
-                    std::cout << "sphericalFourierTrafoMulti(): aborted" << std::endl;
+                    DBG("sphericalFourierTrafoMulti(): aborted");
                     return;
                 }
                 hOut.at(freq) = pinvmat * hIn.at(freq);

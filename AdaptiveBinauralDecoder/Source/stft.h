@@ -222,12 +222,9 @@ protected:
         m_startIdx.resize(numPartitions);
         m_stopIdx.resize(numPartitions);
         int len = fftSize2Total/numPartitions;
-        // cout << "len: " << len << '\n';
         for (int i=0; i<numPartitions; i++) {
             m_startIdx[i] = i*len;
             m_stopIdx[i] = (i != numPartitions-1) ? (i+1)*len-1 : (i+1)*len;
-            // cout << m_start[i] << '\n';
-            // cout << m_stop[i] << '\n';
         }
         m_isAllocated = true;
     }

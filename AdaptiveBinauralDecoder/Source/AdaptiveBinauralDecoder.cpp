@@ -103,18 +103,18 @@ AdaptiveBinauralDecoder::~AdaptiveBinauralDecoder()
  */
 void AdaptiveBinauralDecoder::paramChangeProcedureNoSuspend(int fs, int fftSize, int shOrder)
 {
-    cout << "Changing parameters to new values:" << endl;
-    cout << "  fs:           " << fs      << endl;
-    cout << "  fftSize:      " << fftSize << endl;
-    cout << "  shOrder:      " << shOrder << endl;
-    cout << "  weights file: " << m_curWeightsPath << endl << endl;
+    DBG("Changing parameters to new values:");
+    DBG("  fs:           " << fs);
+    DBG("  fftSize:      " << fftSize);
+    DBG("  shOrder:      " << shOrder);
+    DBG("  weights file: " << m_curWeightsPath << "\n");
     deallocate();
     m_fs = fs;
     m_shOrder = shOrder;
     updateFFTSize(fftSize); // sets m_fftSizeTotal
     int possibleMaxSHOrder = loadWeightsAndHandleExceptions(m_fftSizeTotal, shOrder); // might change sh order
     if (m_shOrder > possibleMaxSHOrder) {
-        cout << "Setting SH order to max. value: " << possibleMaxSHOrder << endl;
+        DBG("Setting SH order to max. value: " << possibleMaxSHOrder);
         m_shOrder = possibleMaxSHOrder;
         setJuceParam(SHOrderID, possibleMaxSHOrder, false);
     }
@@ -227,7 +227,7 @@ int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions(int fftSizeTotal, in
         catch (exception& e) {
             clearWeights();
             m_curWeightsPath = "";
-            cout << e.what() << endl;
+            DBG(e.what());
             AlertWindow::showMessageBoxAsync(AlertWindow::WarningIcon, "File could not be loaded.", String(e.what()) +
                                              String("\nPlease let the developer know this error occured."));
             return MinAccuracySliderValue;
@@ -243,13 +243,13 @@ int AdaptiveBinauralDecoder::loadWeightsAndHandleExceptions(int fftSizeTotal, in
 //==============================================================================
 void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
     if (newFln != m_curWeightsPath) { // only start reload if filename has changed
-        cout << "AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), preset: " << newFln << endl;
+        DBG("AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), preset: " << newFln);
         m_curWeightsPath = newFln;
         
         // TODO: This if statement is a workaround because a new weights file would not be loaded
         // otherwise if the order was not changed before.
         if (getJuceParam(SHOrderID) == getSHOrder()) {
-            cout << "Additional order change to trigger file re-load if order is unchanged." << endl;
+            DBG("Additional order change to trigger file re-load if order is unchanged.");
             setJuceParam(SHOrderID, MinAccuracySliderValue, false);
         }
         setJuceParam(SHOrderID, m_defaultSHOrder, false); // does not always trigger loading of file with filename m_curWeightsPath
@@ -257,7 +257,7 @@ void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
          m_presetHasChangedFlag = true;
     }
     else {
-        cout << "AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), no need to reload." << endl;
+        DBG("AdaptiveBinauralDecoder::resetToDefaultsAndLoad(), no need to reload.");
     }
 }
 
@@ -277,7 +277,7 @@ void AdaptiveBinauralDecoder::genWeights()
 //==============================================================================
 void AdaptiveBinauralDecoder::exitSignalSent()
 {
-//    cout << "void AdaptiveBinauralDecoder::exitSignalSent()" << endl;
+//    DBG("void AdaptiveBinauralDecoder::exitSignalSent()");
 }
 
 
@@ -296,7 +296,7 @@ bool AdaptiveBinauralDecoder::checkForPresetChange()
 void AdaptiveBinauralDecoder::timerCallback()
 {
     if (m_genWeightsSucceeded.load()) {
-        cout << "AdaptiveBinauralDecoder: Weights generated with success, loading new file!" << endl;
+        DBG("AdaptiveBinauralDecoder: Weights generated with success, loading new file!");
         m_genWeightsSucceeded.store(false);
         resetToDefaultsAndLoad(m_fileToLoadAfterGenWeights);
     }
@@ -307,7 +307,7 @@ void AdaptiveBinauralDecoder::timerCallback()
 //void AdaptiveBinauralDecoder::printMaxExTime()
 //{
 //    m_exTimeMean = m_exTimeAcc/(m_exTimeCnt+1);
-//    std::cout << "CB ex. time: max " << m_maxExTime <<  " mean " << m_exTimeMean << "\n";
+//    DBG("CB ex. time: max " << m_maxExTime <<  " mean " << m_exTimeMean << "\n";
 //    m_maxExTime  = 0;
 //    m_exTimeMean = 0;
 //    m_exTimeCnt  = 0;

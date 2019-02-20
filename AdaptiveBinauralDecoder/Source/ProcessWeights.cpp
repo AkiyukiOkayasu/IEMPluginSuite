@@ -63,7 +63,7 @@ void ProcessWeights::loadWeights(int& expOrderMax, String fln, int fftSize,  int
     if (expOrderMax<MinAccuracySliderValue)
         throw MyException(ERR_INVALID_WEIGHTS_File, String("Too low expansion order."));
     if (expOrderMax<expOrderUser)
-        cout << "Warning: File has smaller expansion order than requested." << endl;
+        DBG("Warning: File has smaller expansion order than requested." );
     
     // limit order to order chosen by user
     const int expOrder = min(expOrderMax, expOrderUser);
@@ -261,9 +261,9 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
         }
     }
     
-    cout << "H5 DATASET " << (h5_dataset) << endl;
-    cout << "H5 ERR STATUS " << (h5_err_status) << endl;
-    cout << "h5 dims: " << h5_dims_in[0] << " " << h5_dims_in[1] << " "<< h5_dims_in[2] << " "<< h5_dims_in[3] << " "<<endl;
+    DBG("H5 DATASET " << (h5_dataset) );
+    DBG("H5 ERR STATUS " << (h5_err_status) );
+    DBG("h5 dims: " << h5_dims_in[0] << " " << h5_dims_in[1] << " "<< h5_dims_in[2] << " "<< h5_dims_in[3] << " ");
     
     
     h5_status = H5Aclose (attr);

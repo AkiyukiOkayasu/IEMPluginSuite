@@ -38,6 +38,8 @@
 #define M_PI 3.14159265358979323846264338327950288
 #endif
 
+const String NL("\n");
+
 /* JUCE parameter IDs and names */
 const String ValueTreeIdentifier = "AdaptiveBinauralDecoder";
 const String OSCPortID = "OSCPortID";
@@ -218,7 +220,7 @@ public:
     String get_msg() const { return msg; }
     String get_info() const { return info; }
     String get_full_msg() const { return fullMsg; }
-    void print() { std::cout << fullMsg << std::endl; }
+    void print() { DBG(fullMsg); }
 };
 
 
