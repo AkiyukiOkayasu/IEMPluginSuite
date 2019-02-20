@@ -23,10 +23,9 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-
 //==============================================================================
 MatrixConvolverAudioProcessorEditor::MatrixConvolverAudioProcessorEditor
-		(MatrixConvolverAudioProcessor& p, AudioProcessorValueTreeState& vts)
+	(MatrixConvolverAudioProcessor& p, AudioProcessorValueTreeState& vts)
 		: AudioProcessorEditor (&p), processor (p), valueTreeState (vts), 
 		footer (p.getOSCReceiver())
 {

@@ -57,8 +57,8 @@ public:
     void buttonClicked (Button* button) override;
     void buttonStateChanged (Button* button) override;
 	void comboBoxChanged (ComboBox *comboBoxThatHasChanged) override;
-    void loadConfigurationFile();
-	
+	void loadConfigurationFile();
+
 private:
     // ====================== begin essentials ==================
     // lookAndFeel class with the IEM plug-in suite design

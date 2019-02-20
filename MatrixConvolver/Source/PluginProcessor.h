@@ -114,10 +114,12 @@ public:
     const MatrixConvolutionInformation getCurrentInfo() {return matrixConvolution.getInfo();}
     String getMessageForEditor() {return messageForEditor;}
 	
+	//======== ComboBox and Combobox Listener ======================================
 	AudioProcessorValueTreeState parameters;
 
 private:
-	// AudioProcessorValueTreeState parameters;
+	bool doPartChange = false;
+
 	OSCParameterInterface oscParams;
     OSCReceiverPlus oscReceiver;
 

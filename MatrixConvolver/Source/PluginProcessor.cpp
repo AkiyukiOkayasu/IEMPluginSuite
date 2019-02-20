@@ -37,7 +37,7 @@ MatrixConvolverAudioProcessor::MatrixConvolverAudioProcessor()
 parameters (*this, nullptr, "PARAMETERS", 
 	{
 		std::make_unique<AudioParameterFloat> ("chPart", "Change Partition Size",
-		NormalisableRange<float>(0.0f, 4.0f, 1.0f), 0.0f)
+		NormalisableRange<float> (0.0f, 4.0f, 1.0f), 0.0f)
 	}
 	),
 oscParams (parameters)
@@ -45,6 +45,8 @@ oscParams (parameters)
 {
 	// this must be initialised after all calls to createAndAddParameter().
 	parameters.state = ValueTree (Identifier ("MatrixConvolver"));
+	parameters.addParameterListener ("chPart", this);
+	
 	// tip: you can also add other values to parameters.state, 
 	// which are also saved and restored when the session is closed/reopened
 
@@ -137,34 +139,9 @@ void MatrixConvolverAudioProcessor::prepareToPlay(double sampleRate, int samples
 	// Use this method as the place to do any pre-playback
 	// initialisation that you need..
 	checkInputAndOutput (this, 0, 0, true);
-
-	int factor;
-	int chPartID = roundToInt (*parameters.getRawParameterValue("chPart"));
-	ProcessSpec specs;
-
-	// changing the scaling factor of our block size
-	switch (chPartID)
-	{
-	case 0:
-		factor = 1;
-		break;
-	case 1:
-		factor = 2;
-		break;
-	case 2:
-		factor = 4;
-		break;
-	case 3:
-		factor = 8;
-		break;
-	case 4:
-		factor = 16;
-		break;
-	default:
-		break;
-	}
 	
-	specs.maximumBlockSize = factor * samplesPerBlock;
+	ProcessSpec specs;
+	specs.maximumBlockSize = samplesPerBlock;
 	specs.numChannels = 1;
 	specs.sampleRate = sampleRate;
 	matrixConvolution.prepare (specs);
@@ -195,6 +172,22 @@ void MatrixConvolverAudioProcessor::processBlock (AudioSampleBuffer& buffer, Mid
     AudioBlock<float> abIn (buffer);
     AudioBlock<float> abOut (buffer);
     ProcessContextNonReplacing<float> context (abIn, abOut);
+
+	// changing the scaling factor of our block size
+	float chPartID = *parameters.getRawParameterValue("chPart");
+	int factor = roundToInt(powf(2, chPartID));
+
+	if (doPartChange)
+	{
+		ProcessSpec specs;
+		specs.maximumBlockSize = factor * getBlockSize ();
+		specs.numChannels = 1;
+		specs.sampleRate = getSampleRate ();
+
+		matrixConvolution.prepare (specs);
+		doPartChange = false;
+		updateInfo = true;
+	}
 
 	// partition size:----------------------------------------------
     matrixConvolution.process (context);
@@ -250,6 +243,10 @@ void MatrixConvolverAudioProcessor::setStateInformation (const void* data, int s
 void MatrixConvolverAudioProcessor::parameterChanged (const String &parameterID, float newValue)
 {
     DBG ("Parameter with ID " << parameterID << " has changed. New value: " << newValue);
+	if (parameterID == "chPart")
+	{	
+		doPartChange = true;
+	}
 }
 
 void MatrixConvolverAudioProcessor::updateBuffers()
@@ -257,7 +254,7 @@ void MatrixConvolverAudioProcessor::updateBuffers()
     DBG ("IOHelper:  input size: " << input.getSize());
     DBG ("IOHelper: output size: " << output.getSize());
 }
-
+    
 void MatrixConvolverAudioProcessor::loadConfiguration (const File& configurationFile)
 {
     AudioBuffer<float> buffer;

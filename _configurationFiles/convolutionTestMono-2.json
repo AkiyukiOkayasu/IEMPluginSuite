@@ -1,0 +1,22 @@
+{
+    "Name" : "Convolution config",
+    "Description" : "This is a convolution config.",
+    "ConvolutionMatrix" : {
+                "Name" : "Matrix Convolution Config Test",
+                "Description" : "This convolution matrix is for 1 input channels and 1 output channel",
+                "ConvolutionData" : {
+                    "AudioFiles" : [
+                                      {
+                                        "FilePath": "convMono-2.wav",
+                                        "InOutChannelMapping": [ [ 1, 1 ] ]
+                                      }
+                    ],
+                    "RawData" : [
+                        {
+                            "Data" : [0.1, 0.0],
+                            "InOutChannelMapping" : [1, 1]
+                        }
+                    ]
+                    }
+            }
+}
