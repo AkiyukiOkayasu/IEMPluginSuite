@@ -1,6 +1,12 @@
 TODO List
 =========
 
+* HDF5 does not overwrite files
+
+* error messages displayed in reaper must be checked
+
+* weights generation is aborted if selecting another plugin
+
 * Crash probably due to high memory usage was reported, could not be reproduced yet
 
 * Plug-in crashes if automated parameter is changed manually
