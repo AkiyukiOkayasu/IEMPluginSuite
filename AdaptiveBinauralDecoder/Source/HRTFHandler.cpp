@@ -25,7 +25,7 @@
 const float  IncompleteHRTFInterpolationMinDegDist = 3;          // minimum distance in degree
 const int    IncompleteHRTFInterpolationOrder      = 3;
 const bool   NormalizeHRTF                         = true;
-const double DownscaleHRTFNormalizationdB                 = 12;
+const double ScaleHRTFNormalizationdB              = -22;
 
 
 using namespace std;
@@ -166,13 +166,16 @@ int HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
         }
         
         // downscale by a constant
-        totalmax *= pow(10., DownscaleHRTFNormalizationdB/20.);
+        totalmax /= pow(10., ScaleHRTFNormalizationdB/20.);
         
         // normalize
+        float left, right;
         for(int m=0; m<data.M; m++) {
             for (int n=0; n<data.N; n++) {
-                data.hL(n,m) /= totalmax;
-                data.hR(n,m) /= totalmax;
+                left  = data.hL(n,m) / totalmax;
+                right = data.hR(n,m) / totalmax;
+                data.hL(n,m) = left;
+                data.hR(n,m) = right;
             }
         }
     }

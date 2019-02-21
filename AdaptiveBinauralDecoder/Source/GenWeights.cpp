@@ -39,6 +39,7 @@ const int    NumSrcL                               = 1;          // one plane wa
 const double HRTFModCutoffFreq                     = 3000;       // in Hz
 const int    ThreadTimeout                         = 60000;      // in ms
 
+
 using namespace std;
 using namespace Eigen;
 using namespace SHT;
