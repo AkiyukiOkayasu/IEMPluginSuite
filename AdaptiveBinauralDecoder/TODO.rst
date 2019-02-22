@@ -2,6 +2,7 @@ TODO List
 =========
 
 * HDF5 does not overwrite files
+  * possible fix: delete file in advance (test on windows!)
 
 * error messages displayed in reaper must be checked
 
