@@ -710,8 +710,15 @@ int GenWeights::h5_writeWeights(const Vec4Float &weights, const WeightsMeta &met
     }
     
     // delete possibly existing old version of file
-    if(remove(fln.getCharPointer()) != 0)
-        throwBoostException(ERR_WRITE, "A file with name " + fln + " already exists.");
+    std::ifstream checkfile(fln.getCharPointer());
+    if(static_cast<bool>(checkfile)) {
+        checkfile.close();
+        if(remove(fln.getCharPointer()) != 0)
+            throwBoostException(ERR_WRITE, "A file with name " + fln + " already exists.");
+    }
+    else {
+        checkfile.close();
+    }
     
     // create hdf5 file, dataspace, etc.
     h5_file = H5Fcreate(fln.getCharPointer(), H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
