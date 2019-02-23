@@ -185,13 +185,14 @@ void SHT::sphericalFourierTrafoMulti(int taskID,  std::atomic<bool>& shouldExit,
             /* multiply with pseudo-inverse */
             Eigen::MatrixXd pinvmat;
             pinv(pinvmat, YshMat);
+            Eigen::MatrixXd pinvmat_t(pinvmat.transpose());
             
             for (int freq=startIndices[taskID]; freq<=stopIndices[taskID]; freq++) {
                 if (shouldExit) {
                     DBG("sphericalFourierTrafoMulti(): aborted");
                     return;
                 }
-                hOut.at(freq) = hIn.at(freq) * pinvmat.transpose();
+                hOut.at(freq) = hIn.at(freq) * pinvmat_t;
             }
         }
         else if(!method.compare("wpinv")) { // method: weighted pseudoinverse
