@@ -3,7 +3,7 @@
 <JUCERPROJECT id="DkdhYn" name="AdaptiveBinauralDecoder" displaySplashScreen="0"
               reportAppUsage="1" splashScreenColour="Dark" projectType="audioplug"
               version="0.0.1" bundleIdentifier="at.iem.AdaptiveBinauralDecoder"
-              includeBinaryInAppConfig="1" buildVST="1" buildVST3="0" buildAU="0"
+              includeBinaryInAppConfig="1" buildVST="0" buildVST3="1" buildAU="0"
               buildAUv3="0" buildRTAS="0" buildAAX="0" buildStandalone="1"
               enableIAA="0" pluginName="AdaptiveBinauralDecoder" pluginDesc="AdaptiveBinauralDecoder"
               pluginManufacturer="IEM" pluginManufacturerCode="IEMA" pluginCode="AdBi"
@@ -11,8 +11,8 @@
               pluginProducesMidiOut="0" pluginIsMidiEffectPlugin="0" pluginEditorRequiresKeys="0"
               pluginAUExportPrefix="AdaptiveBinauralDecoder" pluginRTASCategory=""
               aaxIdentifier="at.iem.AdaptiveBinauralDecoder" pluginAAXCategory="2"
-              jucerVersion="5.3.2" cppLanguageStandard="14" companyCopyright="IEM - Peter Maximilian Giller"
-              pluginFormats="buildVST,buildStandalone" companyName="IEM" companyWebsite="iem.at">
+              jucerVersion="5.4.3" cppLanguageStandard="14" companyCopyright="IEM - Peter Maximilian Giller"
+              pluginFormats="buildStandalone,buildVST3" companyName="IEM" companyWebsite="iem.at">
   <MAINGROUP id="TYVrbx" name="AdaptiveBinauralDecoder">
     <GROUP id="{15F17074-9926-D8B2-DCCA-915E12FA7B7A}" name="resources">
       <GROUP id="{86F3C1E9-C4E4-645B-191A-C813DD374371}" name="customComponents">
@@ -89,7 +89,7 @@
     </GROUP>
   </MAINGROUP>
   <EXPORTFORMATS>
-    <XCODE_MAC targetFolder="Builds/MacOSX" vst3Folder="~/SDKs/VST3_SDK/" extraLinkerFlags="/usr/local/lib/libboost_system.a /usr/local/lib/libboost_thread.a&#10;/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libmysofa.a&#10;/opt/local/lib/libhdf5.a&#10;-lz -ldl -lm -lcurl">
+    <XCODE_MAC targetFolder="Builds/MacOSX" extraLinkerFlags="/usr/local/lib/libboost_system.a /usr/local/lib/libboost_thread.a&#10;/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libmysofa.a&#10;/opt/local/lib/libhdf5.a&#10;-lz -ldl -lm -lcurl">
       <CONFIGURATIONS>
         <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoder"
                        osxArchitecture="Native" headerPath="/usr/local/include&#10;/opt/local/include&#10;"
@@ -180,7 +180,7 @@
     <MODULE id="juce_osc" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
     <MODULE id="juce_video" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
   </MODULES>
-  <JUCEOPTIONS JUCE_QUICKTIME="disabled"/>
+  <JUCEOPTIONS JUCE_QUICKTIME="disabled" JUCE_VST3_CAN_REPLACE_VST2="0" JUCE_FORCE_USE_LEGACY_PARAM_IDS="0"/>
   <LIVE_SETTINGS>
     <OSX/>
     <WINDOWS/>
