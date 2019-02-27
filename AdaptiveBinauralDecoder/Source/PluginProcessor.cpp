@@ -28,14 +28,11 @@
 
 using namespace std;
 
-
 //==============================================================================
 BinauralAudioProcessor::BinauralAudioProcessor() :
 AudioProcessor (BusesProperties()
-                .withInput("Input", AudioChannelSet::discreteChannels(pow(InputOrder+1,2)), true)  // W,Y,Z,X
+                .withInput("Input", AudioChannelSet::canonicalChannelSet(pow(InputOrder+1,2)), true)  // W,Y,Z,X
                 .withOutput("Output", AudioChannelSet::stereo(), true)), // L,R
-//.withInput  ("Input",  AudioChannelSet::discreteChannels(64), true)
-//.withOutput ("Output", AudioChannelSet::discreteChannels(64), true)),
 AdaptiveBinauralDecoder(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
 m_fftSizeParamPtr(nullptr),
 m_shOrderParamPtr(nullptr),
