@@ -33,7 +33,6 @@
 #include <complex.h>
 #undef I
 #include <fftw3.h>
-//#include "boost/exception_ptr.hpp"
 
 
 
@@ -76,8 +75,6 @@ protected:
         Eigen::MatrixXd hL;
         Eigen::MatrixXd hR;
     };
-
-    virtual void throwBoostException(const String msg, const String info) const = 0;
 
     int loadHRTF(HrirData& data, String sofaFile) const;
 

@@ -44,8 +44,6 @@
 
 #include "Common.h"
 #include <fftw3.h>
-#include "thirdparty/boost/threadpool.hpp"
-
 
 class STFT
 {
@@ -61,12 +59,11 @@ public:
     m_fftHopFactor(hopFactor), // = 1/Hopsize, must be even (or 1)
     m_fftSize(defaultFFTSize),
     m_fftSize2(defaultFFTSize/2),
+    m_partitionedProcessingThreads (numThreads),
     m_isAllocated(false)
     {
         /* Threadpool */
-        m_partitionedProcessingThreads.size_controller().resize(m_numThreads);
         updateFFTSize(m_fftSize);
-//        m_partitionedProcessingThreads = new ThreadPool(m_numThreads, 0);
     };
     
     
@@ -303,10 +300,12 @@ private:
         /* frequency domain processing */
         if (m_numThreads > 0) {
             for (int task=0; task<m_numThreads; task++) {
-                m_partitionedProcessingThreads.schedule([this, task]{ this->frequencyProcessing(task); });
+                m_partitionedProcessingThreads.addJob ([this, task]{ this->frequencyProcessing(task); });
                 //                m_partitionedProcessingThreads->addJob([this, task]{ this->frequencyProcessing(task); });
             }
-            m_partitionedProcessingThreads.wait();
+            while (m_partitionedProcessingThreads.getNumThreads() > 0)
+                sleep (50);
+
             //            for (int task=0; task<m_partitionedProcessingThreads->getNumJobs(); task++)
             //                m_partitionedProcessingThreads->waitForJobToFinish(m_partitionedProcessingThreads->getJob(task), 100000);
             //            m_partitionedProcessingThreads->removeAllJobs(false, 100000);
@@ -378,7 +377,7 @@ private:
     float* m_timeManyFFTWOut;
     
     /* Threading */
-    boost::threadpool::pool m_partitionedProcessingThreads;
+    ThreadPool m_partitionedProcessingThreads;
 //    ScopedPointer<ThreadPool> m_partitionedProcessingThreads;
     
     bool m_isAllocated;
