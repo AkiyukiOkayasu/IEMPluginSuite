@@ -299,16 +299,10 @@ private:
         
         /* frequency domain processing */
         if (m_numThreads > 0) {
-            for (int task=0; task<m_numThreads; task++) {
+            for (int task=0; task<m_numThreads; task++)
                 m_partitionedProcessingThreads.addJob ([this, task]{ this->frequencyProcessing(task); });
-                //                m_partitionedProcessingThreads->addJob([this, task]{ this->frequencyProcessing(task); });
-            }
-            while (m_partitionedProcessingThreads.getNumThreads() > 0)
-                sleep (50);
 
-            //            for (int task=0; task<m_partitionedProcessingThreads->getNumJobs(); task++)
-            //                m_partitionedProcessingThreads->waitForJobToFinish(m_partitionedProcessingThreads->getJob(task), 100000);
-            //            m_partitionedProcessingThreads->removeAllJobs(false, 100000);
+            while (m_partitionedProcessingThreads.getNumJobs() > 0) {}
         }
         else {
             int task = 0;
