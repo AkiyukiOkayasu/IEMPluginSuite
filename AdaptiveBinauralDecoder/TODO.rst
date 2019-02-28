@@ -1,8 +1,7 @@
 TODO List
 =========
 
-* HDF5 does not overwrite files
-  * possible fix: delete file in advance (test on windows!)
+* reset to max. available expansion if exceeded on accuracy slider order does not work anymore
 
 * error messages displayed in reaper must be checked
 
@@ -43,6 +42,9 @@ TODO List
 
 Fixed
 -----
+
+* [FIXED] HDF5 does not overwrite files
+  * possible fix: delete file in advance (test on windows!)
 
 * [FIXED] BUG: Order is not restored anymore after opening project!
 
