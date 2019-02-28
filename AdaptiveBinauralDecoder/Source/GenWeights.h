@@ -38,13 +38,12 @@
 #include "SphericalHarmonicTransform.h"
 #include "thirdparty/t57-1683.h"
 
-#include "thirdparty/boost/threadpool.hpp"
 #include "../../resources/Eigen/Eigenvalues"
 #include <fstream>
 #include <complex.h>
 #undef I
 #include <fftw3.h>
-#include <boost/exception_ptr.hpp>
+//#include <boost/exception_ptr.hpp>
 #include <hdf5.h>
 
 
@@ -109,7 +108,7 @@ private:
 
     /* threading */
     std::vector<int> m_start, m_stop;
-    boost::threadpool::pool m_threadPool;
+    ThreadPool m_threadPool;
 };
 
 

@@ -56,7 +56,8 @@ m_orderModQ(orderModQ),
 m_orderOutQ2(orderOutQ2),
 m_numThreads(numThreads),
 m_weightsFln(outFln),
-m_succeededFlag(&succeededFlag)
+m_succeededFlag(&succeededFlag),
+m_threadPool (numThreads)
 {
 #ifdef GEN_WEIGHTS_STANDALONE_MODE
     DBG("GenWeights: Standalone mode.");
@@ -86,7 +87,6 @@ m_succeededFlag(&succeededFlag)
         m_start[i] = i*len;
         m_stop[i] = (i != numPartitions-1) ? (i+1)*len-1 : (i+1)*len;
     }
-    m_threadPool.size_controller().resize(m_numThreads);
 }
 
 
@@ -249,17 +249,18 @@ void GenWeights::generate()
                 errorPtrs[0] = boost::current_exception();
             }
         };
-        m_threadPool.schedule([&]{ shtWithExc(HSHL, HL, m_orderMaxS); });
-        m_threadPool.schedule([&]{ shtWithExc(HSHR, HR, m_orderMaxS); });
-        m_threadPool.schedule([&]{ shtWithExc(HmSHL, HmL, m_orderModQ); });
-        m_threadPool.schedule([&]{ shtWithExc(HmSHR, HmR, m_orderModQ); });
-        while (m_threadPool.active() || m_threadPool.pending())
+        m_threadPool.addJob ([&]{ shtWithExc(HSHL, HL, m_orderMaxS); });
+        m_threadPool.addJob ([&]{ shtWithExc(HSHR, HR, m_orderMaxS); });
+        m_threadPool.addJob ([&]{ shtWithExc(HmSHL, HmL, m_orderModQ); });
+        m_threadPool.addJob ([&]{ shtWithExc(HmSHR, HmR, m_orderModQ); });
+        while (m_threadPool.getNumJobs() > 0) //(m_threadPool.active() || m_threadPool.pending())
         {
             sleep(sleepMilliseconds);
             if (threadShouldExit()) {
-                m_threadPool.clear();
+                //m_threadPool.clear();
+                m_threadPool.removeAllJobs (true, 2000);
                 shouldExitFlag = true;
-                m_threadPool.wait();
+                //m_threadPool.wait();
                 return;
             }
         }
@@ -311,15 +312,16 @@ void GenWeights::generate()
         };
         /* schedule tasks */
         for (int task=0; task<m_numThreads; task++) {
-            m_threadPool.schedule([&, task]{ computeWeightsWithExc(task); });
+            m_threadPool.addJob ([&, task]{ computeWeightsWithExc(task); });
         }
-        while (m_threadPool.active() || m_threadPool.pending())
+        while (m_threadPool.getNumJobs() > 0) //(m_threadPool.active() || m_threadPool.pending())
         {
             sleep(sleepMilliseconds);
             if (threadShouldExit()) {
-                m_threadPool.clear();
+                //m_threadPool.clear();
+                m_threadPool.removeAllJobs (true, 2000);
                 shouldExitFlag = true;
-                m_threadPool.wait();
+                //m_threadPool.wait();
                 return;
             }
         }
@@ -362,16 +364,17 @@ void GenWeights::generate()
             }
         };
         for (int task=0; task<m_numThreads; task++) {
-            m_threadPool.schedule([&, task]{ shtMultiWithExc(task, BSH.leftB,  B.leftB); });   // left
-            m_threadPool.schedule([&, task]{ shtMultiWithExc(task, BSH.rightB,  B.rightB); }); // right
+            m_threadPool.addJob ([&, task]{ shtMultiWithExc(task, BSH.leftB,  B.leftB); });   // left
+            m_threadPool.addJob ([&, task]{ shtMultiWithExc(task, BSH.rightB,  B.rightB); }); // right
         }
-        while (m_threadPool.active() || m_threadPool.pending())
+        while (m_threadPool.getNumJobs() > 0) //(m_threadPool.active() || m_threadPool.pending())
         {
             sleep(sleepMilliseconds);
             if (threadShouldExit()) {
-                m_threadPool.clear();
+                //m_threadPool.clear();
+                m_threadPool.removeAllJobs (true, 2000);
                 shouldExitFlag = true;
-                m_threadPool.wait();
+                //m_threadPool.wait();
                 return;
             }
         }
