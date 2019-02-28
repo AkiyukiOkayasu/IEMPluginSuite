@@ -80,16 +80,16 @@ int HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
     
     // get sampling frequency
     if(hrtf->DataSamplingRate.elements != 1)
-        throwBoostException(ERR_INVALID_SOFA, "SOFA file has invalid sampling rate.");
+        throw MyException (ERR_INVALID_SOFA, "SOFA file has invalid sampling rate.");
     data.fs = hrtf->DataSamplingRate.values[0];
     
     if (data.fs!=WeightsGenerationSampleRate)
         if(!mysofa_resample(hrtf, WeightsGenerationSampleRate))
-            throwBoostException(ERR_INVALID_SOFA, "Resampling not possible.");
+            throw MyException (ERR_INVALID_SOFA, "Resampling not possible.");
     
     /* check file */
 	if ((data.R!=nEars) || (data.E!=1) || (data.I!=1) || (data.C!=3))
-        throwBoostException(ERR_INVALID_DIMENSIONS, "SOFA file has invalid dimensions.");
+        throw MyException (ERR_INVALID_DIMENSIONS, "SOFA file has invalid dimensions.");
     
     mysofa_tospherical(hrtf); // got to spherical coordinats to normalize radius
     
@@ -206,7 +206,7 @@ void HRTFHandler::loadTDesign(Eigen::MatrixXd& tDesign, String filename) const
     catch (exception& e)
     {
         DBG("loadTDesign: Invalid t-Design (1)");
-        throwBoostException(e.what(), "couldn't open t-design file");
+        throw MyException (e.what(), "couldn't open t-design file");
     }
 
     int numLines;
@@ -243,7 +243,7 @@ void HRTFHandler::loadTDesign(Eigen::MatrixXd& tDesign, String filename) const
     else
     {
         DBG("loadTDesign: Invalid t-Design (2)");
-        throwBoostException(ERR_INVALID_T_DESIGN, filename);
+        throw MyException (ERR_INVALID_T_DESIGN, filename);
     }
 }
 
@@ -260,7 +260,7 @@ void HRTFHandler::HRTFCompensateLinearPhase(Eigen::MatrixXcd& Hm,
                                            int fs) const
 {
     if(!(H.rows() == nbins) || !(Hm.rows() == nbins))
-        throwBoostException(ERR_GENERIC_CRITICAL, "!(H.rows() == nbins) || !(Hm.rows() == nbins)");
+        throw MyException (ERR_GENERIC_CRITICAL, "!(H.rows() == nbins) || !(Hm.rows() == nbins)");
 
     long ndirs = H.cols();
 

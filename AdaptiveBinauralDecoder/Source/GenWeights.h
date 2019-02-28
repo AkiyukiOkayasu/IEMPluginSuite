@@ -38,13 +38,12 @@
 #include "SphericalHarmonicTransform.h"
 #include "thirdparty/t57-1683.h"
 
-#include "thirdparty/boost/threadpool.hpp"
 #include "../../resources/Eigen/Eigenvalues"
 #include <fstream>
 #include <complex.h>
 #undef I
 #include <fftw3.h>
-#include <boost/exception_ptr.hpp>
+//#include <boost/exception_ptr.hpp>
 #include <hdf5.h>
 
 
@@ -84,8 +83,6 @@ private:
 
     void ifftAndSave(const String& filename, const std::vector<Eigen::MatrixXcd>& leftB,
                     const std::vector<Eigen::MatrixXcd>& rightB, int nfft, int nbins);
-
-    void throwBoostException(const String msg, const String info) const override;
     
     int h5_writeWeights(const Vec4Float &weights, const WeightsMeta &meta, const String &fln) const;
 
@@ -109,7 +106,7 @@ private:
 
     /* threading */
     std::vector<int> m_start, m_stop;
-    boost::threadpool::pool m_threadPool;
+    ThreadPool m_threadPool;
 };
 
 
