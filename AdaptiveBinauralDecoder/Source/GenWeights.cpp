@@ -134,9 +134,9 @@ void GenWeights::generate()
     const int sleepMilliseconds = 50;
 
 
-    std::vector<boost::exception_ptr> errorPtrs(m_numThreads);
+    std::vector<std::exception_ptr> errorPtrs(m_numThreads);
     for (int i=0; i<m_numThreads; i++)
-        errorPtrs[i] = boost::exception_ptr();
+        errorPtrs[i] = std::exception_ptr();
 
     String msg;
     msg = "Starting weights generation.";
@@ -147,7 +147,7 @@ void GenWeights::generate()
         return;
 
     if (!(m_orderModQ<=m_orderMaxS))
-        throwBoostException(ERR_INVALID_DIMENSIONS, "!(orderMod<=orderMax)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "!(orderMod<=orderMax)");
 
     const int nshInP = getNumAmbiCh(OrderInP);        // N_P
     const int nshMaxS = getNumAmbiCh(m_orderMaxS);    // N_S
@@ -166,7 +166,7 @@ void GenWeights::generate()
     HrirData hrir;
 
     if (loadHRTF(hrir, m_sofa.getCharPointer()) != 0)
-        throwBoostException(ERR_GENERIC_CRITICAL, "Failed to load HRTF.");
+        throw MyException (ERR_GENERIC_CRITICAL, "Failed to load HRTF.");
 
     Eigen::MatrixXcd HL(m_nbins, hrir.M);
     Eigen::MatrixXcd HR(m_nbins, hrir.M);
@@ -246,7 +246,7 @@ void GenWeights::generate()
                 sphericalFourierTransform(hOut, hIn, hrir.sourcePositions, order, "pinv");
             }
             catch (exception& e) {
-                errorPtrs[0] = boost::current_exception();
+                errorPtrs[0] = std::current_exception();
             }
         };
         m_threadPool.addJob ([&]{ shtWithExc(HSHL, HL, m_orderMaxS); });
@@ -258,7 +258,9 @@ void GenWeights::generate()
             sleep(sleepMilliseconds);
             if (threadShouldExit()) {
                 //m_threadPool.clear();
-                m_threadPool.removeAllJobs (true, 2000);
+                if (! m_threadPool.removeAllJobs (false, ThreadTimeout))
+                    jassertfalse;
+
                 shouldExitFlag = true;
                 //m_threadPool.wait();
                 return;
@@ -267,7 +269,7 @@ void GenWeights::generate()
         // check for exceptions:
         for (int task=0; task<m_numThreads; task++) {
             if(errorPtrs[task])
-                boost::rethrow_exception(errorPtrs[task]);
+                std::rethrow_exception(errorPtrs[task]);
         }
     }
     else {
@@ -307,7 +309,7 @@ void GenWeights::generate()
                                          tDesign);
             }
             catch (exception& e) {
-                errorPtrs[task] = boost::current_exception();
+                errorPtrs[task] = std::current_exception();
             }
         };
         /* schedule tasks */
@@ -319,7 +321,8 @@ void GenWeights::generate()
             sleep(sleepMilliseconds);
             if (threadShouldExit()) {
                 //m_threadPool.clear();
-                m_threadPool.removeAllJobs (true, 2000);
+                if (! m_threadPool.removeAllJobs (false, ThreadTimeout))
+                    jassertfalse;
                 shouldExitFlag = true;
                 //m_threadPool.wait();
                 return;
@@ -328,7 +331,7 @@ void GenWeights::generate()
         // check for exceptions:
         for (int task=0; task<m_numThreads; task++) {
             if(errorPtrs[task])
-                boost::rethrow_exception(errorPtrs[task]);
+                std::rethrow_exception(errorPtrs[task]);
         }
     }
     else {
@@ -359,7 +362,7 @@ void GenWeights::generate()
                                            m_nbins, m_start, m_stop, "pinv");
             }
             catch(exception& e) {
-                errorPtrs[task] = boost::current_exception();
+                errorPtrs[task] = std::current_exception();
 
             }
         };
@@ -372,7 +375,8 @@ void GenWeights::generate()
             sleep(sleepMilliseconds);
             if (threadShouldExit()) {
                 //m_threadPool.clear();
-                m_threadPool.removeAllJobs (true, 2000);
+                if (! m_threadPool.removeAllJobs (false, ThreadTimeout))
+                    jassertfalse;
                 shouldExitFlag = true;
                 //m_threadPool.wait();
                 return;
@@ -381,7 +385,7 @@ void GenWeights::generate()
         // check for exceptions:
         for (int task=0; task<m_numThreads; task++) {
             if(errorPtrs[task])
-                boost::rethrow_exception(errorPtrs[task]);
+                std::rethrow_exception(errorPtrs[task]);
         }
     }
     else {
@@ -428,25 +432,25 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
                                           const Eigen::MatrixXd& svecs) const
 {
     if (L != 1) // one plane wave per time/frequency bin
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (L != 1)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (L != 1)");
     if (P != 1) // TODO input order different from 1
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (P != 1)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (P != 1)");
     if (HorigSHL.rows() != nbins)
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHL.rows() != nbins)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHL.rows() != nbins)");
     if (HorigSHR.rows() != nbins)  // bins x orderMax
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHR.rows() != nbins)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHR.rows() != nbins)");
     if (HorigSHL.cols() != getNumAmbiCh(S))
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHL.cols() != S)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHL.cols() != S)");
     if (HorigSHR.cols() != getNumAmbiCh(S))
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHR.cols() != S)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHR.cols() != S)");
     if (HmodSHL.rows()  != nbins)
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHL.rows()  != nbins)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHL.rows()  != nbins)");
     if (HmodSHR.rows()  != nbins)   // bins x orderMod
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHR.rows()  != nbins)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHR.rows()  != nbins)");
     if (HmodSHL.cols()  != getNumAmbiCh(Q))
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHL.cols()  != Q)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHL.cols()  != Q)");
     if (HmodSHR.cols()  != getNumAmbiCh(Q))
-        throwBoostException(ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHR.cols()  != Q)");
+        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHR.cols()  != Q)");
 
 
     auto getgl = [](double g){ return g;  }; /* 'exactCov' */
@@ -456,7 +460,7 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
     int nshApprox = getNumAmbiCh(Q);
 
     if(!(nshApprox<=HmodSHL.cols()))
-        throwBoostException(ERR_INVALID_DIMENSIONS, "!(nshApprox<=HmodSHL.cols())");
+        throw MyException (ERR_INVALID_DIMENSIONS, "!(nshApprox<=HmodSHL.cols())");
 
     const long ndirs = svecs.rows(); // svecs x 1
 
@@ -573,7 +577,7 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 
             /* check if invalid base dim */
             if (nullIdx<2)
-                throwBoostException(ERR_INVALID_BASE, String("nullIdx=") += String(nullIdx));
+                throw MyException (ERR_INVALID_BASE, String("nullIdx=") += String(nullIdx));
 
             A = Kc * K * fHp * Ny.real(); // A = N_y H_P*  K K_c
 
@@ -609,7 +613,7 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
             DBG("e1 not satisfied " << e1count << " times.");
             DBG("e2 not satisfied " << e2count << " times.");
             DBG("e1 or e2 not satisfied.");
-            throwBoostException(ERR_BAD_CONSTRAINT, "e1 or e2 not satisfied one or multiple times");
+            throw MyException (ERR_BAD_CONSTRAINT, "e1 or e2 not satisfied one or multiple times");
         }
     }
 }
@@ -623,11 +627,11 @@ void GenWeights::ifftAndSave(const String& filename, const std::vector<Eigen::Ma
 {
     const int nEars (2);
     if(!(nbins==leftB.capacity()))
-        throwBoostException(ERR_GENERIC_CRITICAL, "invalid dimensions (!(nbins==leftB.capacity()))");
+        throw MyException (ERR_GENERIC_CRITICAL, "invalid dimensions (!(nbins==leftB.capacity()))");
     const int nshExp (static_cast<int>(leftB[0].rows()));
     const int nshIn  (static_cast<int>(leftB[0].cols()));
     if(nshIn!=4)
-        throwBoostException(ERR_GENERIC_CRITICAL, "invalid dimensions (!(nshIn==4))");
+        throw MyException (ERR_GENERIC_CRITICAL, "invalid dimensions (!(nshIn==4))");
 
     const int inputOrder     = sqrt(nshIn)-1;
     const int expansionOrder = sqrt(nshExp)-1;
@@ -684,7 +688,7 @@ void GenWeights::ifftAndSave(const String& filename, const std::vector<Eigen::Ma
     int ret;
     ret = h5_writeWeights(output, meta, filename);
     if (ret != 0)
-        throwBoostException(ERR_WRITE, "");
+        throw MyException (ERR_WRITE, "");
 }
 
 
@@ -717,7 +721,7 @@ int GenWeights::h5_writeWeights(const Vec4Float &weights, const WeightsMeta &met
     if(static_cast<bool>(checkfile)) {
         checkfile.close();
         if(remove(fln.getCharPointer()) != 0)
-            throwBoostException(ERR_WRITE, "A file with name " + fln + " already exists.");
+            throw MyException (ERR_WRITE, "A file with name " + fln + " already exists.");
     }
     else {
         checkfile.close();
@@ -807,12 +811,5 @@ int GenWeights::h5_writeWeights(const Vec4Float &weights, const WeightsMeta &met
     H5Fclose(h5_file);
     delete[] output;
     return 0;
-}
-
-
-//==============================================================================
-void GenWeights::throwBoostException(const String msg, const String info) const
-{
-    throw boost::enable_current_exception(MyException(msg, info));
 }
 

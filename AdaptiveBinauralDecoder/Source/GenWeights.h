@@ -83,8 +83,6 @@ private:
 
     void ifftAndSave(const String& filename, const std::vector<Eigen::MatrixXcd>& leftB,
                     const std::vector<Eigen::MatrixXcd>& rightB, int nfft, int nbins);
-
-    void throwBoostException(const String msg, const String info) const override;
     
     int h5_writeWeights(const Vec4Float &weights, const WeightsMeta &meta, const String &fln) const;
 

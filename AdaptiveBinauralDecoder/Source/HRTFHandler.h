@@ -76,8 +76,6 @@ protected:
         Eigen::MatrixXd hR;
     };
 
-    virtual void throwBoostException(const String msg, const String info) const = 0;
-
     int loadHRTF(HrirData& data, String sofaFile) const;
 
     void loadTDesign(Eigen::MatrixXd& tDesign, String filename) const;
