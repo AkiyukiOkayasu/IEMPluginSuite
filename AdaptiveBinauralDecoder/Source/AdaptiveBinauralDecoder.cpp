@@ -28,8 +28,8 @@ using namespace std;
 
 /* Algorithm Parameters */
 const int NumThreads            = 4;   // must be even or 0
-const bool DoubleWindowing      = true;
-const bool Use2xZeroPadding     = false;
+const bool DoubleWindowing      = false;
+const bool Use2xZeroPadding     = true;
 const int HopsPerFrame          = 2;
 const int DefaultFFTSize        = 1024;
 const int DefaultSHOrder        = 14;
@@ -79,7 +79,22 @@ m_exTimeMean(0)
 //    static_assert(MaxAccuracySliderValue>=GenWeightsOrderMod, "Mod. HRTF order is limited by MaxAllowedAccuracy");
     static_assert(MaxAccuracySliderValue>=GenWeightsOrderOut, "Expansion order or weights is limited by MaxAllowedAccuracy");
     static_assert(GenWeightsOrderMod>=GenWeightsOrderOut, "Output order is limited by mod. HRTF order");
-    /* Audio parameters need to be added in child class! */
+    
+    DBG("Settings:");
+    DBG("NumThreads: " << NumThreads);
+    DBG("DoubleWindowing: " << (DoubleWindowing ? 1 : 0));
+    DBG("Use2xZeroPadding: " << (Use2xZeroPadding ? 1 : 0));
+    DBG("HopsPerFrame: " << HopsPerFrame);
+    DBG("DefaultFFTSize: " << DefaultFFTSize);
+    DBG("DefaultSHOrder: " << DefaultSHOrder);
+    DBG("MaxFFTSize: " << MaxFFTSize);
+    DBG("FFTSizeStep: " << FFTSizeStep);
+    DBG("GenWeightsNFFT: " << GenWeightsNFFT);
+    DBG("GenWeightsOrderMax: " << GenWeightsOrderMax);
+    DBG("GenWeightsOrderMod: " << GenWeightsOrderMod);
+    DBG("GenWeightsOrderOut: " << GenWeightsOrderOut);
+    DBG("GenWeightsNumThreads: " << GenWeightsNumThreads);
+
     
     allocSHAndDOA();
     

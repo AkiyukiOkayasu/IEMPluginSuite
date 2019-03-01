@@ -18,22 +18,22 @@
  You should have received a copy of the GNU General Public License
  along with this software.  If not, see <https://www.gnu.org/licenses/>.
  ==============================================================================
-
+ 
  CREDIT
  
  Part of the source code in this file is based on an STFT implementation
  by Stephan M. Bernsee which was published as part of [1] under the
  following license:
  
-  COPYRIGHT 1999-2009 Stephan M. Bernsee <smb [AT] dspdimension [DOT] com>
+ COPYRIGHT 1999-2009 Stephan M. Bernsee <smb [AT] dspdimension [DOT] com>
  
-                          The Wide Open License (WOL)
+ The Wide Open License (WOL)
  
-  Permission to use, copy, modify, distribute and sell this software and its
-  documentation for any purpose is hereby granted without fee, provided that
-  the above copyright notice and this license appear in all source copies.
-  THIS SOFTWARE IS PROVIDED "AS IS" WITHOUT EXPRESS OR IMPLIED WARRANTY OF
-  ANY KIND. See http://www.dspguru.com/wol.htm for more information.
+ Permission to use, copy, modify, distribute and sell this software and its
+ documentation for any purpose is hereby granted without fee, provided that
+ the above copyright notice and this license appear in all source copies.
+ THIS SOFTWARE IS PROVIDED "AS IS" WITHOUT EXPRESS OR IMPLIED WARRANTY OF
+ ANY KIND. See http://www.dspguru.com/wol.htm for more information.
  
  [1] http://downloads.dspdimension.com/smbPitchShift.cpp
  ==============================================================================
@@ -44,6 +44,8 @@
 
 #include "Common.h"
 #include <fftw3.h>
+
+#define MOD(a,b) ((((a)%(b))+(b))%(b))
 
 class STFT
 {
@@ -76,49 +78,93 @@ public:
     //==============================================================================
     int getFFTSize() const { return m_fftSize; };
     
-
+    
     //==============================================================================
     int getStepSize() const { return m_stepSize; };
     
     
 protected:
-
+    
     //==============================================================================
     void process(AudioSampleBuffer &buffer)
     {
         for(int ch = 0; ch<m_numInCh; ch++)
             m_channelData[ch] = buffer.getWritePointer(ch);
-
-        if (m_rover == false)
-            m_rover = m_inFIFOLatency;
+        
+        // if (m_anaBufWriteIdx == false)
+        //     m_anaBufWriteIdx = m_inFIFOLatency;
+        
+        // if (m_synthBufReadIdx == false)
+        //     m_synthBufReadIdx = m_inFIFOLatency;
         
         /* main processing loop - iterate through samples of the current input buffer */
         for (int inSmpl = 0; inSmpl < buffer.getNumSamples(); inSmpl++)
         {
             /* Add a new sample to the input FIFO of the respective channel... */
             for (int ch = 0; ch < m_numInCh; ++ch)
-                m_inFIFO[ch][m_rover] = m_channelData[ch][inSmpl];
+                m_anaBuf[ch][m_anaBufWriteIdx] = m_channelData[ch][inSmpl];
             
             /* ...and replace it by a sample from the output FIFO */
-            for (int ch = 0; ch < m_numOutCh; ++ch)
-                m_channelData[ch][inSmpl] = m_outFIFO[ch][m_rover-m_inFIFOLatency];
+            for (int ch = 0; ch < m_numOutCh; ++ch) {
+                m_channelData[ch][inSmpl] = m_synthBuf[ch][m_synthBufReadIdx] / 4;
+                m_synthBuf[ch][m_synthBufReadIdx] = 0;
+            }
             
-            m_rover++; // increment input FIFO index
+            
+            //            m_anaBufWriteIdx++; // increment input FIFO index
+            
+            
+            
+            m_anaBufWriteIdx  = ++m_anaBufWriteIdx % m_fftSize;
+            m_synthBufReadIdx = ++m_synthBufReadIdx % m_fftSizeTotal;
+            
+            
             
             /* start processing if a new block of samples is ready */
-            if (m_rover >= m_fftSize)
+            // if (m_anaBufWriteIdx >= m_fftSize)
+            if ((m_anaBufWriteIdx % m_stepSize) == 0)
             {
-                m_rover = m_inFIFOLatency;
-                prepareInput();
-                transformAndProcess();
-                moveInputFIFO();
-                accumulateOutput();
-                getOutput();
+                // m_anaBufWriteIdx = m_inFIFOLatency;
+                /* prepare fftw input data */
+                for (int ch = 0; ch < m_numInCh; ++ch) {
+                    for (int k = 0; k < m_fftSize; k++)  // windowing
+                        m_timeManyFFTWIn[m_pad+ch*m_fftwDist+k] = m_anaBuf[ch][MOD((k+m_anaBufWriteIdx), m_fftSize)] * m_fft_win[k];
+//                    m_timeManyFFTWIn[m_pad+ch*m_fftwDist+k] = m_anaBuf[ch][MOD((k+m_anaBufWriteIdx), m_fftSize)] * m_fft_win[k];
+                }
+                /* forward transform */
+                fftwf_execute(m_fftwPlanForwardMany);
+                
+                /* frequency domain processing */
+                if (m_numThreads > 0) {
+                    for (int task=0; task<m_numThreads; task++)
+                        m_partitionedProcessingThreads.addJob ([this, task]{ this->frequencyProcessing(task); });
+                    
+                    while (m_partitionedProcessingThreads.getNumJobs() > 0) {}
+                }
+                else {
+                    int task = 0;
+                    frequencyProcessing(task);
+                }
+                
+                /* backward transform */
+                fftwf_execute(m_fftwPlanBackwardMany);
+                
+                
+
+                
+                /* do windowing and add to output accumulator */
+                for(int k=0; k < m_fftSizeTotal; k++) {
+                    for (int ch = 0; ch < m_numOutCh; ++ch)
+                        m_synthBuf[ch][MOD(k+m_synthBufReadIdx, m_fftSizeTotal)] += m_timeManyFFTWOut[ch*m_fftwDist+k]
+                        / (m_fftSize2*m_fftHopFactor);
+                }
+
             }
         }
     }
-
-
+    
+    
+    
     //==============================================================================
     /** This must be overridden in order to implement frequency-domain processing */
     virtual void frequencyProcessing(int task) = 0;
@@ -189,8 +235,8 @@ protected:
         m_XDist = 3 * m_fftwDist;
         
         /* multichannel OLA buffering */
-        vecresize(m_inFIFO,      m_numInCh,    fftSize);
-        vecresize(m_outFIFO,     m_numOutCh,   fftSize);
+        vecresize(m_anaBuf,      m_numInCh,    fftSize);
+        vecresize(m_synthBuf,     m_numOutCh,   2*fftSize);
         vecresize(m_outputAccum, m_numOutCh, 2*fftSize);
         
         vecresize(m_fft_win, fftSize);
@@ -209,7 +255,8 @@ protected:
             }
         }
         
-        m_rover = false; // initialize output FIFO index
+        m_anaBufWriteIdx = 0; // initialize output FIFO index
+        m_synthBufReadIdx = 0;
         
         
         
@@ -226,7 +273,7 @@ protected:
         m_isAllocated = true;
     }
     
-
+    
     //==============================================================================
     void deallocateFFTData()
     {
@@ -238,8 +285,8 @@ protected:
             fftwf_free(m_freqManyFFTWIn);
             fftwf_free(m_freqManyFFTWOut);
             
-            m_inFIFO.clear();              m_inFIFO.shrink_to_fit();
-            m_outFIFO.clear();             m_outFIFO.shrink_to_fit();
+            m_anaBuf.clear();              m_anaBuf.shrink_to_fit();
+            m_synthBuf.clear();             m_synthBuf.shrink_to_fit();
             m_outputAccum.clear();         m_outputAccum.shrink_to_fit();
             m_fft_win.clear();             m_fft_win.shrink_to_fit();
             m_ifft_win.clear();            m_ifft_win.shrink_to_fit();
@@ -248,7 +295,7 @@ protected:
         }
     }
     
-
+    
     //==============================================================================
     // Protected member variables
     // TODO: Some of these should probably be private? Also, some need to be initialized
@@ -263,80 +310,43 @@ protected:
     Vec1Int m_stopIdx;
     int m_fftSizeTotal;
     int m_fftSize2Total;
-
-
+    
+    
 private:
-    
-    //==============================================================================
-    void prepareInput()
-    {
-        /* prepare fftw input data */
-        for (int ch = 0; ch < m_numInCh; ++ch) {
-            for (int k = 0; k < m_fftSize; k++) { // windowing
-                m_timeManyFFTWIn[m_pad+ch*m_fftwDist+k] = (m_inFIFO[ch][k] * m_fft_win[k]);
-            }
-        }
-    }
-    
-    
-    //==============================================================================
-    void moveInputFIFO()
-    {
-        /* move input FIFO */
-        for (int ch = 0; ch < m_numInCh; ++ch) {
-            for (int k = 0; k < m_inFIFOLatency; k++) {
-                m_inFIFO[ch][k] = m_inFIFO[ch][k+m_stepSize];
-            }
-        }
-    }
-
-    
-    //==============================================================================
-    void transformAndProcess()
-    {
-        /* forward transform */
-        fftwf_execute(m_fftwPlanForwardMany);
-        
-        /* frequency domain processing */
-        if (m_numThreads > 0) {
-            for (int task=0; task<m_numThreads; task++)
-                m_partitionedProcessingThreads.addJob ([this, task]{ this->frequencyProcessing(task); });
-
-            while (m_partitionedProcessingThreads.getNumJobs() > 0) {}
-        }
-        else {
-            int task = 0;
-            frequencyProcessing(task);
-        }
-        
-        /* backward transform */
-        fftwf_execute(m_fftwPlanBackwardMany);
-    }
-    
-
-    //==============================================================================
-    void accumulateOutput()
-    {
-        /* do windowing and add to output accumulator */
-        for(int k=0; k < m_fftSize; k++) {
-            for (int ch = 0; ch < m_numOutCh; ++ch) {
-                m_outputAccum[ch][k] += m_ifft_win[k] * (m_timeManyFFTWOut[m_pad+ch*m_fftwDist+k])
-                / (m_fftSize2*m_fftHopFactor);
-            }
-        }
-    }
-    
-    
-    //==============================================================================
-    void getOutput()
-    {
-        /* write to output FIFO and shift accumulator */
-        for (int ch = 0; ch < m_numOutCh; ++ch) {
-            for (int k = 0; k < m_stepSize; k++)
-                m_outFIFO[ch][k] = m_outputAccum[ch][k];
-            memmove(m_outputAccum[ch].data(), m_outputAccum[ch].data()+m_stepSize, m_fftSize*sizeof(float));
-        }
-    }
+    //
+    ////==============================================================================
+    //void prepareInput()
+    //{
+    //
+    //}
+    //
+    //
+    ////==============================================================================
+    //void moveInputFIFO()
+    //{
+    //
+    //}
+    //
+    //
+    ////==============================================================================
+    //void transformAndProcess()
+    //{
+    //
+    //}
+    //
+    //
+    ////==============================================================================
+    //void accumulateOutput()
+    //{
+    //
+    //}
+    //
+    //
+    ////==============================================================================
+    //void getOutput()
+    //{
+    //
+    //}
     
     
     //==============================================================================
@@ -347,7 +357,8 @@ private:
     const bool m_use2xZeroPadding;
     const bool m_useDoubleWindowing;
     
-    int m_rover;
+    int m_anaBufWriteIdx;
+    int m_synthBufReadIdx;
     int m_init;
     int m_stepSize;
     int m_inFIFOLatency;
@@ -358,12 +369,12 @@ private:
     int m_pad;
     
     
-    Vec2Float m_inFIFO;
-    Vec2Float m_outFIFO;
+    Vec2Float m_anaBuf;
+    Vec2Float m_synthBuf;
     Vec2Float m_outputAccum;
     Vec1Float m_fft_win;
     Vec1Float m_ifft_win;
-
+    
     fftwf_plan m_fftwPlanForwardMany;
     fftwf_plan m_fftwPlanBackwardMany;
     
@@ -372,8 +383,9 @@ private:
     
     /* Threading */
     ThreadPool m_partitionedProcessingThreads;
-//    ScopedPointer<ThreadPool> m_partitionedProcessingThreads;
+    //    ScopedPointer<ThreadPool> m_partitionedProcessingThreads;
     
     bool m_isAllocated;
     
 };
+
