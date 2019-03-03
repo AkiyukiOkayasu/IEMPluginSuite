@@ -158,7 +158,7 @@ void SHT::sphericalFourierTransform(Eigen::MatrixXcd& hOut, const Eigen::MatrixX
     else
     {
         //            throwBoostException(ERR_GENERIC_CRITICAL, "invalid dimensions (sh transform)");
-        throw boost::enable_current_exception(MyException(ERR_GENERIC_CRITICAL, "invalid dimensions (sh transform)"));
+        throw MyException(ERR_GENERIC_CRITICAL, "invalid dimensions (sh transform)");
     }
 }
 
@@ -238,7 +238,7 @@ void SHT::sphericalFourierTrafoMulti(int taskID,  std::atomic<bool>& shouldExit,
     else
     {
         //            throwBoostException(ERR_INVALID_DIMENSIONS, "(sphericalFourierTrafoMulti)");
-        throw boost::enable_current_exception(MyException(ERR_INVALID_DIMENSIONS, "(sphericalFourierTrafoMulti)"));
+        throw MyException(ERR_INVALID_DIMENSIONS, "(sphericalFourierTrafoMulti)");
     }
 }
 

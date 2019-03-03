@@ -28,7 +28,6 @@
 #include "../../resources/Eigen/Eigenvalues"
 #include <complex.h>
 #undef I
-#include <boost/exception_ptr.hpp>
 
 namespace SHT
 {
