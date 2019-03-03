@@ -47,6 +47,15 @@
 
 #define MOD(a,b) ((((a)%(b))+(b))%(b))
 
+
+struct LambdaJobWrapper  : public ThreadPoolJob
+{
+    LambdaJobWrapper (std::function<void()> j) : ThreadPoolJob ("lambda"), job (j) {}
+    JobStatus runJob() override      { job(); return ThreadPoolJob::jobHasFinished; }
+    
+    std::function<void()> job;
+};
+
 class STFT
 {
 public:
@@ -64,8 +73,18 @@ public:
     m_partitionedProcessingThreads (numThreads),
     m_isAllocated(false)
     {
+        // checks for new implementation
+        jassert(use2xZeroPadding);
+        jassert(!doubleWindowing);
+        
         /* Threadpool */
         updateFFTSize(m_fftSize);
+        
+        for (int task = 0; task < m_numThreads; ++task)
+            jjobs[task] =  new LambdaJobWrapper ([this, task] {this->frequencyProcessingWrapper (task);});
+        
+        wait.signal();
+        m_partitionedProcessingThreads.setThreadPriorities (9);
     };
     
     
@@ -84,6 +103,20 @@ public:
     
     
 protected:
+    
+    
+    //==============================================================================
+    /** This must be overridden in order to implement frequency-domain processing */
+    virtual void frequencyProcessing(int task) = 0;
+    
+    
+    //==============================================================================
+    void frequencyProcessingWrapper (int task)
+    {
+        frequencyProcessing (task);
+        //waits[task]->signal();
+    }
+    
     
     //==============================================================================
     void process(AudioSampleBuffer &buffer)
@@ -106,7 +139,7 @@ protected:
             
             /* ...and replace it by a sample from the output FIFO */
             for (int ch = 0; ch < m_numOutCh; ++ch) {
-                m_channelData[ch][inSmpl] = m_synthBuf[ch][m_synthBufReadIdx] / 4;
+                m_channelData[ch][inSmpl] = m_synthBuf[ch][m_synthBufReadIdx];
                 m_synthBuf[ch][m_synthBufReadIdx] = 0;
             }
             
@@ -135,11 +168,17 @@ protected:
                 fftwf_execute(m_fftwPlanForwardMany);
                 
                 /* frequency domain processing */
-                if (m_numThreads > 0) {
-                    for (int task=0; task<m_numThreads; task++)
-                        m_partitionedProcessingThreads.addJob ([this, task]{ this->frequencyProcessing(task); });
+                if (m_numThreads > 0)
+                {
+                    wait.wait();
                     
-                    while (m_partitionedProcessingThreads.getNumJobs() > 0) {}
+                    for (int i = 0; i < m_numThreads; ++i)
+                        m_partitionedProcessingThreads.addJob (jjobs[i], false);
+                    
+                    for (int i = 0; i < m_numThreads; ++i)
+                        m_partitionedProcessingThreads.waitForJobToFinish (jjobs[i], 100);
+                    
+                    wait.signal();
                 }
                 else {
                     int task = 0;
@@ -156,7 +195,7 @@ protected:
                 for(int k=0; k < m_fftSizeTotal; k++) {
                     for (int ch = 0; ch < m_numOutCh; ++ch)
                         m_synthBuf[ch][MOD(k+m_synthBufReadIdx, m_fftSizeTotal)] += m_timeManyFFTWOut[ch*m_fftwDist+k]
-                        / (m_fftSize2*m_fftHopFactor);
+                        / (m_fftSize*m_fftHopFactor);
                 }
 
             }
@@ -165,9 +204,7 @@ protected:
     
     
     
-    //==============================================================================
-    /** This must be overridden in order to implement frequency-domain processing */
-    virtual void frequencyProcessing(int task) = 0;
+   
     
     
     
@@ -386,6 +423,8 @@ private:
     //    ScopedPointer<ThreadPool> m_partitionedProcessingThreads;
     
     bool m_isAllocated;
-    
+    OwnedArray<LambdaJobWrapper> jobs;
+    LambdaJobWrapper* jjobs[4];
+    WaitableEvent wait;
 };
 

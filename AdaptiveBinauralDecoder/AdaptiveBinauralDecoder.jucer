@@ -5,7 +5,7 @@
               version="0.0.1" bundleIdentifier="at.iem.AdaptiveBinauralDecoder"
               includeBinaryInAppConfig="1" buildVST="0" buildVST3="1" buildAU="0"
               buildAUv3="0" buildRTAS="0" buildAAX="0" buildStandalone="1"
-              enableIAA="0" pluginName="AdaptiveBinauralDecoder" pluginDesc="AdaptiveBinauralDecoder"
+              enableIAA="0" pluginName="AdaptiveBinauralDecoder2" pluginDesc="AdaptiveBinauralDecoder"
               pluginManufacturer="IEM" pluginManufacturerCode="IEMA" pluginCode="AdBi"
               pluginChannelConfigs="" pluginIsSynth="0" pluginWantsMidiIn="0"
               pluginProducesMidiOut="0" pluginIsMidiEffectPlugin="0" pluginEditorRequiresKeys="0"
@@ -91,18 +91,18 @@
   <EXPORTFORMATS>
     <XCODE_MAC targetFolder="Builds/MacOSX" extraLinkerFlags="/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libmysofa.a&#10;/opt/local/lib/libhdf5.a&#10;-lz -ldl -lm -lcurl">
       <CONFIGURATIONS>
-        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoder"
+        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoder2"
                        osxArchitecture="Native" headerPath="/usr/local/include&#10;/opt/local/include&#10;"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib" cppLanguageStandard="c++11"
                        cppLibType="libc++" linkTimeOptimisation="0" enablePluginBinaryCopyStep="1"
                        vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM" osxCompatibility="10.13 SDK"/>
-        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="AdaptiveBinauralDecoder"
+        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="AdaptiveBinauralDecoder2"
                        headerPath="/usr/local/include&#10;/opt/local/include" libraryPath="/usr/local/lib&#10;/opt/local/lib"
                        osxCompatibility="10.13 SDK" linkTimeOptimisation="1" osxArchitecture="64BitIntel"
                        cppLibType="libc++" enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"/>
         <CONFIGURATION name="Debug with opt." isDebug="1" optimisation="3" cppLibType="libc++"
                        linkTimeOptimisation="0" headerPath="/usr/local/include&#10;/opt/local/include"
-                       libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="AdaptiveBinauralDecoder"
+                       libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="AdaptiveBinauralDecoder2"
                        enablePluginBinaryCopyStep="1" osxArchitecture="Native" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"
                        osxCompatibility="10.13 SDK"/>
       </CONFIGURATIONS>
