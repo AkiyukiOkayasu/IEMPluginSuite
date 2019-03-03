@@ -74,7 +74,7 @@ public:
         updateFFTSize(m_fftSize);
 
         for (int task = 0; task < m_numThreads; ++task)
-            jjobs[task] =  new LambdaJobWrapper ([this, task] {this->process (task);});
+            jjobs[task] =  new LambdaJobWrapper ([this, task] {this->frequencyProcessingWrapper (task);});
 
         wait.signal();
         m_partitionedProcessingThreads.setThreadPriorities (9);
@@ -96,7 +96,21 @@ public:
     
     
 protected:
-
+    
+    
+    //==============================================================================
+    /** This must be overridden in order to implement frequency-domain processing */
+    virtual void frequencyProcessing(int task) = 0;
+    
+    
+    //==============================================================================
+    void frequencyProcessingWrapper (int task)
+    {
+        frequencyProcessing (task);
+        //waits[task]->signal();
+    }
+    
+    
     //==============================================================================
     void process(AudioSampleBuffer &buffer)
     {
@@ -130,17 +144,6 @@ protected:
                 getOutput();
             }
         }
-    }
-
-
-    //==============================================================================
-    /** This must be overridden in order to implement frequency-domain processing */
-    virtual void frequencyProcessing(int task) = 0;
-
-    void process (int task)
-    {
-        frequencyProcessing (task);
-        //waits[task]->signal();
     }
     
     
