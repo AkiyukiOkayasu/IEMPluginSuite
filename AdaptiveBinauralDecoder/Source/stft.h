@@ -45,6 +45,14 @@
 #include "Common.h"
 #include <fftw3.h>
 
+struct LambdaJobWrapper  : public ThreadPoolJob
+{
+    LambdaJobWrapper (std::function<void()> j) : ThreadPoolJob ("lambda"), job (j) {}
+    JobStatus runJob() override      { job(); return ThreadPoolJob::jobHasFinished; }
+
+    std::function<void()> job;
+};
+
 class STFT
 {
 public:
@@ -64,6 +72,12 @@ public:
     {
         /* Threadpool */
         updateFFTSize(m_fftSize);
+
+        for (int task = 0; task < m_numThreads; ++task)
+            jjobs[task] =  new LambdaJobWrapper ([this, task] {this->process (task);});
+
+        wait.signal();
+        m_partitionedProcessingThreads.setThreadPriorities (9);
     };
     
     
@@ -122,7 +136,12 @@ protected:
     //==============================================================================
     /** This must be overridden in order to implement frequency-domain processing */
     virtual void frequencyProcessing(int task) = 0;
-    
+
+    void process (int task)
+    {
+        frequencyProcessing (task);
+        //waits[task]->signal();
+    }
     
     
     //==============================================================================
@@ -296,13 +315,19 @@ private:
     {
         /* forward transform */
         fftwf_execute(m_fftwPlanForwardMany);
-        
-        /* frequency domain processing */
-        if (m_numThreads > 0) {
-            for (int task=0; task<m_numThreads; task++)
-                m_partitionedProcessingThreads.addJob ([this, task]{ this->frequencyProcessing(task); });
 
-            while (m_partitionedProcessingThreads.getNumJobs() > 0) {}
+        /* frequency domain processing */
+        if (m_numThreads > 0)
+        {
+            wait.wait();
+
+            for (int i = 0; i < m_numThreads; ++i)
+                m_partitionedProcessingThreads.addJob (jjobs[i], false);
+
+            for (int i = 0; i < m_numThreads; ++i)
+                m_partitionedProcessingThreads.waitForJobToFinish (jjobs[i], 100);
+
+            wait.signal();
         }
         else {
             int task = 0;
@@ -375,5 +400,7 @@ private:
 //    ScopedPointer<ThreadPool> m_partitionedProcessingThreads;
     
     bool m_isAllocated;
-    
+    OwnedArray<LambdaJobWrapper> jobs;
+    LambdaJobWrapper* jjobs[4];
+    WaitableEvent wait;
 };
