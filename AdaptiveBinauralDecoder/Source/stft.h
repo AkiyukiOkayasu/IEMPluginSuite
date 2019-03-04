@@ -192,8 +192,9 @@ protected:
 
                 
                 /* do windowing and add to output accumulator */
-                for(int k=0; k < m_fftSizeTotal; k++) {
-                    for (int ch = 0; ch < m_numOutCh; ++ch)
+                for (int ch = 0; ch < m_numOutCh; ++ch){
+                    for(int k=0; k < m_fftSizeTotal; k++)
+                        // TODO Offset
                         m_synthBuf[ch][MOD(k+m_synthBufReadIdx, m_fftSizeTotal)] += m_timeManyFFTWOut[ch*m_fftwDist+k]
                         / (m_fftSize*m_fftHopFactor);
                 }
