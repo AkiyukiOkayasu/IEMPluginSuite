@@ -452,10 +452,6 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
     if (HmodSHR.cols()  != getNumAmbiCh(Q))
         throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHR.cols()  != Q)");
 
-
-    auto getgl = [](double g){ return g;  }; /* 'exactCov' */
-    auto getgc = [](double g){ return 1.; }; /* 'exactCov' cov. constr. muss exakt eingehalten wrden */
-
     int nshIn = getNumAmbiCh(P);
     int nshApprox = getNumAmbiCh(Q);
 
@@ -541,8 +537,13 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 
             // g = gl/gc
             g = min(1., yp.norm()/hbar.norm());
-            gl = getgl(g); // = g
-            gc = getgc(g); // = 1
+            // exact cov
+            gl = g; // = g
+            gc = 1; // = 1
+            
+            // exact HRTF
+//            gl = 1;
+//            gc = 1/g;
 
             /* least norm solution for linear constraint --> Pl */
             Pl = g * (yp * hbar.adjoint()) / (yp.adjoint() * yp);
