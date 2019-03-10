@@ -34,11 +34,13 @@
 #include "GenWeights.h"
 
 
-const int    OrderInP                              = 1;          // FOA input
-const int    NumSrcL                               = 1;          // one plane wave per time-frequency bin
-const double HRTFModCutoffFreq                     = 3000;       // in Hz
-const int    ThreadTimeout                         = 60000;      // in ms
-
+const int    OrderInP            = 1;          // FOA input
+const int    NumSrcL             = 1;          // one plane wave per time-frequency bin
+const double HRTFModCutoffFreq   = 3000;       // in Hz
+const int    ThreadTimeout       = 60000;      // in ms
+const int    MethodExactCov      = true;
+const float  LinConstMaxErr      = 1.e-5;
+const float  QuadConstMaxErr     = 1.e-3;
 
 using namespace std;
 using namespace Eigen;
@@ -304,7 +306,7 @@ void GenWeights::generate()
     if (m_numThreads > 0) {
         auto computeWeightsWithExc = [&](int task) {
             try {
-                getPrecomputedCLSweights(task, shouldExitFlag, B, HSHL, HSHR, HmSHL, HmSHR,
+                computeLQCLSWeights(task, shouldExitFlag, B, HSHL, HSHR, HmSHL, HmSHR,
                                          NumSrcL, OrderInP, m_orderModQ, m_orderMaxS, m_nbins,
                                          tDesign);
             }
@@ -336,7 +338,7 @@ void GenWeights::generate()
     }
     else {
         const int task = 0;
-        getPrecomputedCLSweights(task, shouldExitFlag, B, HSHL, HSHR, HmSHL, HmSHR,
+        computeLQCLSWeights(task, shouldExitFlag, B, HSHL, HSHR, HmSHL, HmSHR,
                                  NumSrcL, OrderInP, m_orderModQ, m_orderMaxS, m_nbins,
                                  tDesign);
     }
@@ -416,8 +418,7 @@ void GenWeights::generate()
 
 
 //==============================================================================
-// method: exactCov
-void GenWeights::getPrecomputedCLSweights(int taskID,
+void GenWeights::computeLQCLSWeights(int taskID,
                                           atomic<bool>& shouldExit,
                                           BeamformerWeights& B /* output */,
                                           const Eigen::MatrixXcd& HorigSHL,
@@ -431,32 +432,20 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
                                           const int nbins,
                                           const Eigen::MatrixXd& svecs) const
 {
-    if (L != 1) // one plane wave per time/frequency bin
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (L != 1)");
-    if (P != 1) // TODO input order different from 1
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (P != 1)");
-    if (HorigSHL.rows() != nbins)
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHL.rows() != nbins)");
-    if (HorigSHR.rows() != nbins)  // bins x orderMax
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHR.rows() != nbins)");
-    if (HorigSHL.cols() != getNumAmbiCh(S))
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHL.cols() != S)");
-    if (HorigSHR.cols() != getNumAmbiCh(S))
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HorigSHR.cols() != S)");
-    if (HmodSHL.rows()  != nbins)
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHL.rows()  != nbins)");
-    if (HmodSHR.rows()  != nbins)   // bins x orderMod
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHR.rows()  != nbins)");
-    if (HmodSHL.cols()  != getNumAmbiCh(Q))
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHL.cols()  != Q)");
-    if (HmodSHR.cols()  != getNumAmbiCh(Q))
-        throw MyException (ERR_INVALID_DIMENSIONS, "GenWeights: (HmodSHR.cols()  != Q)");
+    jassert(L == 1); // one plane wave per time/frequency bin
+    jassert(P == 1); // input order different from 1
+    jassert(HorigSHL.rows() == nbins);
+    jassert(HorigSHR.rows() == nbins);  // bins x orderMax
+    jassert(HorigSHL.cols() == getNumAmbiCh(S));
+    jassert(HorigSHR.cols() == getNumAmbiCh(S));
+    jassert(HmodSHL.rows()  == nbins);
+    jassert(HmodSHR.rows()  == nbins);   // bins x orderMod
+    jassert(HmodSHL.cols()  == getNumAmbiCh(Q));
+    jassert(HmodSHR.cols()  == getNumAmbiCh(Q));
 
     int nshIn = getNumAmbiCh(P);
     int nshApprox = getNumAmbiCh(Q);
-
-    if(!(nshApprox<=HmodSHL.cols()))
-        throw MyException (ERR_INVALID_DIMENSIONS, "!(nshApprox<=HmodSHL.cols())");
+    jassert((nshApprox<=HmodSHL.cols()));
 
     const long ndirs = svecs.rows(); // svecs x 1
 
@@ -537,13 +526,17 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
 
             // g = gl/gc
             g = min(1., yp.norm()/hbar.norm());
-            // exact cov
-            gl = g; // = g
-            gc = 1; // = 1
             
-            // exact HRTF
-//            gl = 1;
-//            gc = 1/g;
+            if (MethodExactCov) {
+                // exact cov
+                gl = g; // = g
+                gc = 1; // = 1
+            }
+            else {
+                // exact HRTF
+                gl = 1;
+                gc = 1/g;
+            }
 
             /* least norm solution for linear constraint --> Pl */
             Pl = g * (yp * hbar.adjoint()) / (yp.adjoint() * yp);
@@ -598,11 +591,11 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
             // TODO: bad constraint handling
             e1 = ( fB.adjoint() * fB - pow(gc,2) * (K.adjoint() * K) ).norm(); /* quadratic constraint */
             e2 = ( fB.adjoint() * yp -       gl  *  fHq         * yq ).norm(); /* linear constraint    */
-            if(e1>1.e-3) {
+            if(e1>QuadConstMaxErr) {
                 DBG("warning: e1=" << " " << e1 << " " << ", f=" << " " << freq << " " << ", jj=" << " " << jj );;
                 e1count++;
             }
-            if(e2>1.e-5) {
+            if(e2>LinConstMaxErr) {
                 e2count++;
                 DBG("warning: e2=" << " " << e2 << " " << ", f=" << " " << freq << " " << ", jj=" << " " << jj );;
             }
@@ -614,7 +607,7 @@ void GenWeights::getPrecomputedCLSweights(int taskID,
             DBG("e1 not satisfied " << e1count << " times.");
             DBG("e2 not satisfied " << e2count << " times.");
             DBG("e1 or e2 not satisfied.");
-            throw MyException (ERR_BAD_CONSTRAINT, "e1 or e2 not satisfied one or multiple times");
+            throw MyException (ERR_CONSTR_NOT_SAT, "Could not generate weights for selected HRTF.");
         }
     }
 }

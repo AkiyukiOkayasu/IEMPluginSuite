@@ -74,7 +74,7 @@ private:
 
     void generate();
 
-    void getPrecomputedCLSweights(int taskID, std::atomic<bool>& shouldExit,
+    void computeLQCLSWeights(int taskID, std::atomic<bool>& shouldExit,
                                   BeamformerWeights& B,
                                   const Eigen::MatrixXcd& HorigSHL, const Eigen::MatrixXcd& HorigSHR,
                                   const Eigen::MatrixXcd& HmodSHL, const Eigen::MatrixXcd& HmodSHR,

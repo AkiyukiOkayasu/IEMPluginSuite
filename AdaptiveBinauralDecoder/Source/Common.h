@@ -225,8 +225,15 @@ public:
 
 
 // TODO: Should not confuse the user too much...
-#define ERR_GENERIC_IGNORE       "Unknown error (ignored)"
-#define ERR_GENERIC_CRITICAL     "Unknown error"
+
+struct ErrMessages {
+    String name;
+    String details;
+    String usrMsg;
+};
+
+#define ERR_GENERIC_IGNORE       "Generic error (ignored)"
+#define ERR_GENERIC_CRITICAL     "Generic error"
 #define ERR_INVALID_ARGUMENT     "Invalid argument"
 #define ERR_INVALID_DIMENSIONS   "Invalid dimensions"
 #define ERR_INVALID_SOFA         "Invalid sofa file"
@@ -235,7 +242,7 @@ public:
 #define ERR_INVALID_WEIGHTS_File "Invalid weights file"
 #define ERR_INVALID_T_DESIGN     "Invalid t-design file"
 #define ERR_INVALID_BASE         "No valid vector base found"
-#define ERR_BAD_CONSTRAINT       "Could not satisfy constraints (ignored - " \
+#define ERR_CONSTR_NOT_SAT       "Could not satisfy constraints (ignored - " \
                                  "probably caused by a insufficient measurement " \
                                  "point density of the HRTF)."
 #define ERR_WRITE                "Could not write file"
