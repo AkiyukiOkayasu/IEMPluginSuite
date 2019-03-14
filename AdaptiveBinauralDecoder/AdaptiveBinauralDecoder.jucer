@@ -2,8 +2,8 @@
 
 <JUCERPROJECT id="DkdhYn" name="AdaptiveBinauralDecoder" displaySplashScreen="0"
               reportAppUsage="1" splashScreenColour="Dark" projectType="audioplug"
-              version="0.0.1" bundleIdentifier="at.iem.AdaptiveBinauralDecoder"
-              includeBinaryInAppConfig="1" buildVST="0" buildVST3="1" buildAU="0"
+              version="0.0.2b" bundleIdentifier="at.iem.AdaptiveBinauralDecoder"
+              includeBinaryInAppConfig="1" buildVST="1" buildVST3="0" buildAU="0"
               buildAUv3="0" buildRTAS="0" buildAAX="0" buildStandalone="1"
               enableIAA="0" pluginName="AdaptiveBinauralDecoder" pluginDesc="AdaptiveBinauralDecoder"
               pluginManufacturer="IEM" pluginManufacturerCode="IEMA" pluginCode="AdBi"
@@ -12,7 +12,7 @@
               pluginAUExportPrefix="AdaptiveBinauralDecoder" pluginRTASCategory=""
               aaxIdentifier="at.iem.AdaptiveBinauralDecoder" pluginAAXCategory="2"
               jucerVersion="5.4.3" cppLanguageStandard="14" companyCopyright="IEM - Peter Maximilian Giller"
-              pluginFormats="buildStandalone,buildVST3" companyName="IEM" companyWebsite="iem.at">
+              pluginFormats="buildStandalone,buildVST" companyName="IEM" companyWebsite="iem.at">
   <MAINGROUP id="TYVrbx" name="AdaptiveBinauralDecoder">
     <GROUP id="{15F17074-9926-D8B2-DCCA-915E12FA7B7A}" name="resources">
       <GROUP id="{86F3C1E9-C4E4-645B-191A-C813DD374371}" name="customComponents">
