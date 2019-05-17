@@ -175,34 +175,6 @@ void BinauralAudioProcessor::parameterChanged(const String &parameterID, float n
 
 
 //==============================================================================
-const String BinauralAudioProcessor::getName() const
-{
-    return JucePlugin_Name;
-}
-
-bool BinauralAudioProcessor::acceptsMidi() const
-{
-#if JucePlugin_WantsMidiInput
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool BinauralAudioProcessor::producesMidi() const
-{
-#if JucePlugin_ProducesMidiOutput
-    return true;
-#else
-    return false;
-#endif
-}
-
-double BinauralAudioProcessor::getTailLengthSeconds() const
-{
-    return 0.0;
-}
-
 int BinauralAudioProcessor::getNumPrograms()
 {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,

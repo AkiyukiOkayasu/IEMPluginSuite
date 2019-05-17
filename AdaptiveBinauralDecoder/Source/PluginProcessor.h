@@ -36,12 +36,8 @@
 
 /**
  */
-class BinauralAudioProcessor  : public AudioProcessorBase<IOTypes::Ambisonics<7>, IOTypes::AudioChannels<64>>,
+class BinauralAudioProcessor  : public AudioProcessorBase<IOTypes::Ambisonics<InputOrder>, IOTypes::AudioChannels<2>>,
                                 public AdaptiveBinauralDecoder
-//                                public AudioProcessorValueTreeState::Listener,
-//                                public IOHelper<IOTypes::Ambisonics<>, IOTypes::AudioChannels<2>>,
-//                                public VSTCallbackHandler,
-//                                private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
 {
     
 public:
@@ -59,12 +55,6 @@ public:
     
     AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override;
-    
-    const String getName() const override;
-    
-    bool acceptsMidi() const override;
-    bool producesMidi() const override;
-    double getTailLengthSeconds() const override;
     
     int getNumPrograms() override;
     int getCurrentProgram() override;
