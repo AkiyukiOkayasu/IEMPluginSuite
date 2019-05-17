@@ -241,14 +241,14 @@ std::vector<std::unique_ptr<RangedAudioParameter>> BinauralAudioProcessor::creat
                                            NormalisableRange<float>(static_cast<float>(MinAccuracySliderValue),
                                                                     static_cast<float>(MaxAccuracySliderValue),
                                                                     1.0f),
-                                           static_cast<float>(m_defaultSHOrder),
+                                           static_cast<float>(DefaultSHOrder),
                                            [](float value) { return String(value, 0); }, nullptr));
     
     params.push_back (OSCParameterInterface::createParameterTheOldWay (FFTSizeID, FFTSizeName, "",
-                                           NormalisableRange<float>(static_cast<float>(m_minFftSize),
-                                                                    static_cast<float>(m_maxFftSize),
-                                                                    static_cast<float>(m_fftSizeStep)),
-                                           static_cast<float>(m_defaultFFTSize),
+                                           NormalisableRange<float>(static_cast<float>(MinFFTSize),
+                                                                    static_cast<float>(MaxFFTSize),
+                                                                    static_cast<float>(FFTSizeStep)),
+                                           static_cast<float>(DefaultFFTSize),
                                            [](float value) { return String(value, 0); }, nullptr));
     return params;
 }

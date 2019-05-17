@@ -26,31 +26,10 @@ using namespace std;
 //using namespace chrono;
 
 
-/* Algorithm Parameters */
-const int NumThreads            = 4;   // must be even or 0
-const bool DoubleWindowing      = true;
-const bool Use2xZeroPadding     = false;
-const int HopsPerFrame          = 2;
-const int DefaultFFTSize        = 1024;
-const int DefaultSHOrder        = 14;
-const int MaxFFTSize            = 4096;
-const int FFTSizeStep           = 512;
-const int GenWeightsNFFT        = 512; // must be even
-const int GenWeightsOrderMax    = 31;  // Original HRTF
-const int GenWeightsOrderMod    = 22;  // Modified HRTF //TODO: too high?
-const int GenWeightsOrderOut    = 20;  // Max. Order of weights
-const int GenWeightsNumThreads  = 4;   // must be even or 0
-
-
 //==============================================================================
 AdaptiveBinauralDecoder::AdaptiveBinauralDecoder(int numInCh, int numOutCh, int fs) :
 STFT(numInCh, numOutCh, NumThreads, DoubleWindowing, Use2xZeroPadding, HopsPerFrame, DefaultFFTSize),
 ProcessWeights(numInCh, numOutCh),
-m_defaultSHOrder(DefaultSHOrder),
-m_defaultFFTSize(DefaultFFTSize),
-m_minFftSize(MinFFTSize),
-m_maxFftSize(MaxFFTSize),
-m_fftSizeStep(FFTSizeStep),
 m_gwNfft(GenWeightsNFFT), /* must be even */
 m_gwnbins(m_gwNfft/2+1),
 m_gwOrderMax(GenWeightsOrderMax), // HSH
@@ -67,12 +46,7 @@ m_presetHasChangedFlag(false),
 m_fileToLoadAfterGenWeights(""),
 m_genWeightsSucceeded(false),
 m_fs(fs),
-m_shOrder(DefaultSHOrder),
-// Debugging:
-m_exTimeCnt(0),
-m_maxExTime(0),
-m_exTimeAcc(0),
-m_exTimeMean(0)
+m_shOrder(DefaultSHOrder)
 {
     static_assert(!(NumThreads % 2), "Must be even or zero.");
     static_assert(!(GenWeightsNumThreads % 2), "Must be even or zero.");
@@ -252,7 +226,7 @@ void AdaptiveBinauralDecoder::resetToDefaultsAndLoad(String newFln) {
             DBG("Additional order change to trigger file re-load if order is unchanged.");
             setJuceParam(SHOrderID, MinAccuracySliderValue, true);
         }
-        setJuceParam(SHOrderID, m_defaultSHOrder, true); // does not always trigger loading of file with filename m_curWeightsPath
+        setJuceParam(SHOrderID, DefaultSHOrder, true); // does not always trigger loading of file with filename m_curWeightsPath
 //        paramChangeProcedureNoSuspend(getFs(), getJuceParam(FFTSizeID), getJuceParam(SHOrderID)); // TODO
          m_presetHasChangedFlag = true;
     }

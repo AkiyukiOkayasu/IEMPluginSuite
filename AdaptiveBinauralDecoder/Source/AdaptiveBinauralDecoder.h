@@ -29,6 +29,20 @@
 #include <stdexcept>
 
 
+/* Algorithm Parameters */
+const int NumThreads            = 4;   // must be even or 0
+const bool DoubleWindowing      = true;
+const bool Use2xZeroPadding     = false;
+const int HopsPerFrame          = 2;
+const int DefaultFFTSize        = 1024;
+const int DefaultSHOrder        = 14;
+const int MaxFFTSize            = 4096;
+const int FFTSizeStep           = 512;
+const int GenWeightsNFFT        = 512; // must be even
+const int GenWeightsOrderMax    = 31;  // Original HRTF
+const int GenWeightsOrderMod    = 22;  // Modified HRTF //TODO: too high?
+const int GenWeightsOrderOut    = 20;  // Max. Order of weights
+const int GenWeightsNumThreads  = 4;   // must be even or 0
 
 
 class AdaptiveBinauralDecoder : public STFT,
@@ -43,7 +57,7 @@ public:
     virtual ~AdaptiveBinauralDecoder();
 
     
-    int getFftSizeStep() const { return m_fftSizeStep; }
+    int getFftSizeStep() const { return FFTSizeStep; }
     int getFs() const { return m_fs; }
     int getSHOrder() const { return m_shOrder; }
     String getUserDataPath() const { return m_userDataPath; }
@@ -61,10 +75,6 @@ public:
     void paramChangeProcedureNoSuspend(int fs, int fftSize, int shOrder);
     
     void exitSignalSent() override;
-    
-    /* Algorithm defaults */
-    const int m_defaultSHOrder;
-    const int m_defaultFFTSize;
 
 protected:
 
@@ -92,11 +102,6 @@ protected:
     // }
     
 
-    /* Algorithm parameters */
-    const int m_minFftSize;
-    const int m_maxFftSize;
-    const int m_fftSizeStep;
-    
     /* Properties of weight matrix generator */
     const int m_gwNfft;
     const int m_gwnbins;
@@ -135,10 +140,4 @@ private:
     std::vector<float*> m_sh;   // [bin][wxyz...
 
     std::unique_ptr<GenWeights> m_genWeightsSPtr;
-
-    /* Time Measurement for debugging */
-    long m_exTimeCnt;
-    long m_maxExTime;
-    long m_exTimeAcc;
-    long m_exTimeMean;
 };
