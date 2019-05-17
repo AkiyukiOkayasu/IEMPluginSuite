@@ -3,8 +3,6 @@ TODO List
 
 * reset to max. available expansion if exceeded on accuracy slider order does not work anymore
 
-* error messages displayed in reaper must be checked
-
 * weights generation is aborted if selecting another plugin
 
 * Crash probably due to high memory usage was reported, could not be reproduced yet
@@ -42,6 +40,8 @@ TODO List
 
 Fixed
 -----
+
+* [FIXED] error messages displayed in reaper must be checked
 
 * [FIXED] HDF5 does not overwrite files
   * possible fix: delete file in advance (test on windows!)

@@ -22,25 +22,26 @@
 #pragma once
 
 #include "AdaptiveBinauralDecoder.h"
+#include "../../resources/AudioProcessorBase.h"
 
 #include "../JuceLibraryCode/JuceHeader.h"
 #include "../../resources/IOHelper.h"
 #include <fftw3.h>
 
 // ===== OSC ====
-#include "../../resources/OSCParameterInterface.h"
-#include "../../resources/OSCReceiverPlus.h"
+//#include "../../resources/OSCParameterInterface.h"
+//#include "../../resources/OSCReceiverPlus.h"
 
 
 
 /**
  */
-class BinauralAudioProcessor  : public AudioProcessor,
-                                public AdaptiveBinauralDecoder,
-                                public AudioProcessorValueTreeState::Listener,
-                                public IOHelper<IOTypes::Ambisonics<>, IOTypes::AudioChannels<2>>,
-                                public VSTCallbackHandler,
-                                private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
+class BinauralAudioProcessor  : public AudioProcessorBase<IOTypes::Ambisonics<7>, IOTypes::AudioChannels<64>>,
+                                public AdaptiveBinauralDecoder
+//                                public AudioProcessorValueTreeState::Listener,
+//                                public IOHelper<IOTypes::Ambisonics<>, IOTypes::AudioChannels<2>>,
+//                                public VSTCallbackHandler,
+//                                private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
 {
     
 public:
@@ -77,16 +78,9 @@ public:
     //==============================================================================
     void parameterChanged (const String &parameterID, float newValue) override;
     
-    //======== PluginCanDo =========================================================
-    pointer_sized_int handleVstManufacturerSpecific (int32 index, pointer_sized_int value,
-                                                     void* ptr, float opt) override { return 0; };
-    pointer_sized_int handleVstPluginCanDo (int32 index, pointer_sized_int value,
-                                            void* ptr, float opt) override;
-    
-    //======== OSC =================================================================
-    void oscMessageReceived (const OSCMessage &message) override;
-    void oscBundleReceived (const OSCBundle &bundle) override;
-    OSCReceiverPlus& getOSCReceiver () { return m_oscReceiver; }
+    //======= Parameters ===========================================================
+    std::vector<std::unique_ptr<RangedAudioParameter>> createParameterLayout();
+    //==============================================================================
 
 
 private:
@@ -95,13 +89,12 @@ private:
     void setJuceParam(juce::String paramID, int newVal, bool notify) override;    
     int getJuceParam(juce::String paramID) const override;
 
-    // ====== parameters
+    //==============================================================================
+    // list of used audio parameters
     float* m_fftSizeParamPtr;
     float* m_shOrderParamPtr;
     float* m_useSN3DParamPtr;
-    AudioProcessorValueTreeState m_parameters;
-    OSCParameterInterface m_oscParams;
-    OSCReceiverPlus m_oscReceiver;
+
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BinauralAudioProcessor)
 };

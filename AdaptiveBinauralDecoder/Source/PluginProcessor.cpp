@@ -30,47 +30,24 @@ using namespace std;
 
 //==============================================================================
 BinauralAudioProcessor::BinauralAudioProcessor() :
-AudioProcessor (BusesProperties()
-                .withInput("Input", AudioChannelSet::canonicalChannelSet(pow(InputOrder+1,2)), true)  // W,Y,Z,X
-                .withOutput("Output", AudioChannelSet::stereo(), true)), // L,R
+AudioProcessorBase (BusesProperties()
+                    
+//                      .withInput("Input", AudioChannelSet::canonicalChannelSet(pow(InputOrder+1,2)), true)  // W,Y,Z,X
+//                      .withOutput("Output", AudioChannelSet::stereo(), true),
+                    .withInput("Input", AudioChannelSet::discreteChannels(pow(InputOrder+1,2)), true)  // W,Y,Z,X
+                    .withOutput("Output", AudioChannelSet::discreteChannels(2), true),
+                    createParameterLayout()),
 AdaptiveBinauralDecoder(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
 m_fftSizeParamPtr(nullptr),
 m_shOrderParamPtr(nullptr),
-m_useSN3DParamPtr(nullptr),
-m_parameters(*this, nullptr),
-m_oscParams(m_parameters)
+m_useSN3DParamPtr(nullptr)
 {
-    m_oscParams.createAndAddParameter (UseSN3DID, UseSN3DName, "",
-                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f) return UseSN3DTrueSetting; // SN3D input
-                                         else return UseSN3DFalseSetting; // N3D input
-                                     }, nullptr);
-    
-    m_oscParams.createAndAddParameter (SHOrderID, SHOrderName, "",
-                                       NormalisableRange<float>(static_cast<float>(MinAccuracySliderValue),
-                                                                static_cast<float>(MaxAccuracySliderValue),
-                                                                1.0f),
-                                       static_cast<float>(m_defaultSHOrder),
-                                       [](float value) { return String(value, 0); }, nullptr);
-
-    m_oscParams.createAndAddParameter (FFTSizeID, FFTSizeName, "",
-                                       NormalisableRange<float>(static_cast<float>(m_minFftSize),
-                                                                static_cast<float>(m_maxFftSize),
-                                                                static_cast<float>(m_fftSizeStep)),
-                                       static_cast<float>(m_defaultFFTSize),
-                                       [](float value) { return String(value, 0); }, nullptr);
-
-    // this must be initialised after all calls to createAndAddParameter().
-    m_parameters.state = ValueTree(Identifier (ValueTreeIdentifier));
-    
-    m_useSN3DParamPtr = m_parameters.getRawParameterValue(UseSN3DID);
-    m_shOrderParamPtr = m_parameters.getRawParameterValue(SHOrderID);
-    m_fftSizeParamPtr = m_parameters.getRawParameterValue(FFTSizeID);
-    
-    m_parameters.addParameterListener(SHOrderID, this);
-    m_parameters.addParameterListener(FFTSizeID, this);
-    m_oscReceiver.addListener (this);
+    m_fftSizeParamPtr = parameters.getRawParameterValue (FFTSizeID);
+    m_shOrderParamPtr = parameters.getRawParameterValue (SHOrderID);
+    m_useSN3DParamPtr = parameters.getRawParameterValue (UseSN3DID);
+    parameters.addParameterListener (FFTSizeID, this);
+    parameters.addParameterListener (SHOrderID, this);
+    parameters.addParameterListener (UseSN3DID, this);
 }
 
 //==============================================================================
@@ -132,8 +109,8 @@ void BinauralAudioProcessor::getStateInformation(MemoryBlock& destData)
     // You should use this method to store your parameters in the memory block.
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
-    auto state = m_parameters.copyState();
-    state.setProperty (OSCPortID, var(m_oscReceiver.getPortNumber()), nullptr);
+    auto state = parameters.copyState();
+    state.setProperty (OSCPortID, var (oscReceiver.getPortNumber()), nullptr);
     state.setProperty (WeightsFlnID, var(m_curWeightsPath), nullptr);
     state.setProperty (SearchpathID, var(m_curSearchPath.getFullPathName()), nullptr);
     std::unique_ptr<XmlElement> xml (state.createXml());
@@ -148,7 +125,7 @@ void BinauralAudioProcessor::setStateInformation(const void* data, int sizeInByt
     // whose contents will have been created by the getStateInformation() call.
     std::unique_ptr<XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
     if (xmlState.get() != nullptr) {
-        if (xmlState->hasTagName (m_parameters.state.getType())) {
+        if (xmlState->hasTagName (parameters.state.getType())) {
             // get weights path and search path
             if (xmlState->hasAttribute(WeightsFlnID))
                m_curWeightsPath = xmlState->getStringAttribute(WeightsFlnID);
@@ -157,9 +134,9 @@ void BinauralAudioProcessor::setStateInformation(const void* data, int sizeInByt
             // replace parameter state
             // weights path must be known at this point because this triggers
             // loading the weights file with the restored expansion order
-            m_parameters.replaceState (ValueTree::fromXml (*xmlState));
-            if (m_parameters.state.hasProperty (OSCPortID))
-                m_oscReceiver.connect (m_parameters.state.getProperty (OSCPortID, var (-1)));
+            parameters.replaceState (ValueTree::fromXml (*xmlState));
+            if (parameters.state.hasProperty (OSCPortID))
+                oscReceiver.connect (parameters.state.getProperty (OSCPortID, var (-1)));
             
         }
     }
@@ -172,17 +149,17 @@ void BinauralAudioProcessor::setStateInformation(const void* data, int sizeInByt
 //==============================================================================
 void BinauralAudioProcessor::setJuceParam(juce::String paramID, int newVal, bool notify)
 {
-    float f = m_parameters.getParameterRange(paramID).convertTo0to1(static_cast<float>(newVal));
+    float f = parameters.getParameterRange(paramID).convertTo0to1(static_cast<float>(newVal));
     if (notify)
-        m_parameters.getParameter(paramID)->setValueNotifyingHost(f);
+        parameters.getParameter(paramID)->setValueNotifyingHost(f);
     else
-        m_parameters.getParameter(paramID)->setValue(f);
+        parameters.getParameter(paramID)->setValue(f);
 }
 
 //==============================================================================
 int BinauralAudioProcessor::getJuceParam(juce::String paramID) const
 {
-    return static_cast<int>(*(m_parameters.getRawParameterValue(paramID)));
+    return static_cast<int>(*(parameters.getRawParameterValue(paramID)));
 }
 
 
@@ -268,7 +245,7 @@ bool BinauralAudioProcessor::hasEditor() const
 
 AudioProcessorEditor* BinauralAudioProcessor::createEditor()
 {
-    return new BinauralAudioProcessorEditor (*this, m_parameters);
+    return new BinauralAudioProcessorEditor (*this, parameters);
 }
 
 
@@ -281,38 +258,28 @@ AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 
 
 //==============================================================================
-pointer_sized_int BinauralAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                       pointer_sized_int value, void* ptr, float opt)
+std::vector<std::unique_ptr<RangedAudioParameter>> BinauralAudioProcessor::createParameterLayout()
 {
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
+    params.push_back (OSCParameterInterface::createParameterTheOldWay  (UseSN3DID, UseSN3DName, "",
+                                         NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
+                                         [](float value) {
+                                             if (value >= 0.5f) return UseSN3DTrueSetting; // SN3D input
+                                             else return UseSN3DFalseSetting; // N3D input
+                                         }, nullptr));
     
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
-
-//==============================================================================
-void BinauralAudioProcessor::oscMessageReceived (const OSCMessage &message)
-{
-    String prefix ("/" + String(JucePlugin_Name));
-    if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+    params.push_back (OSCParameterInterface::createParameterTheOldWay  (SHOrderID, SHOrderName, "",
+                                           NormalisableRange<float>(static_cast<float>(MinAccuracySliderValue),
+                                                                    static_cast<float>(MaxAccuracySliderValue),
+                                                                    1.0f),
+                                           static_cast<float>(m_defaultSHOrder),
+                                           [](float value) { return String(value, 0); }, nullptr));
     
-    OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
-    
-    m_oscParams.processOSCMessage (msg);
-}
-
-void BinauralAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
-{
-    for (int i = 0; i < bundle.size(); ++i)
-    {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
-    }
+    params.push_back (OSCParameterInterface::createParameterTheOldWay (FFTSizeID, FFTSizeName, "",
+                                           NormalisableRange<float>(static_cast<float>(m_minFftSize),
+                                                                    static_cast<float>(m_maxFftSize),
+                                                                    static_cast<float>(m_fftSizeStep)),
+                                           static_cast<float>(m_defaultFFTSize),
+                                           [](float value) { return String(value, 0); }, nullptr));
+    return params;
 }
