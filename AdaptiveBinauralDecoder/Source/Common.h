@@ -232,17 +232,12 @@ struct ErrMessages {
     String usrMsg;
 };
 
-#define ERR_GENERIC_IGNORE       "Generic error (ignored)"
-#define ERR_GENERIC_CRITICAL     "Generic error"
-#define ERR_INVALID_ARGUMENT     "Invalid argument"
+#define ERR_READ              "Could not read file"
 #define ERR_INVALID_DIMENSIONS   "Invalid dimensions"
-#define ERR_INVALID_SOFA         "Invalid sofa file"
-#define ERR_INVALID_SOFA_FS      "Sampling frequency of HRTF must be 48 kHz"
+#define ERR_INVALID_SOFA         "Invalid SOFA file"
 #define ERR_SOFA_FORMAT          "Sofa format error"
-#define ERR_INVALID_WEIGHTS_File "Invalid weights file"
-#define ERR_INVALID_T_DESIGN     "Invalid t-design file"
-#define ERR_INVALID_BASE         "No valid vector base found"
-#define ERR_CONSTR_NOT_SAT       "Could not satisfy constraints (ignored - " \
+#define ERR_INVALID_WEIGHTS_FILE "Invalid weights file"
+#define ERR_CONSTR_INFEASIBLE    "Could not satisfy constraints (ignored - " \
                                  "probably caused by a insufficient measurement " \
                                  "point density of the HRTF)."
 #define ERR_WRITE                "Could not write file"

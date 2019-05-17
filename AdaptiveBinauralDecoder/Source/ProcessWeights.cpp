@@ -59,9 +59,9 @@ void ProcessWeights::loadWeights(int& expOrderMax, String fln, int fftSize,  int
     expOrderMax = meta.orderExp;
     
     if (inputOrderMax != inputOrder)
-        throw MyException(ERR_INVALID_WEIGHTS_File, String("Input order must be 1"));
+        throw MyException(ERR_INVALID_WEIGHTS_FILE, String("Input order must be 1"));
     if (expOrderMax<MinAccuracySliderValue)
-        throw MyException(ERR_INVALID_WEIGHTS_File, String("Too low expansion order."));
+        throw MyException(ERR_INVALID_WEIGHTS_FILE, String("Too low expansion order."));
     if (expOrderMax<expOrderUser)
         DBG("Warning: File has smaller expansion order than requested." );
     
@@ -136,7 +136,7 @@ void ProcessWeights::loadWeightsFile(const String& fln, const int padded_length,
     if( (meta.orderExp > MaxAllowedExpansionOrder)
        || (meta.orderExp < MinAllowedExpansionOrder)
        || (pow(meta.orderExp+1,2) != meta.nshExp) )
-        throw MyException(ERR_INVALID_WEIGHTS_File, "Invalid expansion order.");
+        throw MyException(ERR_INVALID_WEIGHTS_FILE, "Invalid expansion order.");
 
     
     vecresize(paddedWeights, meta.nshExp, meta.nEars, meta.nshIn, padded_length); // TODO last dim = ?
@@ -184,8 +184,10 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
      * Open the file and the dataset.
      */
     h5_file = H5Fopen(fln.getCharPointer(), H5F_ACC_RDONLY, H5P_DEFAULT);
-    if (h5_file < 0)
-        throw MyException(ERR_GENERIC_IGNORE, "h5_status_n");
+    if (h5_file < 0) {
+        jassertfalse;
+        throw MyException(ERR_READ, "Could not read: " + fln );
+    }
     h5_dataset = H5Dopen2(h5_file, H5WeightsVarWeights.getCharPointer(), H5P_DEFAULT);
     
     /*
@@ -194,7 +196,7 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
      */
     h5_datatype  = H5Dget_type(h5_dataset);     /* datatype handle */
     h5_t_class     = H5Tget_class(h5_datatype);
-    if (h5_t_class != H5T_FLOAT) throw MyException(ERR_INVALID_WEIGHTS_File, "Weights must be floating point.");
+    if (h5_t_class != H5T_FLOAT) throw MyException(ERR_INVALID_WEIGHTS_FILE, "Weights must be floating point.");
     h5_data_order     = H5Tget_order(h5_datatype);
     h5_tsize  = H5Tget_size(h5_datatype);
     printf(" Data size is %d \n", (int)h5_tsize);
@@ -203,8 +205,10 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
     if(h5_rank!=weightsRank)
         throw MyException(ERR_INVALID_DIMENSIONS, "Weights must be rank 4.");
     h5_status_n  = H5Sget_simple_extent_dims(h5_dataspace, h5_dims_in.data(), NULL);
-    if (h5_status_n < 0)
-        throw MyException(ERR_GENERIC_IGNORE, "Could not read dataspace.");
+    if (h5_status_n < 0) {
+        jassertfalse;
+        throw MyException(ERR_READ, "Could not read dataspace.");
+    }
     
     // read attributes
     int h5_fs, h5_orderExp, h5_orderIn;
@@ -213,19 +217,19 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
     space = H5Aget_space(attr);
     h5_status = H5Aread (attr, H5T_NATIVE_INT, &h5_fs);
     if (h5_status != 0)
-        throw MyException(ERR_INVALID_WEIGHTS_File, "Could not read sampling frequency.");
+        throw MyException(ERR_INVALID_WEIGHTS_FILE, "Could not read sampling frequency.");
     attr = H5Aopen(h5_dataset, H5WeightsAttExpOrder.getCharPointer(), H5P_DEFAULT);
     space = H5Aget_space(attr);
     h5_status = H5Aread (attr, H5T_NATIVE_INT, &h5_orderExp);
     if (h5_status != 0)
-        throw MyException(ERR_INVALID_WEIGHTS_File, "Could not read expansion order.");
+        throw MyException(ERR_INVALID_WEIGHTS_FILE, "Could not read expansion order.");
     if (pow(h5_orderExp+1, 2) != static_cast<int>(h5_dims_in.at(0)))
         throw MyException(ERR_INVALID_DIMENSIONS, "Mismatch between expansion order and number of SH coeff's.");
     attr = H5Aopen(h5_dataset, H5WeightsAttOrderIn.getCharPointer(), H5P_DEFAULT);
     space = H5Aget_space(attr);
     h5_status = H5Aread (attr, H5T_NATIVE_INT, &h5_orderIn);
     if (h5_status != 0)
-        throw MyException(ERR_INVALID_WEIGHTS_File, "Could not read input order.");
+        throw MyException(ERR_INVALID_WEIGHTS_FILE, "Could not read input order.");
     if (pow(h5_orderIn+1, 2) != static_cast<int>(h5_dims_in.at(2)))
         throw MyException(ERR_INVALID_DIMENSIONS, "Mismatch between expansion order and number of SH coeff's.");
    
@@ -247,8 +251,11 @@ void ProcessWeights::h5read(const String& fln, Vec4Float &weights, WeightsMeta &
     float* input = new float[dim1*dim2*dim3*dim4];
     
     h5_err_status = H5Dread(h5_dataset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, input);
-    if (h5_err_status < 0)
-        throw MyException(ERR_GENERIC_IGNORE, "h5_err_status");
+    if (h5_err_status < 0) {
+        jassertfalse;
+        throw MyException(ERR_READ, "Could not read " + fln);
+
+    }
 
     vecresize(weights, meta.nshExp, meta.nEars, meta.nshIn, meta.nsmpls);
 

@@ -149,7 +149,8 @@ void GenWeights::generate()
         return;
 
     if (!(m_orderModQ<=m_orderMaxS))
-        throw MyException (ERR_INVALID_DIMENSIONS, "!(orderMod<=orderMax)");
+        jassertfalse;
+//        throw MyException (ERR_INVALID_DIMENSIONS, "!(orderMod<=orderMax)");
 
     const int nshInP = getNumAmbiCh(OrderInP);        // N_P
     const int nshMaxS = getNumAmbiCh(m_orderMaxS);    // N_S
@@ -168,7 +169,7 @@ void GenWeights::generate()
     HrirData hrir;
 
     if (loadHRTF(hrir, m_sofa.getCharPointer()) != 0)
-        throw MyException (ERR_GENERIC_CRITICAL, "Failed to load HRTF.");
+        throw MyException (ERR_READ, "Failed to load :" + m_sofa);
 
     Eigen::MatrixXcd HL(m_nbins, hrir.M);
     Eigen::MatrixXcd HR(m_nbins, hrir.M);
@@ -570,8 +571,9 @@ void GenWeights::computeLQCLSWeights(int taskID,
             }
 
             /* check if invalid base dim */
-            if (nullIdx<2)
-                throw MyException (ERR_INVALID_BASE, String("nullIdx=") += String(nullIdx));
+            jassert(nullIdx>=2);
+//            if (nullIdx<2)
+//                throw MyException (ERR_INVALID_BASE, String("nullIdx=") += String(nullIdx));
 
             A = Kc * K * fHp * Ny.real(); // A = N_y H_P*  K K_c
 
@@ -607,7 +609,7 @@ void GenWeights::computeLQCLSWeights(int taskID,
             DBG("e1 not satisfied " << e1count << " times.");
             DBG("e2 not satisfied " << e2count << " times.");
             DBG("e1 or e2 not satisfied.");
-            throw MyException (ERR_CONSTR_NOT_SAT, "Could not generate weights for selected HRTF.");
+            throw MyException (ERR_CONSTR_INFEASIBLE, "Could not generate weights for selected HRTF.");
         }
     }
 }
@@ -621,11 +623,13 @@ void GenWeights::ifftAndSave(const String& filename, const std::vector<Eigen::Ma
 {
     const int nEars (2);
     if(!(nbins==leftB.capacity()))
-        throw MyException (ERR_GENERIC_CRITICAL, "invalid dimensions (!(nbins==leftB.capacity()))");
+        jassertfalse;
+//        throw MyException (ERR_GENERIC_CRITICAL, "invalid dimensions (!(nbins==leftB.capacity()))");
     const int nshExp (static_cast<int>(leftB[0].rows()));
     const int nshIn  (static_cast<int>(leftB[0].cols()));
     if(nshIn!=4)
-        throw MyException (ERR_GENERIC_CRITICAL, "invalid dimensions (!(nshIn==4))");
+        jassertfalse;
+//        throw MyException (ERR_GENERIC_CRITICAL, "invalid dimensions (!(nshIn==4))");
 
     const int inputOrder     = sqrt(nshIn)-1;
     const int expansionOrder = sqrt(nshExp)-1;
@@ -682,7 +686,7 @@ void GenWeights::ifftAndSave(const String& filename, const std::vector<Eigen::Ma
     int ret;
     ret = h5_writeWeights(output, meta, filename);
     if (ret != 0)
-        throw MyException (ERR_WRITE, "");
+        throw MyException (ERR_WRITE, filename);
 }
 
 

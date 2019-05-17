@@ -88,8 +88,10 @@ int HRTFHandler::loadHRTF(HrirData& data, String sofaFile) const
             throw MyException (ERR_INVALID_SOFA, "Resampling not possible.");
     
     /* check file */
-	if ((data.R!=nEars) || (data.E!=1) || (data.I!=1) || (data.C!=3))
+    if ((data.R!=nEars) || (data.E!=1) || (data.I!=1) || (data.C!=3)) {
+        jassertfalse;
         throw MyException (ERR_INVALID_DIMENSIONS, "SOFA file has invalid dimensions.");
+    }
     
     mysofa_tospherical(hrtf); // got to spherical coordinats to normalize radius
     
@@ -205,8 +207,9 @@ void HRTFHandler::loadTDesign(Eigen::MatrixXd& tDesign, String filename) const
     }
     catch (exception& e)
     {
-        DBG("loadTDesign: Invalid t-Design (1)");
-        throw MyException (e.what(), "couldn't open t-design file");
+        jassertfalse; // couldn't open t-design file
+//        DBG("loadTDesign: Invalid t-Design (1)");
+//        throw MyException (e.what(), "couldn't open t-design file");
     }
 
     int numLines;
@@ -242,8 +245,9 @@ void HRTFHandler::loadTDesign(Eigen::MatrixXd& tDesign, String filename) const
     }
     else
     {
-        DBG("loadTDesign: Invalid t-Design (2)");
-        throw MyException (ERR_INVALID_T_DESIGN, filename);
+        jassertfalse; // Invalid t-Design
+//        DBG("loadTDesign: Invalid t-Design (2)");
+//        throw MyException (ERR_INVALID_T_DESIGN, filename);
     }
 }
 
@@ -260,7 +264,8 @@ void HRTFHandler::HRTFCompensateLinearPhase(Eigen::MatrixXcd& Hm,
                                            int fs) const
 {
     if(!(H.rows() == nbins) || !(Hm.rows() == nbins))
-        throw MyException (ERR_GENERIC_CRITICAL, "!(H.rows() == nbins) || !(Hm.rows() == nbins)");
+        jassertfalse;
+//        throw MyException (ERR_GENERIC_CRITICAL, "!(H.rows() == nbins) || !(Hm.rows() == nbins)");
 
     long ndirs = H.cols();
 
