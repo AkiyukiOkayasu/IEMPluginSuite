@@ -31,11 +31,8 @@ using namespace std;
 //==============================================================================
 BinauralAudioProcessor::BinauralAudioProcessor() :
 AudioProcessorBase (BusesProperties()
-                    
-//                      .withInput("Input", AudioChannelSet::canonicalChannelSet(pow(InputOrder+1,2)), true)  // W,Y,Z,X
-//                      .withOutput("Output", AudioChannelSet::stereo(), true),
-                    .withInput("Input", AudioChannelSet::discreteChannels(pow(InputOrder+1,2)), true)  // W,Y,Z,X
-                    .withOutput("Output", AudioChannelSet::discreteChannels(2), true),
+                      .withInput("Input", AudioChannelSet::ambisonic(InputOrder), true)
+                      .withOutput("Output", AudioChannelSet::stereo(), true),
                     createParameterLayout()),
 AdaptiveBinauralDecoder(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate()),
 m_fftSizeParamPtr(nullptr),
