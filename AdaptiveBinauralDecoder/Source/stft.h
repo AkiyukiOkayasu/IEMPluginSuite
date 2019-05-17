@@ -73,9 +73,11 @@ public:
         /* Threadpool */
         updateFFTSize(m_fftSize);
 
-        for (int task = 0; task < m_numThreads; ++task)
-            jjobs[task] =  new LambdaJobWrapper ([this, task] {this->frequencyProcessingWrapper (task);});
-
+        for (int task = 0; task < m_numThreads; ++task) {
+//            jjobs[task] =  new LambdaJobWrapper ([this, task] {this->frequencyProcessingWrapper (task);});
+            std::unique_ptr<LambdaJobWrapper> wptr(new LambdaJobWrapper([this, task] {this->frequencyProcessingWrapper (task);}));
+            jjobs.push_back (std::move(wptr));
+        }
         wait.signal();
         m_partitionedProcessingThreads.setThreadPriorities (9);
     };
@@ -325,10 +327,10 @@ private:
             wait.wait();
 
             for (int i = 0; i < m_numThreads; ++i)
-                m_partitionedProcessingThreads.addJob (jjobs[i], false);
+                m_partitionedProcessingThreads.addJob (jjobs[i].get(), false);
 
             for (int i = 0; i < m_numThreads; ++i)
-                m_partitionedProcessingThreads.waitForJobToFinish (jjobs[i], 100);
+                m_partitionedProcessingThreads.waitForJobToFinish (jjobs[i].get(), 100);
 
             wait.signal();
         }
@@ -404,6 +406,6 @@ private:
     
     bool m_isAllocated;
     OwnedArray<LambdaJobWrapper> jobs;
-    LambdaJobWrapper* jjobs[4];
+    std::vector<std::unique_ptr<LambdaJobWrapper>> jjobs;
     WaitableEvent wait;
 };
