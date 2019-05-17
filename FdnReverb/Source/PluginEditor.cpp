@@ -35,15 +35,13 @@ FdnReverbAudioProcessorEditor::FdnReverbAudioProcessorEditor (FdnReverbAudioProc
     setResizeLimits(600, 480, 1000, 950);
     setLookAndFeel (&globalLaF);
 
-    //networkOrder.addListener (this);
-    freezeMode.addListener (this);
+	freezeMode.addListener (this);
 
     addAndMakeVisible (&title);
     title.setTitle (String("FDN"), String("Reverb"));
     title.setFont (globalLaF.robotoBold, globalLaF.robotoLight);
 
     addAndMakeVisible(&footer);
-
     addAndMakeVisible(&delayGroup);
     delayGroup.setText("General Settings");
     delayGroup.setTextLabelPosition (Justification::centredLeft);
@@ -53,12 +51,6 @@ FdnReverbAudioProcessorEditor::FdnReverbAudioProcessorEditor (FdnReverbAudioProc
 
     addAndMakeVisible(&filterGroup);
     filterGroup.setText("Filter Settings");
-//    highsGroup.setTextLabelPosition (Justification::centredLeft);
-//    highsGroup.setColour (GroupComponent::outlineColourId, globalLaF.ClSeperator);
-//    highsGroup.setColour (GroupComponent::textColourId, Colours::blue);
-//    highsGroup.setVisible(true);
-
-
     addAndMakeVisible(&t60Group);
     t60Group.setText("Reverberation Time");
     t60Group.setTextLabelPosition (Justification::centredLeft);
@@ -80,6 +72,13 @@ FdnReverbAudioProcessorEditor::FdnReverbAudioProcessorEditor (FdnReverbAudioProc
     revTimeSlider.setColour (Slider::rotarySliderOutlineColourId, Colours::white);
     revTimeSlider.setTooltip("Reverberation Time");
     revTimeSlider.addListener(this);
+
+	addAndMakeVisible(&fadeInSlider);
+	fadeInAttachment = new SliderAttachment(valueTreeState, "fadeInTime", fadeInSlider);
+	fadeInSlider.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+	fadeInSlider.setTextBoxStyle(Slider::TextBoxBelow, false, 50, 15);
+	fadeInSlider.setColour(Slider::rotarySliderOutlineColourId, Colours::white);
+	fadeInSlider.setTooltip("FadeIn Time");
 
     addAndMakeVisible (&dryWetSlider);
     dryWetAttachment = new SliderAttachment (valueTreeState, "dryWet", dryWetSlider);
@@ -139,16 +138,16 @@ FdnReverbAudioProcessorEditor::FdnReverbAudioProcessorEditor (FdnReverbAudioProc
     highGainSlider.setTooltip("High Shelf Gain");
     highGainSlider.addListener(this);
 
-    //addAndMakeVisible (&networkOrder);
-    //networkOrder.setButtonText ("big FDN");
-    //networkOrderAttachment = new ButtonAttachment(valueTreeState, "fdnSize", networkOrder);
-//    networkOrder.triggerClick();
+    addAndMakeVisible (cbFdnSize);
+    cbFdnSize.addSectionHeading ("Fdn Size");
+    cbFdnSize.addItem ("16", 1);
+    cbFdnSize.addItem ("32", 2);
+    cbFdnSize.addItem ("64", 3);
+    cbFdnSize.setJustificationType (Justification::centred);
+    cbFdnSizeAttachment = new ComboBoxAttachment (valueTreeState, "fdnSize", cbFdnSize);
 
     addAndMakeVisible (&freezeMode);
     freezeMode.setButtonText ("Freeze");
-
-    //startTimer(50);
-
     addAndMakeVisible(&lbDelay);
     lbDelay.setText("Room Size");
     addAndMakeVisible(&lbTime);
@@ -167,6 +166,10 @@ FdnReverbAudioProcessorEditor::FdnReverbAudioProcessorEditor (FdnReverbAudioProc
     lbLowQ.setText("Q");
     addAndMakeVisible(&lbLowGain);
     lbLowGain.setText("Gain");
+    addAndMakeVisible(fdnSize);
+    fdnSize.setText("Fdn Size");
+	addAndMakeVisible(&fdnLbTime);
+	fdnLbTime.setText("Fade In");
 
     // left side
     addAndMakeVisible(&tv);
@@ -180,18 +183,15 @@ FdnReverbAudioProcessorEditor::FdnReverbAudioProcessorEditor (FdnReverbAudioProc
     tv.addCoefficients(highpassCoeffs, Colours::cyan, &highCutoffSlider,
         &highGainSlider);
 
-        float gain = pow(10.0, -3.0 / revTimeSlider.getValue());
-        tv.setOverallGain(gain);
-
-    tv.repaint();
+    float gain = pow (10.0, -3.0 / revTimeSlider.getValue());
+    tv.setOverallGain (gain);
 
     addAndMakeVisible (&fv);
-    fv.addCoefficients (&lowpassCoeffs, globalLaF.ClWidgetColours[3], &lowCutoffSlider,
-        &lowGainSlider);
-    fv.addCoefficients (&highpassCoeffs, globalLaF.ClWidgetColours[0], &highCutoffSlider,
-        &highGainSlider);
+    fv.addCoefficients (lowpassCoeffs, globalLaF.ClWidgetColours[3], &lowCutoffSlider,
+        &lowGainSlider, &lowQSlider);
+    fv.addCoefficients (highpassCoeffs, globalLaF.ClWidgetColours[0], &highCutoffSlider,
+        &highGainSlider, &highQSlider);
     fv.setOverallGain (gain);
-    fv.repaint();
 }
 
 FdnReverbAudioProcessorEditor::~FdnReverbAudioProcessorEditor()
@@ -212,14 +212,6 @@ void FdnReverbAudioProcessorEditor::timerCallback()
 
 void FdnReverbAudioProcessorEditor::buttonClicked (Button* button)
 {
-//    if (button == &networkOrder)
-//    {
-//        if (networkOrder.getToggleState())
-//            processor.setNetworkOrder(64);
-//        else
-//            processor.setNetworkOrder(32);
-//    }
-
     if (button == &freezeMode)
     {
         if (freezeMode.getToggleState())
@@ -256,9 +248,6 @@ void FdnReverbAudioProcessorEditor::sliderValueChanged(Slider* slider)
         float gain = pow (10.0, -3.0 / revTimeSlider.getValue());
         fv.setOverallGain (gain);
         tv.setOverallGain (gain);
-
-        fv.repaint();
-        tv.repaint();
     }
 }
 
@@ -269,16 +258,11 @@ void FdnReverbAudioProcessorEditor::resized()
     const int leftRightMargin = 30;
     const int headerHeight = 60;
     const int footerHeight = 25;
-    //const int sliderHeight = 15;
     const int rotSliderHeight = 55;
     const int rotSliderSpacing = 10;
-    //const int sliderSpacing = 3;
-    const int rotSliderWidth = 40;
     const int labelHeight = 20;
-    //const int labelWidth = 20;
 
     Rectangle<int> area (getLocalBounds());
-
     Rectangle<int> footerArea (area.removeFromBottom (footerHeight));
     footer.setBounds(footerArea);
 
@@ -304,19 +288,24 @@ void FdnReverbAudioProcessorEditor::resized()
         revTimeSlider.setBounds (sliderRow.removeFromLeft(rotSliderWidth));
         sliderRow.removeFromLeft(rotSliderSpacing);
         dryWetSlider.setBounds (sliderRow.removeFromLeft(rotSliderWidth));
-        //sliderRow.removeFromLeft(3);
-        //networkOrder.setBounds (sliderRow.removeFromLeft(70));
-        //sliderRow.removeFromLeft(rotSliderSpacing);
 
         sliderRow = settingsArea.removeFromTop(labelHeight);
-
         lbDelay.setBounds (sliderRow.removeFromLeft(rotSliderWidth));
         sliderRow.removeFromLeft(rotSliderSpacing);
         lbTime.setBounds (sliderRow.removeFromLeft(rotSliderWidth));
         sliderRow.removeFromLeft(rotSliderSpacing);
+		sliderRow.removeFromLeft(rotSliderSpacing);
         lbDryWet.setBounds (sliderRow.removeFromLeft(rotSliderWidth));
-        //delayArea.removeFromLeft(3);
-        // freezeMode.setBounds (delayArea.removeFromLeft(70));
+
+		sliderRow = settingsArea.removeFromTop(rotSliderHeight);
+        cbFdnSize.setBounds (sliderRow.removeFromLeft (rotSliderWidth).removeFromBottom (18));
+		sliderRow.removeFromLeft(rotSliderSpacing);
+		fadeInSlider.setBounds(sliderRow.removeFromLeft(rotSliderWidth));
+
+		sliderRow = settingsArea.removeFromTop(labelHeight);
+        fdnSize.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
+		sliderRow.removeFromLeft(rotSliderSpacing);
+		fdnLbTime.setBounds(sliderRow.removeFromLeft(rotSliderWidth));
     }
 
     area.removeFromRight(10); //spacing
@@ -368,8 +357,4 @@ void FdnReverbAudioProcessorEditor::resized()
 
         fv.setBounds(filterArea);
     }
-
-
-
-
 }

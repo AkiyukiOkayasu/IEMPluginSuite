@@ -25,114 +25,19 @@
 
 //==============================================================================
 DualDelayAudioProcessor::DualDelayAudioProcessor()
+: AudioProcessorBase (
 #ifndef JucePlugin_PreferredChannelConfigurations
-: AudioProcessor (BusesProperties()
+                  BusesProperties()
 #if ! JucePlugin_IsMidiEffect
 #if ! JucePlugin_IsSynth
                   .withInput  ("Input",  AudioChannelSet::discreteChannels(64), true)
 #endif
                   .withOutput ("Output", AudioChannelSet::discreteChannels(64), true)
 #endif
-                  ),
+                  ,
 #endif
-parameters(*this,nullptr), oscParams (parameters), LFOLeft([] (float phi) { return std::sin(phi); }), LFORight([] (float phi) { return std::sin(phi); })
+createParameterLayout()), LFOLeft ([] (float phi) { return std::sin(phi); }), LFORight ([] (float phi) { return std::sin (phi); })
 {
-    oscParams.createAndAddParameter("orderSetting", "Ambisonics Order", "",
-                                     NormalisableRange<float>(0.0f, 8.0f, 1.0f), 0.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f && value < 1.5f) return "0th";
-                                         else if (value >= 1.5f && value < 2.5f) return "1st";
-                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
-                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
-                                         else if (value >= 4.5f && value < 5.5f) return "4th";
-                                         else if (value >= 5.5f && value < 6.5f) return "5th";
-                                         else if (value >= 6.5f && value < 7.5f) return "6th";
-                                         else if (value >= 7.5f) return "7th";
-                                         else return "Auto";
-                                     }, nullptr);
-
-    oscParams.createAndAddParameter ("useSN3D", "Normalization", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value)
-                                      {
-                                          if (value >= 0.5f ) return "SN3D";
-                                          else return "N3D";
-                                      }, nullptr);
-
-
-    oscParams.createAndAddParameter("dryGain", "Dry amount", "dB",
-                                     NormalisableRange<float> (-60.0f, 0.0f, 0.1f), 0.0f,
-                                     [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr);
-    oscParams.createAndAddParameter("wetGainL", "Wet amount left", "dB",
-                                     NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -6.0f,
-                                     [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr);
-    oscParams.createAndAddParameter("wetGainR", "Wet amount right", "dB",
-                                     NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -6.0f,
-                                     [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr);
-
-    oscParams.createAndAddParameter("delayTimeL", "delay time left", "ms",
-                                     NormalisableRange<float> (10.0f, 500.0f, 0.1f), 500.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-    oscParams.createAndAddParameter("delayTimeR", "delay time right", "ms",
-                                     NormalisableRange<float> (10.0f, 500.0f, 0.1f), 375.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-
-    oscParams.createAndAddParameter("rotationL", "rotation left", CharPointer_UTF8 (R"(°)"),
-                                     NormalisableRange<float> (-180.0f, 180.0f, 0.1f), 10.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-    oscParams.createAndAddParameter("rotationR", "rotation right", CharPointer_UTF8 (R"(°)"),
-                                     NormalisableRange<float> (-180.0f, 180.0f, 0.1f), -7.5f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-
-
-    oscParams.createAndAddParameter("LPcutOffL", "lowpass frequency left", "Hz",
-                                     NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2), 100.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-    oscParams.createAndAddParameter("LPcutOffR", "lowpass frequency right", "Hz",
-                                     NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2), 100.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-
-    oscParams.createAndAddParameter("HPcutOffL", "highpass frequency left", "Hz",
-                                     NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2), 20000.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-    oscParams.createAndAddParameter("HPcutOffR", "highpass frequency right", "Hz",
-                                     NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2), 20000.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-
-
-    oscParams.createAndAddParameter("feedbackL", "feedback left", "dB",
-                                     NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -8.0f,
-                                     [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr);
-    oscParams.createAndAddParameter("feedbackR", "feedback right", "dB",
-                                     NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -8.0f,
-                                     [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr);
-
-    oscParams.createAndAddParameter("xfeedbackL", "cross feedback left", "dB",
-                                     NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -20.0f,
-                                     [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr);
-    oscParams.createAndAddParameter("xfeedbackR", "cross feedback right", "dB",
-                                     NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -20.0f,
-                                     [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr);
-
-    oscParams.createAndAddParameter("lfoRateL", "LFO left rate", "Hz",
-                                     NormalisableRange<float> (0.0f, 10.0f, 0.01f), 0.0f,
-                                     [](float value) { return String(value, 2); }, nullptr);
-    oscParams.createAndAddParameter("lfoRateR", "LFO right rate", "Hz",
-                                     NormalisableRange<float> (0.0f, 10.0f, 0.01f), 0.0f,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParams.createAndAddParameter("lfoDepthL", "LFO left depth", "ms",
-                                     NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
-                                     [](float value) { return String(value, 2); }, nullptr);
-    oscParams.createAndAddParameter("lfoDepthR", "LFO right depth", "ms",
-                                     NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-
-
-
-    parameters.state = ValueTree (Identifier ("DualDelay"));
-
     dryGain = parameters.getRawParameterValue("dryGain");
     wetGainL = parameters.getRawParameterValue("wetGainL");
     wetGainR = parameters.getRawParameterValue("wetGainR");
@@ -159,8 +64,6 @@ parameters(*this,nullptr), oscParams (parameters), LFOLeft([] (float phi) { retu
     sin_z.resize(8);
     cos_z.set(0, 1.f);
     sin_z.set(0, 0.f);
-
-    oscReceiver.addListener (this);
 }
 
 DualDelayAudioProcessor::~DualDelayAudioProcessor()
@@ -168,34 +71,6 @@ DualDelayAudioProcessor::~DualDelayAudioProcessor()
 }
 
 //==============================================================================
-const String DualDelayAudioProcessor::getName() const
-{
-    return JucePlugin_Name;
-}
-
-bool DualDelayAudioProcessor::acceptsMidi() const
-{
-#if JucePlugin_WantsMidiInput
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool DualDelayAudioProcessor::producesMidi() const
-{
-#if JucePlugin_ProducesMidiOutput
-    return true;
-#else
-    return false;
-#endif
-}
-
-double DualDelayAudioProcessor::getTailLengthSeconds() const
-{
-    return 0.0;
-}
-
 int DualDelayAudioProcessor::getNumPrograms()
 {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
@@ -271,13 +146,6 @@ void DualDelayAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
 
 void DualDelayAudioProcessor::releaseResources() { }
 
-#ifndef JucePlugin_PreferredChannelConfigurations
-bool DualDelayAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    return true;
-}
-#endif
-
 void DualDelayAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
     ScopedNoDenormals noDenormals;
@@ -289,7 +157,7 @@ void DualDelayAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffe
 
 
     const int delayBufferLength = getSampleRate(); // not necessarily samplerate
-    const int fs = getSampleRate();
+    const double fs = getSampleRate();
 
     const float msToFractSmpls = getSampleRate() / 1000.0 * 128.0;
     const int spb = buffer.getNumSamples();
@@ -303,10 +171,10 @@ void DualDelayAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffe
 
     for (int i=0; i<nCh; ++i)
     {
-        lowPassFiltersLeft[i]->setCoefficients(IIRCoefficients::makeLowPass(fs, *LPcutOffL));
-        lowPassFiltersRight[i]->setCoefficients(IIRCoefficients::makeLowPass(fs, *LPcutOffR));
-        highPassFiltersLeft[i]->setCoefficients(IIRCoefficients::makeHighPass(fs, *HPcutOffL));
-        highPassFiltersRight[i]->setCoefficients(IIRCoefficients::makeHighPass(fs, *HPcutOffR));
+        lowPassFiltersLeft[i]->setCoefficients(IIRCoefficients::makeLowPass (fs, jmin (fs / 2.0, static_cast<double> (*LPcutOffL))));
+        lowPassFiltersRight[i]->setCoefficients(IIRCoefficients::makeLowPass (fs, jmin (fs / 2.0, static_cast<double> (*LPcutOffR))));
+        highPassFiltersLeft[i]->setCoefficients(IIRCoefficients::makeHighPass (fs, jmin (fs / 2.0, static_cast<double> (*HPcutOffL))));
+        highPassFiltersRight[i]->setCoefficients(IIRCoefficients::makeHighPass (fs, jmin (fs / 2.0, static_cast<double> (*HPcutOffR))));
     }
 
     // ==================== MAKE COPY OF INPUT BUFFER==============================
@@ -392,11 +260,11 @@ void DualDelayAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffe
     }
 
     // left delay rotation
-    calcParams(*rotationL/180.0f*M_PI);
+    calcParams(*rotationL/180.0f*MathConstants<float>::pi);
     rotateBuffer(&delayInLeft, nCh, spb);
 
     // right delay rotation
-    calcParams(*rotationR/180.0f*M_PI);
+    calcParams(*rotationR/180.0f*MathConstants<float>::pi);
     rotateBuffer(&delayInRight, nCh, spb);
 
 
@@ -725,39 +593,103 @@ void DualDelayAudioProcessor::updateBuffers()
     delayInRight.clear();
 }
 
-//==============================================================================
-pointer_sized_int DualDelayAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                     pointer_sized_int value, void* ptr, float opt)
-{
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
-
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
 
 //==============================================================================
-void DualDelayAudioProcessor::oscMessageReceived (const OSCMessage &message)
+std::vector<std::unique_ptr<RangedAudioParameter>> DualDelayAudioProcessor::createParameterLayout()
 {
-    String prefix ("/" + String(JucePlugin_Name));
-    if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+    // add your audio parameters here
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
 
-    OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("orderSetting", "Ambisonics Order", "",
+                                    NormalisableRange<float>(0.0f, 8.0f, 1.0f), 0.0f,
+                                    [](float value) {
+                                        if (value >= 0.5f && value < 1.5f) return "0th";
+                                        else if (value >= 1.5f && value < 2.5f) return "1st";
+                                        else if (value >= 2.5f && value < 3.5f) return "2nd";
+                                        else if (value >= 3.5f && value < 4.5f) return "3rd";
+                                        else if (value >= 4.5f && value < 5.5f) return "4th";
+                                        else if (value >= 5.5f && value < 6.5f) return "5th";
+                                        else if (value >= 6.5f && value < 7.5f) return "6th";
+                                        else if (value >= 7.5f) return "7th";
+                                        else return "Auto";
+                                    }, nullptr));
 
-    oscParams.processOSCMessage (msg);
-}
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("useSN3D", "Normalization", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value)
+                                     {
+                                         if (value >= 0.5f ) return "SN3D";
+                                         else return "N3D";
+                                     }, nullptr));
 
-void DualDelayAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
-{
-    for (int i = 0; i < bundle.size(); ++i)
-    {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
-    }
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("dryGain", "Dry amount", "dB",
+                                    NormalisableRange<float> (-60.0f, 0.0f, 0.1f), 0.0f,
+                                    [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("wetGainL", "Wet amount left", "dB",
+                                    NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -6.0f,
+                                    [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("wetGainR", "Wet amount right", "dB",
+                                    NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -6.0f,
+                                    [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("delayTimeL", "delay time left", "ms",
+                                    NormalisableRange<float> (10.0f, 500.0f, 0.1f), 500.0f,
+                                    [](float value) { return String(value, 1); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("delayTimeR", "delay time right", "ms",
+                                    NormalisableRange<float> (10.0f, 500.0f, 0.1f), 375.0f,
+                                    [](float value) { return String(value, 1); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("rotationL", "rotation left", CharPointer_UTF8 (R"(°)"),
+                                    NormalisableRange<float> (-180.0f, 180.0f, 0.1f), 10.0f,
+                                    [](float value) { return String(value, 1); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("rotationR", "rotation right", CharPointer_UTF8 (R"(°)"),
+                                    NormalisableRange<float> (-180.0f, 180.0f, 0.1f), -7.5f,
+                                    [](float value) { return String(value, 1); }, nullptr));
+
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("LPcutOffL", "lowpass frequency left", "Hz",
+                                    NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2), 20000.0f,
+                                    [](float value) { return String(value, 1); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("LPcutOffR", "lowpass frequency right", "Hz",
+                                    NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2), 20000.0f,
+                                    [](float value) { return String(value, 1); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("HPcutOffL", "highpass frequency left", "Hz",
+                                    NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2), 100.0f,
+                                    [](float value) { return String(value, 1); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("HPcutOffR", "highpass frequency right", "Hz",
+                                    NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2), 100.0f,
+                                    [](float value) { return String(value, 1); }, nullptr));
+
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("feedbackL", "feedback left", "dB",
+                                    NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -8.0f,
+                                    [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("feedbackR", "feedback right", "dB",
+                                    NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -8.0f,
+                                    [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("xfeedbackL", "cross feedback left", "dB",
+                                    NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -20.0f,
+                                    [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("xfeedbackR", "cross feedback right", "dB",
+                                    NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -20.0f,
+                                    [](float value) { return (value >= -59.9f) ? String(value, 1) : "-inf"; }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lfoRateL", "LFO left rate", "Hz",
+                                    NormalisableRange<float> (0.0f, 10.0f, 0.01f), 0.0f,
+                                    [](float value) { return String(value, 2); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lfoRateR", "LFO right rate", "Hz",
+                                    NormalisableRange<float> (0.0f, 10.0f, 0.01f), 0.0f,
+                                    [](float value) { return String(value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lfoDepthL", "LFO left depth", "ms",
+                                    NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
+                                    [](float value) { return String(value, 2); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lfoDepthR", "LFO right depth", "ms",
+                                    NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
+                                    [](float value) { return String(value, 2); }, nullptr));
+
+    return params;
 }

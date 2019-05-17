@@ -22,30 +22,20 @@
 
 #pragma once
 
-#ifndef M_PI
-#define M_PI 3.141592654
-#endif
 
 #include "../JuceLibraryCode/JuceHeader.h"
 #include "../hammerAitovSample.h"
 #include <Eigen/Dense>
 #include "../../resources/efficientSHvanilla.h"
 #include "../../resources/ambisonicTools.h"
-#include "../../resources/IOHelper.h"
+#include "../../resources/AudioProcessorBase.h"
 #include "../../resources/MaxRE.h"
 
-// ===== OSC ====
-#include "../../resources/OSCParameterInterface.h"
-#include "../../resources/OSCReceiverPlus.h"
 
 //==============================================================================
 /**
 */
-class EnergyVisualizerAudioProcessor  : public AudioProcessor,
-                                        public AudioProcessorValueTreeState::Listener,
-                                        public IOHelper<IOTypes::Ambisonics<>, IOTypes::Nothing>,
-                                        public VSTCallbackHandler,
-                                        private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
+class EnergyVisualizerAudioProcessor  : public AudioProcessorBase<IOTypes::Ambisonics<>, IOTypes::Nothing>, private Timer
 {
 public:
     //==============================================================================
@@ -56,23 +46,11 @@ public:
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
 
-   #ifndef JucePlugin_PreferredChannelConfigurations
-    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
-   #endif
-
     void processBlock (AudioSampleBuffer&, MidiBuffer&) override;
 
     //==============================================================================
     AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override;
-
-    //==============================================================================
-    const String getName() const override;
-
-    bool acceptsMidi() const override;
-    bool producesMidi() const override;
-    bool isMidiEffect () const override;
-    double getTailLengthSeconds() const override;
 
     //==============================================================================
     int getNumPrograms() override;
@@ -88,36 +66,29 @@ public:
     //==============================================================================
     void parameterChanged (const String &parameterID, float newValue) override;
 
-    //======== PluginCanDo =========================================================
-    pointer_sized_int handleVstManufacturerSpecific (int32 index, pointer_sized_int value,
-                                                     void* ptr, float opt) override { return 0; };
-    pointer_sized_int handleVstPluginCanDo (int32 index, pointer_sized_int value,
-                                            void* ptr, float opt) override;
-    //==============================================================================
 
-    //======== OSC =================================================================
-    void oscMessageReceived (const OSCMessage &message) override;
-    void oscBundleReceived (const OSCBundle &bundle) override;
-    OSCReceiverPlus& getOSCReceiver () { return oscReceiver; }
+    //======= Parameters ===========================================================
+    std::vector<std::unique_ptr<RangedAudioParameter>> createParameterLayout();
     //==============================================================================
 
     Array<float> rms;
+    Atomic<Time> lastEditorTime;
 
 private:
-    AudioProcessorValueTreeState parameters;
-    OSCParameterInterface oscParams;
-    OSCReceiverPlus oscReceiver;
-
+    //==============================================================================
     Eigen::DiagonalMatrix<float, 64> maxReWeights;
 
     float timeConstant;
     // parameter
-    float *orderSetting, *useSN3D, *peakLevel;
+    float *orderSetting, *useSN3D, *peakLevel, *dynamicRange;
 
-
+    Atomic<bool> doProcessing = true;
+    
     Eigen::Matrix<float,nSamplePoints,64,Eigen::ColMajor> YH;
     Eigen::Matrix<float,nSamplePoints,64,Eigen::ColMajor> workingMatrix;
     AudioSampleBuffer sampledSignals;
+
+    void timerCallback() override;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EnergyVisualizerAudioProcessor)

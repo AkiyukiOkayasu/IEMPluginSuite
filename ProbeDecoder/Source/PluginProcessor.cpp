@@ -23,55 +23,21 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
-
-
 //==============================================================================
 ProbeDecoderAudioProcessor::ProbeDecoderAudioProcessor()
+: AudioProcessorBase (
 #ifndef JucePlugin_PreferredChannelConfigurations
-: AudioProcessor (BusesProperties()
+                      BusesProperties()
 #if ! JucePlugin_IsMidiEffect
 #if ! JucePlugin_IsSynth
                   .withInput  ("Input",  AudioChannelSet::discreteChannels(64), true)
 #endif
                   .withOutput ("Output", AudioChannelSet::mono(), true)
 #endif
-                  ),
+                  ,
 #endif
-parameters(*this, nullptr), oscParams (parameters)
+createParameterLayout())
 {
-    oscParams.createAndAddParameter ("orderSetting", "Ambisonics Order", "",
-                                     NormalisableRange<float>(0.0f, 8.0f, 1.0f), 0.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f && value < 1.5f) return "0th";
-                                         else if (value >= 1.5f && value < 2.5f) return "1st";
-                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
-                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
-                                         else if (value >= 4.5f && value < 5.5f) return "4th";
-                                         else if (value >= 5.5f && value < 6.5f) return "5th";
-                                         else if (value >= 6.5f && value < 7.5f) return "6th";
-                                         else if (value >= 7.5f) return "7th";
-                                         else return "Auto";
-                                     }, nullptr);
-    oscParams.createAndAddParameter ("useSN3D", "Normalization", "",
-                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f) return "SN3D";
-                                         else return "N3D";
-                                     }, nullptr);
-
-    oscParams.createAndAddParameter ("azimuth", "Azimuth angle", CharPointer_UTF8 (R"(°)"),
-                                     NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-    oscParams.createAndAddParameter ("elevation", "Elevation angle", CharPointer_UTF8 (R"(°)"),
-                                     NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-
-    parameters.state = ValueTree(Identifier("ProbeDecoder"));
-
     orderSetting = parameters.getRawParameterValue("orderSetting");
     useSN3D = parameters.getRawParameterValue("useSN3D");
     azimuth = parameters.getRawParameterValue("azimuth");
@@ -82,37 +48,12 @@ parameters(*this, nullptr), oscParams (parameters)
     parameters.addParameterListener("elevation", this);
 
     FloatVectorOperations::clear(previousSH, 64);
-
-    oscReceiver.addListener (this);
 }
 
 ProbeDecoderAudioProcessor::~ProbeDecoderAudioProcessor()
 = default;
 
 //==============================================================================
-const String ProbeDecoderAudioProcessor::getName() const {
-    return JucePlugin_Name;
-}
-
-bool ProbeDecoderAudioProcessor::acceptsMidi() const {
-#if JucePlugin_WantsMidiInput
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool ProbeDecoderAudioProcessor::producesMidi() const {
-#if JucePlugin_ProducesMidiOutput
-    return true;
-#else
-    return false;
-#endif
-}
-
-double ProbeDecoderAudioProcessor::getTailLengthSeconds() const {
-    return 0.0;
-}
 
 int ProbeDecoderAudioProcessor::getNumPrograms() {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
@@ -143,13 +84,6 @@ void ProbeDecoderAudioProcessor::releaseResources() {
     // spare memory, etc.
 }
 
-#ifndef JucePlugin_PreferredChannelConfigurations
-
-bool ProbeDecoderAudioProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const {
-    return true;
-}
-
-#endif
 
 void ProbeDecoderAudioProcessor::processBlock(AudioSampleBuffer &buffer, MidiBuffer &midiMessages) {
     checkInputAndOutput(this, *orderSetting, 1);
@@ -221,41 +155,45 @@ void ProbeDecoderAudioProcessor::setStateInformation (const void *data, int size
         }
 }
 
-//==============================================================================
-pointer_sized_int ProbeDecoderAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                     pointer_sized_int value, void* ptr, float opt)
-{
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
-
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
 
 //==============================================================================
-void ProbeDecoderAudioProcessor::oscMessageReceived (const OSCMessage &message)
+std::vector<std::unique_ptr<RangedAudioParameter>> ProbeDecoderAudioProcessor::createParameterLayout()
 {
-    String prefix ("/" + String(JucePlugin_Name));
-    if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+    // add your audio parameters here
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
 
-    OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
 
-    oscParams.processOSCMessage (msg);
-}
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("orderSetting", "Ambisonics Order", "",
+                                     NormalisableRange<float>(0.0f, 8.0f, 1.0f), 0.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f && value < 1.5f) return "0th";
+                                         else if (value >= 1.5f && value < 2.5f) return "1st";
+                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
+                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
+                                         else if (value >= 4.5f && value < 5.5f) return "4th";
+                                         else if (value >= 5.5f && value < 6.5f) return "5th";
+                                         else if (value >= 6.5f && value < 7.5f) return "6th";
+                                         else if (value >= 7.5f) return "7th";
+                                         else return "Auto";
+                                     }, nullptr));
 
-void ProbeDecoderAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
-{
-    for (int i = 0; i < bundle.size(); ++i)
-    {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
-    }
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("useSN3D", "Normalization", "",
+                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "SN3D";
+                                         else return "N3D";
+                                     }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("azimuth", "Azimuth angle", CharPointer_UTF8 (R"(°)"),
+                                     NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
+                                     [](float value) { return String(value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("elevation", "Elevation angle", CharPointer_UTF8 (R"(°)"),
+                                     NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
+                                     [](float value) { return String(value, 2); }, nullptr));
+
+
+    return params;
 }
 
 //==============================================================================

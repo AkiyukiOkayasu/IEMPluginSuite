@@ -1,10 +1,13 @@
 #  IEM Plug-in Suite
 ## Overview
-The IEM Plug-in Suite is a free and Open-Source audio plugin suite including Ambisonic plug-ins up to 7th order created by staff and students of the Institute of Electronic Music and Acoustics.
+The IEM Plug-in Suite is a free and Open-Source audio plug-in suite including Ambisonic plug-ins up to 7th order created by staff and students of the Institute of Electronic Music and Acoustics.
 
-For more information, installation guides and plug-in descriptions see
-Website: https://plugins.iem.at
-Repository: https://git.iem.at/audioplugins/IEMPluginSuite/
+The suite provides plug-ins for a full Ambisonic production: encoders, reverbs, dynamics including limiter and multi-band compression, rotators, and decoders for both headphones and arbitrary loudspeaker layouts, and many more. The plug-ins are created with the JUCE framework and can be compiled to any major plug-in format (VST, VST3, AU, AAX).
+
+
+For more information, installation guides and plug-in descriptions see:
+- Website: https://plugins.iem.at
+- Repository: https://git.iem.at/audioplugins/IEMPluginSuite/
 
 
 ## Compilation Guide
@@ -20,8 +23,14 @@ All you need for compiling the IEM Plug-in Suite is the latest version of JUCE, 
 - Build
 - Enjoy ;-)
 
+The *.jucer projects are configured to build VST2, VST3, and standalone versions. In order to build the VST2 versions of the plug-ins, you need to have a copy of the Steinberg VST2-SDK which no longer comes with JUCE. 
+
 Instead of building each plug-in separately, you can also use the provided shell-scripts to start a batch processing.
 **For Windows:** The .jucer projects have to opened and saved first, to create the exporters. Then the 'Developer Command Prompt' has to execute the win_compileAll.bat script. 
 
 ## Known issues
-- no issues so far
+- There's an issue with the channel-layout behavior of the VST3 versions of the plug-ins. This issue comes down to the VST3 SDK and has to be fixed by Steinberg. Already reported at their developer forum.
+
+## Related repositories
+- https://git.iem.at/pd/vstplugin/releases: to use the plug-ins in PD and SuperCollider
+- https://git.iem.at/ressi/iempluginosc: to control the plug-ins using the OSC interface but without an OSC connection

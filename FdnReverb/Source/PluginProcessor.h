@@ -24,18 +24,12 @@
 
 #include "../JuceLibraryCode/JuceHeader.h"
 #include "../../resources/FeedbackDelayNetwork.h"
-
-// ===== OSC ====
-#include "../../resources/OSCParameterInterface.h"
-#include "../../resources/OSCReceiverPlus.h"
+#include "../../resources/AudioProcessorBase.h"
 
 //==============================================================================
 /**
 */
-class FdnReverbAudioProcessor  : public AudioProcessor,
-                                public AudioProcessorValueTreeState::Listener,
-                                public VSTCallbackHandler,
-                                private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
+class FdnReverbAudioProcessor  : public AudioProcessorBase<IOTypes::Nothing, IOTypes::Nothing>
 {
 public:
 //==============================================================================
@@ -47,22 +41,11 @@ public:
     void releaseResources() override;
     void reset() override;
 
-   #ifndef JucePlugin_PreferredChannelConfigurations
-    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
-   #endif
-
     void processBlock (AudioBuffer<float>& buffer, MidiBuffer& midiMessages) override;
 
 //==============================================================================
     AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override;
-
-//==============================================================================
-    const String getName() const override;
-
-    bool acceptsMidi() const override;
-    bool producesMidi() const override;
-    double getTailLengthSeconds() const override;
 
 //==============================================================================
     int getNumPrograms() override;
@@ -71,47 +54,31 @@ public:
     const String getProgramName (int index) override;
     void changeProgramName (int index, const String& newName) override;
 
-//==============================================================================
+    //==============================================================================
     void getStateInformation (MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     void parameterChanged (const String &parameterID, float newValue) override;
 
-    //======== PluginCanDo =========================================================
-    pointer_sized_int handleVstManufacturerSpecific (int32 index, pointer_sized_int value,
-                                                     void* ptr, float opt) override { return 0; };
-    pointer_sized_int handleVstPluginCanDo (int32 index, pointer_sized_int value,
-                                            void* ptr, float opt) override;
-    //==============================================================================
 
-    //======== OSC =================================================================
-    void oscMessageReceived (const OSCMessage &message) override;
-    void oscBundleReceived (const OSCBundle &bundle) override;
-    OSCReceiverPlus& getOSCReceiver () { return oscReceiver; }
-    //==============================================================================
+    //======= Parameters ===========================================================
+    std::vector<std::unique_ptr<RangedAudioParameter>> createParameterLayout();
 
 
-//==============================================================================
-    // parameters/functions for interfacing with GUI
-    AudioProcessorValueTreeState parameters;
-
-    void setNetworkOrder (int order);
 
     int maxPossibleChannels = 64;
 
     void setFreezeMode (bool freezeState);
     void updateFilterParameters ();
-        void getT60ForFrequencyArray(double* frequencies, double* t60Data, size_t numSamples);
+    void getT60ForFrequencyArray (double* frequencies, double* t60Data, size_t numSamples);
 
 private:
-//==============================================================================
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FdnReverbAudioProcessor)
-    
-    OSCParameterInterface oscParams;
-    OSCReceiverPlus oscReceiver;
+    //==============================================================================
+	AudioBuffer<float> copyBuffer;
 
     // parameters (from GUI)
     float *revTime;
+	float *fadeInTime;
     float *delayLength;
 
     float *highCutoff;
@@ -120,9 +87,9 @@ private:
     float *lowCutoff;
     float *lowQ;
     float *lowGain;
-    //float *fdnSize;
     float *wet;
 
+    FeedbackDelayNetwork fdn, fdnFade;
 
-    FeedbackDelayNetwork fdn;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FdnReverbAudioProcessor)
 };

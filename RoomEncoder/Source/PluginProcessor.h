@@ -25,17 +25,13 @@
 #pragma once
 
 #include "../JuceLibraryCode/JuceHeader.h"
-#include "../../resources/Quaternion.h"
 #include "../../resources/interpLagrangeWeights.h"
 #include "../../resources/efficientSHvanilla.h"
 #include "reflections.h"
 #include "../../resources/ambisonicTools.h"
-#include "../../resources/IOHelper.h"
+#include "../../resources/AudioProcessorBase.h"
 #include "../../resources/customComponents/FilterVisualizer.h"
 
-// ===== OSC ====
-#include "../../resources/OSCParameterInterface.h"
-#include "../../resources/OSCReceiverPlus.h"
 
 #ifdef JUCE_MAC
 #define VIMAGE_H // avoid namespace clashes
@@ -53,13 +49,15 @@
 const int mSig[] = {1,-1};
 using namespace juce::dsp;
 
-struct RoomParams {
+struct RoomParams
+{
     bool validRoomData = false;
     bool validListenerData = false;
     bool validReflectionData = false;
     float roomX, roomY, roomZ;
     float listenerX, listenerY, listenerZ;
     float reflCoeff, lowShelfFreq, lowShelfGain, highShelfFreq, highShelfGain, numRefl;
+    float wallAttenuationFront, wallAttenuationBack, wallAttenuationLeft, wallAttenuationRight, wallAttenuationCeiling, wallAttenuationFloor;
 };
 
 struct SharedParams {
@@ -73,15 +71,25 @@ struct SharedParams {
     Array<RoomParams> rooms;
 };
 
+struct ReflectionProperty
+{
+    const int x; // coordinate in image source space
+    const int y; // coordinate in image source space
+    const int z; // coordinate in image source space
+    const int order; // image source order
+    const int xPlusReflections; // number of reflections at front wall
+    const int xMinusReflections; // number of reflections at back wall
+    const int yPlusReflections; // number of reflections at left wall
+    const int yMinusReflections; // number of reflections at right wall
+    const int zPlusReflections; // number of reflections at ceiling
+    const int zMinusReflections; // number of reflections at floor
+};
+
 //==============================================================================
 /**
 */
-class RoomEncoderAudioProcessor  :  public AudioProcessor,
-                                    public AudioProcessorValueTreeState::Listener,
-                                    private Timer,
-                                    public IOHelper<IOTypes::Ambisonics<>, IOTypes::Ambisonics<>>,
-                                    public VSTCallbackHandler,
-                                    private OSCReceiver::Listener<OSCReceiver::RealtimeCallback>
+class RoomEncoderAudioProcessor  :  public AudioProcessorBase<IOTypes::Ambisonics<>, IOTypes::Ambisonics<>>,
+                                    private Timer
 {
 public:
     //==============================================================================
@@ -89,25 +97,18 @@ public:
     ~RoomEncoderAudioProcessor();
 
     //==============================================================================
+
+    void initializeReflectionList();
+    
+    //==============================================================================
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
-
-   #ifndef JucePlugin_PreferredChannelConfigurations
-    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
-   #endif
-
+    
     void processBlock (AudioSampleBuffer&, MidiBuffer&) override;
 
     //==============================================================================
     AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override;
-
-    //==============================================================================
-    const String getName() const override;
-
-    bool acceptsMidi() const override;
-    bool producesMidi() const override;
-    double getTailLengthSeconds() const override;
 
     //==============================================================================
     int getNumPrograms() override;
@@ -122,24 +123,13 @@ public:
 
     void parameterChanged (const String &parameterID, float newValue) override;
 
-    //======== PluginCanDo =========================================================
-    pointer_sized_int handleVstManufacturerSpecific (int32 index, pointer_sized_int value,
-                                                     void* ptr, float opt) override { return 0; };
-    pointer_sized_int handleVstPluginCanDo (int32 index, pointer_sized_int value,
-                                            void* ptr, float opt) override;
-    //==============================================================================
 
-    //======== OSC =================================================================
-    void oscMessageReceived (const OSCMessage &message) override;
-    void oscBundleReceived (const OSCBundle &bundle) override;
-    OSCReceiverPlus& getOSCReceiver () { return oscReceiver; }
-    //==============================================================================
+    //======= Parameters ===========================================================
+    std::vector<std::unique_ptr<RangedAudioParameter>> createParameterLayout();
 
+    //==============================================================================
     double oldDelay[nImgSrc];
-    //float oldRGain[nImgSrc];
     float allGains[nImgSrc];
-    //float* oldDelayPtr;
-
 
     //filter coefficients
     IIR::Coefficients<float>::Ptr lowShelfCoefficients;
@@ -150,8 +140,8 @@ public:
 
     void timerCallback() override;
 
-
-    void updateFilterCoefficients(double sampleRate);
+    void updateFilterCoefficients (double sampleRate);
+    void calculateImageSourcePositions (const float t, const float b, const float h);
 
     float* numRefl;
     float mRadius[nImgSrc];
@@ -159,11 +149,9 @@ public:
     void updateBuffers() override;
 
     Atomic<bool> repaintPositionPlanes = true;
+
 private:
     //==============================================================================
-    AudioProcessorValueTreeState parameters;
-    OSCParameterInterface oscParams;
-    OSCReceiverPlus oscReceiver;
     
     bool readingSharedParams = false;;
 
@@ -201,6 +189,15 @@ private:
     float* syncListener;
 
     float* renderDirectPath;
+    float* directPathZeroDelay;
+    float* directPathUnityGain;
+
+    float* wallAttenuationFront;
+    float* wallAttenuationBack;
+    float* wallAttenuationLeft;
+    float* wallAttenuationRight;
+    float* wallAttenuationCeiling;
+    float* wallAttenuationFloor;
 
     int _numRefl;
 
@@ -217,7 +214,6 @@ private:
 
 
     Vector3D<float> sourcePos, listenerPos;
-    float h,b,t;
 
     float mx[nImgSrc];
     float my[nImgSrc];
@@ -226,28 +222,21 @@ private:
     float smy[nImgSrc];
     float smz[nImgSrc];
 
-
-    float hypxy;
     int bufferSize;
     int bufferReadIdx;
-    int overflow;
-    int temp;
-
 
     int readOffset;
 
     float powReflCoeff[maxOrderImgSrc+1];
     double dist2smpls;
 
-    float *tempAddr;
     float SHcoeffsOld[nImgSrc][64];
     IIRfloat SHsampleOld[nImgSrc][16]; //TODO: can be smaller: (N+1)^2/IIRfloat_elements()
-    float weightedSample;
 
     AudioBuffer<float> delayBuffer;
     AudioBuffer<float> monoBuffer;
 
-    float** delayBufferWritePtrArray;
-
+    OwnedArray<ReflectionProperty> reflectionList;
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RoomEncoderAudioProcessor)
 };

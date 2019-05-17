@@ -20,9 +20,6 @@
  ==============================================================================
  */
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 
 #pragma once
 
@@ -66,6 +63,8 @@ public:
         setColour (PopupMenu::backgroundColourId, Colours::steelblue.withMultipliedAlpha(0.9f));
         setColour (ListBox::backgroundColourId, Colours::steelblue.withMultipliedAlpha(0.1f));
         setColour (ListBox::outlineColourId, Colours::steelblue.withMultipliedAlpha(0.3f));
+
+        setColour (TooltipWindow::backgroundColourId, Colours::steelblue.withMultipliedAlpha (0.9f));
 
         setColour (TableHeaderComponent::backgroundColourId, Colours::lightgrey.withMultipliedAlpha(0.8f));
         setColour (TableHeaderComponent::highlightColourId, Colours::steelblue.withMultipliedAlpha(0.3f));
@@ -773,8 +772,8 @@ public:
         Path p;
         Path stroke;
         stroke.addRoundedRectangle(Rectangle<float>(-1.0f, -5.0f, 2.0f, 10.0f), 0.1f, 0.1f);
-        p.addPath(stroke, AffineTransform().rotation(0.25f*M_PI));
-        p.addPath(stroke, AffineTransform().rotation(-0.25f*M_PI));
+        p.addPath(stroke, AffineTransform().rotation(0.25f*MathConstants<float>::pi));
+        p.addPath(stroke, AffineTransform().rotation(-0.25f*MathConstants<float>::pi));
         p.scaleToFit (0, 0, height * 2.0f, height, true);
         return p;
     }

@@ -26,53 +26,26 @@
 
 //==============================================================================
 EnergyVisualizerAudioProcessor::EnergyVisualizerAudioProcessor()
+     : AudioProcessorBase (
 #ifndef JucePlugin_PreferredChannelConfigurations
-     : AudioProcessor (BusesProperties()
+                       BusesProperties()
                      #if ! JucePlugin_IsMidiEffect
                       #if ! JucePlugin_IsSynth
                        .withInput  ("Input",  AudioChannelSet::discreteChannels(64), true)
                       #endif
                        .withOutput ("Output", AudioChannelSet::discreteChannels(64), true)
                      #endif
-                       ),
+                       ,
 #endif
-parameters(*this, nullptr), oscParams (parameters)
+createParameterLayout())
 {
-    oscParams.createAndAddParameter ("orderSetting", "Ambisonics Order", "",
-                                      NormalisableRange<float> (0.0f, 8.0f, 1.0f), 0.0f,
-                                      [](float value)
-                                      {
-                                          if (value >= 0.5f && value < 1.5f) return "0th";
-                                          else if (value >= 1.5f && value < 2.5f) return "1st";
-                                          else if (value >= 2.5f && value < 3.5f) return "2nd";
-                                          else if (value >= 3.5f && value < 4.5f) return "3rd";
-                                          else if (value >= 4.5f && value < 5.5f) return "4th";
-                                          else if (value >= 5.5f && value < 6.5f) return "5th";
-                                          else if (value >= 6.5f && value < 7.5f) return "6th";
-                                          else if (value >= 7.5f) return "7th";
-                                          else return "Auto";
-                                      }, nullptr);
-
-    oscParams.createAndAddParameter ("useSN3D", "Normalization", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value)
-                                      {
-                                          if (value >= 0.5f ) return "SN3D";
-                                          else return "N3D";
-                                      }, nullptr);
-
-    oscParams.createAndAddParameter("peakLevel", "Peak level", "dB",
-                                     NormalisableRange<float> (-50.0f, 10.0f, 0.1f), 0.0,
-                                     [](float value) {return String(value, 1);}, nullptr);
-
-
     orderSetting = parameters.getRawParameterValue ("orderSetting");
     useSN3D = parameters.getRawParameterValue ("useSN3D");
     peakLevel = parameters.getRawParameterValue ("peakLevel");
+    dynamicRange = parameters.getRawParameterValue ("dynamicRange");
 
     parameters.addParameterListener ("orderSetting", this);
 
-    parameters.state = ValueTree (Identifier ("EnergyVisualizer"));
 
     Eigen::Matrix<float,64,nSamplePoints> Y;
     // calc Y and YH
@@ -87,7 +60,7 @@ parameters(*this, nullptr), oscParams (parameters)
 //    DBG(hammerAitovSampleX[218] << " - " << hammerAitovSampleY[218] << " - " << hammerAitovSampleZ[218]);
     rms.resize(nSamplePoints);
 
-    oscReceiver.addListener (this);
+    startTimer (200);
 }
 
 EnergyVisualizerAudioProcessor::~EnergyVisualizerAudioProcessor()
@@ -95,43 +68,6 @@ EnergyVisualizerAudioProcessor::~EnergyVisualizerAudioProcessor()
 }
 
 //==============================================================================
-const String EnergyVisualizerAudioProcessor::getName() const
-{
-    return JucePlugin_Name;
-}
-
-bool EnergyVisualizerAudioProcessor::acceptsMidi() const
-{
-   #if JucePlugin_WantsMidiInput
-    return true;
-   #else
-    return false;
-   #endif
-}
-
-bool EnergyVisualizerAudioProcessor::producesMidi() const
-{
-   #if JucePlugin_ProducesMidiOutput
-    return true;
-   #else
-    return false;
-   #endif
-}
-
-bool EnergyVisualizerAudioProcessor::isMidiEffect() const
-{
-   #if JucePlugin_IsMidiEffect
-    return true;
-   #else
-    return false;
-   #endif
-}
-
-double EnergyVisualizerAudioProcessor::getTailLengthSeconds() const
-{
-    return 0.0;
-}
-
 int EnergyVisualizerAudioProcessor::getNumPrograms()
 {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
@@ -171,18 +107,15 @@ void EnergyVisualizerAudioProcessor::releaseResources()
     // spare memory, etc.
 }
 
-#ifndef JucePlugin_PreferredChannelConfigurations
-bool EnergyVisualizerAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    return true;
-}
-#endif
 
 void EnergyVisualizerAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
     ScopedNoDenormals noDenormals;
 
     checkInputAndOutput(this, *orderSetting, 0);
+
+    if (! doProcessing.get())
+        return;
 
     //const int nCh = buffer.getNumChannels();
     const int L = buffer.getNumSamples();
@@ -214,7 +147,7 @@ void EnergyVisualizerAudioProcessor::processBlock (AudioSampleBuffer& buffer, Mi
     float oneMinusTimeConstant = 1.0f - timeConstant;
     for (int i = 0; i < nSamplePoints; ++i)
     {
-        pRms[i] = timeConstant * pRms[i] + oneMinusTimeConstant * ((Decibels::gainToDecibels(sampledSignals.getRMSLevel(i, 0, L)) - *peakLevel) / 35.0f + 1.0f);
+        pRms[i] = timeConstant * pRms[i] + oneMinusTimeConstant * ((Decibels::gainToDecibels(sampledSignals.getRMSLevel(i, 0, L)) - *peakLevel) / *dynamicRange + 1.0f);
     }
     FloatVectorOperations::clip(pRms, rms.getRawDataPointer(), 0.0f, 1.0f, nSamplePoints);
 }
@@ -259,42 +192,58 @@ void EnergyVisualizerAudioProcessor::parameterChanged (const String &parameterID
     if (parameterID == "orderSetting") userChangedIOSettings = true;
 }
 
-//==============================================================================
-pointer_sized_int EnergyVisualizerAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                     pointer_sized_int value, void* ptr, float opt)
-{
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
-
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
 
 //==============================================================================
-void EnergyVisualizerAudioProcessor::oscMessageReceived (const OSCMessage &message)
+std::vector<std::unique_ptr<RangedAudioParameter>> EnergyVisualizerAudioProcessor::createParameterLayout()
 {
-    String prefix ("/" + String(JucePlugin_Name));
-    if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+    // add your audio parameters here
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
 
-    OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("orderSetting", "Ambisonics Order", "",
+                                     NormalisableRange<float> (0.0f, 8.0f, 1.0f), 0.0f,
+                                     [](float value)
+                                     {
+                                         if (value >= 0.5f && value < 1.5f) return "0th";
+                                         else if (value >= 1.5f && value < 2.5f) return "1st";
+                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
+                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
+                                         else if (value >= 4.5f && value < 5.5f) return "4th";
+                                         else if (value >= 5.5f && value < 6.5f) return "5th";
+                                         else if (value >= 6.5f && value < 7.5f) return "6th";
+                                         else if (value >= 7.5f) return "7th";
+                                         else return "Auto";
+                                     }, nullptr));
 
-    oscParams.processOSCMessage (msg);
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("useSN3D", "Normalization", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value)
+                                     {
+                                         if (value >= 0.5f ) return "SN3D";
+                                         else return "N3D";
+                                     }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("peakLevel", "Peak level", "dB",
+                                    NormalisableRange<float> (-50.0f, 10.0f, 0.1f), 0.0,
+                                    [](float value) {return String(value, 1);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("dynamicRange", "Dynamic Range", "dB",
+                                                       NormalisableRange<float> (10.0f, 60.0f, 1.f), 35.0,
+                                                       [](float value) {return String (value, 0);}, nullptr));
+
+    return params;
 }
 
-void EnergyVisualizerAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
+
+//==============================================================================
+void EnergyVisualizerAudioProcessor::timerCallback()
 {
-    for (int i = 0; i < bundle.size(); ++i)
-    {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
-    }
+    RelativeTime timeDifference = Time::getCurrentTime() - lastEditorTime.get();
+    if (timeDifference.inMilliseconds() > 800)
+        doProcessing = false;
+    else
+        doProcessing = true;
 }
+
 
 //==============================================================================
 // This creates new instances of the plugin..

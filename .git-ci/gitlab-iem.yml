@@ -5,7 +5,7 @@ variables:
 #  PROJECTS: AllRADecoder BinauralDecoder DirectionalCompressor DirectivityShaper DistanceCompensator DualDelay EnergyVisualizer FdnReverb MatrixMultiplier MultiEncoder OmniCompressor ProbeDecoder RoomEncoder SimpleDecoder StereoEncoder ToolBox
 
   CONFIG: Release
-  JUCEVERSION: 5.3.2
+  JUCEVERSION: 5.4.3
 
 ###################################################
 # cleanup after the job (e.g. rename files for the artifacts...)
@@ -44,34 +44,16 @@ variables:
     PKGLIBS: jack fftw3f
   script:
 # install dependencies
-    - apt update -y
-    - apt dist-upgrade -y
+    - apt-get update -y
+    - apt-get dist-upgrade -y
     - apt-get install -y --no-install-recommends xvfb xauth curl unzip build-essential ca-certificates
-    - apt-get install -y --no-install-recommends libwebkit2gtk-4.0-dev libasound2-dev libfreetype6-dev libcurl4-openssl-dev libgl1-mesa-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev libgtk-3-dev
+    - apt-get install -y --no-install-recommends libwebkit2gtk-4.0-dev libasound2-dev libfreetype6-dev libcurl4-gnutls-dev libgl1-mesa-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev libgtk-3-dev
     - apt-get install -y --no-install-recommends libjack-dev libfftw3-dev
     - .git-ci/getjuce.sh "${JUCEVERSION}-linux" ~/JUCE
-# urgh, this is a hack {
-#  Roli's Projucer binaries link against an old version of libcurl,
-#  so we need to install libcurl3 in order to run it.
-#  but to run the actual compilation (make), we need to install the libcurl*-dev
-#  package, which conflicts with libcurl3.
-#  the solution is to download juce with 'curl', then install 'libcurl3' to
-#  generate all the Makefiles, then install 'libcurl4-dev' to run the build
-    - apt-get install -y --no-install-recommends libcurl3
-    - test -z "${PROJECTS}" && PROJECTS=$(make showprojects)
-    - for p in ${PROJECTS}; do xvfb-run -a make ${p}/Builds/LinuxMakefile/Makefile PROJUCER=~/JUCE/Projucer; done
-    - apt-get install -y --no-install-recommends libcurl4-gnutls-dev
-    # debugging printout
-    - make system V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PROJUCER=~/JUCE/Projucer PARALLEL=$(nproc) TARGET_ARCH=-march=core2
-    # the actual build
-    - make V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PARALLEL=$(nproc) TARGET_ARCH=-march=core2 PROJECTS="${PROJECTS}"
-# } hack end.
-# clean version {
-## run the actual build
-#    - make system V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PROJUCER=~/JUCE/Projucer PARALLEL=$(nproc) TARGET_ARCH=-march=core2
-## this is the only line required if Projucer were linked against a recent libcurl
-#    - xvfb-run -a make V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PROJUCER=~/JUCE/Projucer PARALLEL=$(nproc) TARGET_ARCH=-march=core2
-# } clean end
+    - xvfb-run -a ~/JUCE/Projucer --set-global-search-path linux defaultJuceModulePath ~/JUCE/modules/
+# run the actual build
+    - make system V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PARALLEL=$(nproc) TARGET_ARCH=-march=core2 PROJUCER=~/JUCE/Projucer
+    - xvfb-run -a make V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PARALLEL=$(nproc) TARGET_ARCH=-march=core2 PROJUCER=~/JUCE/Projucer
 
 # collect binaries for artifacts
     - mkdir -p IEM/standalone/
@@ -109,6 +91,8 @@ variables:
 # install dependencies
     - .git-ci/getjuce.sh "${JUCEVERSION}-windows" /c/JUCE
     - .git-ci/fftw4win.sh $BITS
+# tell JUCE where to look for the vstheaders
+    - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
 # run the actual build
     - test -z "${PROJECTS}" && PROJECTS=$(make showprojects)
     - make system CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe"

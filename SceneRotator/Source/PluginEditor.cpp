@@ -1,0 +1,421 @@
+/*
+ ==============================================================================
+ This file is part of the IEM plug-in suite.
+ Author: Daniel Rudrich
+ Copyright (c) 2017 - Institute of Electronic Music and Acoustics (IEM)
+ https://iem.at
+
+ The IEM plug-in suite is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ The IEM plug-in suite is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this software.  If not, see <https://www.gnu.org/licenses/>.
+ ==============================================================================
+ */
+
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+
+//==============================================================================
+SceneRotatorAudioProcessorEditor::SceneRotatorAudioProcessorEditor (SceneRotatorAudioProcessor& p, AudioProcessorValueTreeState& vts)
+    : AudioProcessorEditor (&p), processor (p), valueTreeState (vts), footer (p.getOSCReceiver())
+{
+    // ============== BEGIN: essentials ======================
+    // set GUI size and lookAndFeel
+    //setSize(500, 300); // use this to create a fixed-size GUI
+    setResizeLimits (450, 320, 800, 500); // use this to create a resizable GUI
+    setLookAndFeel (&globalLaF);
+
+    // make title and footer visible, and set the PluginName
+    addAndMakeVisible (&title);
+    title.setTitle (String ("Scene"), String ("Rotator"));
+    title.setFont (globalLaF.robotoBold, globalLaF.robotoLight);
+    addAndMakeVisible (&footer);
+    // ============= END: essentials ========================
+
+
+    // create the connection between title component's comboBoxes and parameters
+    cbOrderAttachement = new ComboBoxAttachment (valueTreeState, "orderSetting", *title.getInputWidgetPtr()->getOrderCbPointer());
+    cbNormalizationAttachement = new ComboBoxAttachment (valueTreeState, "useSN3D", *title.getInputWidgetPtr()->getNormCbPointer());
+
+
+
+    // ======================== YAW, PITCH, ROLL GROUP
+    yprGroup.setText ("Yaw, Pitch & Roll");
+    yprGroup.setTextLabelPosition (Justification::centredLeft);
+    addAndMakeVisible (&yprGroup);
+
+    addAndMakeVisible (&slYaw);
+    slYawAttachment = new SliderAttachment (valueTreeState, "yaw", slYaw);
+    slYaw.setSliderStyle (Slider::RotaryHorizontalVerticalDrag);
+    slYaw.setTextBoxStyle (Slider::TextBoxBelow, false, 50, 15);
+    slYaw.setReverse (true);
+    slYaw.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[0]);
+    slYaw.setRotaryParameters (MathConstants<float>::pi, 3 * MathConstants<float>::pi, false);
+    slYaw.setTooltip ("Yaw angle: rotation around z-axis");
+    slYaw.setTextValueSuffix (CharPointer_UTF8 (R"(°)"));
+
+    addAndMakeVisible (&slPitch);
+    slPitchAttachment = new SliderAttachment (valueTreeState, "pitch", slPitch);
+    slPitch.setSliderStyle (Slider::RotaryHorizontalVerticalDrag);
+    slPitch.setTextBoxStyle (Slider::TextBoxBelow, false, 50, 15);
+    slPitch.setReverse (true);
+    slPitch.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[1]);
+    slPitch.setRotaryParameters (0.5 * MathConstants<float>::pi, 2.5 * MathConstants<float>::pi, false);
+    slPitch.setTooltip ("Pitch angle: rotation around y-axis");
+    slPitch.setTextValueSuffix (CharPointer_UTF8 (R"(°)"));
+
+    addAndMakeVisible (&slRoll);
+    slRollAttachment = new SliderAttachment (valueTreeState, "roll", slRoll);
+    slRoll.setSliderStyle (Slider::RotaryHorizontalVerticalDrag);
+    slRoll.setTextBoxStyle (Slider::TextBoxBelow, false, 50, 15);
+    slRoll.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[2]);
+    slRoll.setReverse (false);
+    slRoll.setRotaryParameters (MathConstants<float>::pi, 3 * MathConstants<float>::pi, false);
+    slRoll.setTooltip ("Roll angle: rotation around x-axis");
+    slRoll.setTextValueSuffix (CharPointer_UTF8 (R"(°)"));
+
+    addAndMakeVisible (tbInvertYaw);
+    tbInvertYawAttachment = new ButtonAttachment (valueTreeState, "invertYaw", tbInvertYaw);
+    tbInvertYaw.setColour (ToggleButton::ColourIds::tickColourId, globalLaF.ClWidgetColours[0]);
+    tbInvertYaw.setButtonText ("Flip");
+
+    addAndMakeVisible (tbInvertPitch);
+    tbInvertPitchAttachment = new ButtonAttachment (valueTreeState, "invertPitch", tbInvertPitch);
+    tbInvertPitch.setColour (ToggleButton::ColourIds::tickColourId, globalLaF.ClWidgetColours[1]);
+    tbInvertPitch.setButtonText ("Flip");
+
+    addAndMakeVisible (tbInvertRoll);
+    tbRollFlipAttachment = new ButtonAttachment (valueTreeState, "invertRoll", tbInvertRoll);
+    tbInvertRoll.setColour (ToggleButton::ColourIds::tickColourId, globalLaF.ClWidgetColours[2]);
+    tbInvertRoll.setButtonText ("Flip");
+
+    addAndMakeVisible (tbInvertQuaternion);
+    tbInvertQuaternionAttachment = new ButtonAttachment (valueTreeState, "invertQuaternion", tbInvertQuaternion);
+    tbInvertQuaternion.setColour (ToggleButton::ColourIds::tickColourId, globalLaF.ClWidgetColours[0]);
+    tbInvertQuaternion.setButtonText ("Invert Quaternions");
+
+    addAndMakeVisible (cbRotationSequence);
+    cbRotationSequence.setTooltip ("Sequence of intrinsic rotations");
+    cbRotationSequence.addSectionHeading ("Rotation sequence");
+    cbRotationSequence.addItem("Yaw -> Pitch -> Roll", 1);
+    cbRotationSequence.addItem("Roll -> Pitch -> Yaw", 2);
+    cbRotationSequence.setJustificationType (Justification::centred);
+    cbRotationSequenceAttachment = new ComboBoxAttachment (valueTreeState, "rotationSequence", cbRotationSequence);
+
+
+    // ====================== QUATERNION GROUP
+    quatGroup.setText ("Quaternions");
+    quatGroup.setTextLabelPosition (Justification::centredLeft);
+    addAndMakeVisible (&quatGroup);
+
+    addAndMakeVisible (&slQW);
+    slQWAttachment = new SliderAttachment (valueTreeState, "qw", slQW);
+    slQW.setSliderStyle (Slider::LinearHorizontal);
+    slQW.setTextBoxStyle (Slider::TextBoxLeft, false, 50, 15);
+    slQW.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[0]);
+
+    addAndMakeVisible (&slQX);
+    slQXAttachment = new SliderAttachment (valueTreeState, "qx", slQX);
+    slQX.setSliderStyle (Slider::LinearHorizontal);
+    slQX.setTextBoxStyle (Slider::TextBoxLeft, false, 50, 15);
+    slQX.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[0]);
+
+    addAndMakeVisible (&slQY);
+    slQYAttachment = new SliderAttachment (valueTreeState, "qy", slQY);
+    slQY.setSliderStyle (Slider::LinearHorizontal);
+    slQY.setTextBoxStyle (Slider::TextBoxLeft, false, 50, 15);
+    slQY.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[0]);
+
+    addAndMakeVisible (&slQZ);
+    slQZAttachment = new SliderAttachment (valueTreeState, "qz", slQZ);
+    slQZ.setSliderStyle (Slider::LinearHorizontal);
+    slQZ.setTextBoxStyle (Slider::TextBoxLeft, false, 50, 15);
+    slQZ.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[0]);
+
+
+    // ================ LABELS ===================
+    addAndMakeVisible (&lbYaw);
+    lbYaw.setText ("Yaw");
+
+    addAndMakeVisible (&lbPitch);
+    lbPitch.setText("Pitch");
+
+    addAndMakeVisible (&lbRoll);
+    lbRoll.setText("Roll");
+
+    addAndMakeVisible (&lbQW);
+    lbQW.setText("W");
+
+    addAndMakeVisible (&lbQX);
+    lbQX.setText("X");
+
+    addAndMakeVisible (&lbQY);
+    lbQY.setText("Y");
+
+    addAndMakeVisible (&lbQZ);
+    lbQZ.setText("Z");
+
+
+    // ====================== MIDI GROUP
+    addAndMakeVisible (midiGroup);
+    midiGroup.setText ("MIDI Connection");
+    midiGroup.setTextLabelPosition (Justification::centredLeft);
+
+    addAndMakeVisible (cbMidiDevices);
+    cbMidiDevices.setJustificationType (Justification::centred);
+    refreshMidiDeviceList();
+    cbMidiDevices.addListener (this);
+
+    addAndMakeVisible (cbMidiScheme);
+    cbMidiScheme.setJustificationType (Justification::centred);
+    cbMidiScheme.addSectionHeading("Select Device's MIDI Scheme");
+    cbMidiScheme.addItemList (processor.getMidiSchemes(), 1);
+    cbMidiScheme.setSelectedId (static_cast<int> (processor.getCurrentMidiScheme()) + 1);
+    updateSelectedMidiScheme();
+    cbMidiScheme.addListener (this);
+
+    addAndMakeVisible (slMidiDevices);
+    slMidiDevices.setText ("Device");
+
+    addAndMakeVisible (slMidiScheme);
+    slMidiScheme.setText ("Scheme");
+
+    tooltipWin.setLookAndFeel (&globalLaF);
+    tooltipWin.setMillisecondsBeforeTipAppears (500);
+    tooltipWin.setOpaque (false);
+
+    // start timer after everything is set up properly
+    startTimer (20);
+}
+
+SceneRotatorAudioProcessorEditor::~SceneRotatorAudioProcessorEditor()
+{
+    setLookAndFeel (nullptr);
+}
+
+//==============================================================================
+void SceneRotatorAudioProcessorEditor::paint (Graphics& g)
+{
+    g.fillAll (globalLaF.ClBackground);
+}
+
+void SceneRotatorAudioProcessorEditor::resized()
+{
+    // ============ BEGIN: header and footer ============
+    const int leftRightMargin = 30;
+    const int headerHeight = 60;
+    const int footerHeight = 25;
+    Rectangle<int> area (getLocalBounds());
+
+    Rectangle<int> footerArea (area.removeFromBottom (footerHeight));
+    footer.setBounds (footerArea);
+
+    area.removeFromLeft (leftRightMargin);
+    area.removeFromRight (leftRightMargin);
+    Rectangle<int> headerArea = area.removeFromTop (headerHeight);
+    title.setBounds (headerArea);
+    area.removeFromTop (10);
+    area.removeFromBottom (5);
+    // =========== END: header and footer =================
+
+
+    const int sliderHeight = 17;
+    const int rotSliderHeight = 55;
+    const int rotSliderSpacing = 10;
+    const int sliderSpacing = 4;
+    const int rotSliderWidth = 40;
+    //const int labelHeight = 15;
+    const int labelWidth = 20;
+
+    auto topArea (area.removeFromTop (150));
+
+    // -------------- Yaw Pitch Roll ------------------
+    auto yprArea (topArea.removeFromLeft (160));
+    yprGroup.setBounds (yprArea);
+    yprArea.removeFromTop (25); //for box headline
+
+    auto sliderRow (yprArea.removeFromTop (rotSliderHeight));
+    slYaw.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+    sliderRow.removeFromLeft (rotSliderSpacing);
+    slPitch.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+    sliderRow.removeFromLeft (rotSliderSpacing);
+    slRoll.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+
+    sliderRow = yprArea.removeFromTop (20);
+    lbYaw.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+    sliderRow.removeFromLeft (rotSliderSpacing);
+    lbPitch.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+    sliderRow.removeFromLeft (rotSliderSpacing);
+    lbRoll.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+
+    sliderRow = yprArea.removeFromTop (20);
+    tbInvertYaw.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+    sliderRow.removeFromLeft (rotSliderSpacing);
+    tbInvertPitch.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+    sliderRow.removeFromLeft (rotSliderSpacing);
+    tbInvertRoll.setBounds (sliderRow.removeFromLeft (rotSliderWidth + 5));
+
+    yprArea.removeFromTop (5);
+    
+    sliderRow = yprArea.removeFromTop (20);
+    sliderRow.reduce (10, 0);
+    cbRotationSequence.setBounds (sliderRow);
+
+
+    // ------------- Quaternions ------------------------
+    auto quatArea (topArea.removeFromRight (190));
+    quatGroup.setBounds (quatArea);
+    quatArea.removeFromTop (25); //for box headline
+
+    quatArea.removeFromTop (5);
+
+    sliderRow = quatArea.removeFromTop (sliderHeight);
+    slQW.setBounds (sliderRow.removeFromRight (185 - labelWidth));
+    lbQW.setBounds (sliderRow);
+    quatArea.removeFromTop (sliderSpacing);
+
+    sliderRow = quatArea.removeFromTop (sliderHeight);
+    slQX.setBounds (sliderRow.removeFromRight (185 - labelWidth));
+    lbQX.setBounds (sliderRow);
+    quatArea.removeFromTop (sliderSpacing);
+
+    sliderRow = quatArea.removeFromTop (sliderHeight);
+    slQY.setBounds (sliderRow.removeFromRight (185 - labelWidth));
+    lbQY.setBounds (sliderRow);
+    quatArea.removeFromTop (sliderSpacing);
+
+    sliderRow = quatArea.removeFromTop (sliderHeight);
+    slQZ.setBounds (sliderRow.removeFromRight (185 - labelWidth));
+    lbQZ.setBounds (sliderRow);
+    quatArea.removeFromTop (sliderSpacing);
+
+    sliderRow = quatArea.removeFromTop (20);
+    sliderRow.removeFromLeft (20);
+    tbInvertQuaternion.setBounds (sliderRow);
+
+    // ------------- MIDI Connection ------------------------
+    area.removeFromTop (10);
+    midiGroup.setBounds (area);
+    area.removeFromTop (25);
+    auto row = area.removeFromTop (20);
+    auto leftSide = row.removeFromLeft (180);
+    slMidiDevices.setBounds (leftSide.removeFromLeft (40));
+    cbMidiDevices.setBounds (leftSide);
+
+    row.removeFromLeft (10);
+    slMidiScheme.setBounds (row.removeFromLeft (48));
+    cbMidiScheme.setBounds (row.removeFromLeft (140));
+
+}
+
+void SceneRotatorAudioProcessorEditor::timerCallback()
+{
+    // === update titleBar widgets according to available input/output channel counts
+    int maxInSize, maxOutSize;
+    processor.getMaxSize (maxInSize, maxOutSize);
+    title.setMaxSize (maxInSize, maxOutSize);
+    // ==========================================
+
+    // insert stuff you want to do be done at every timer callback
+    if (processor.deviceHasChanged.get())
+    {
+        processor.deviceHasChanged = false;
+        refreshMidiDeviceList();
+    }
+
+    if (processor.schemeHasChanged.get())
+    {
+        processor.schemeHasChanged = false;
+        updateSelectedMidiScheme();
+    }
+
+
+    if (processor.showMidiOpenError.get())
+    {
+        processor.showMidiOpenError = false;
+        AlertWindow alert ("Could no open device", "The MIDI device could not be opened, although it's listed in the available device list. This can happen if this process has already opened that device. Please visit https://plugins.iem.at/docs/scenerotator/ for troubleshooting.", AlertWindow::NoIcon);
+        alert.setLookAndFeel (&globalLaF);
+        alert.addButton ("OK", 1, KeyPress (KeyPress::returnKey, 0, 0));
+        alert.addButton ("Visit website", 2);
+        if (alert.runModalLoop() == 2)
+            URL ("https://plugins.iem.at/docs/scenerotator/").launchInDefaultBrowser();
+    }
+}
+
+
+void SceneRotatorAudioProcessorEditor::comboBoxChanged (ComboBox *comboBoxThatHasChanged)
+{
+    if (comboBoxThatHasChanged == &cbMidiDevices && ! refreshingMidiDevices.get())
+    {
+        auto id = cbMidiDevices.getSelectedId();
+
+        if (id == -3) // refresh
+            refreshMidiDeviceList();
+        else if (id == -2)
+        {
+            processor.closeMidiInput();
+            refreshMidiDeviceList();
+        }
+        else if (id > 0) // an actual device is selected!
+        {
+            String deviceName = cbMidiDevices.getText();
+            processor.openMidiInput (deviceName);
+        }
+    }
+    else if (comboBoxThatHasChanged == &cbMidiScheme && ! updatingMidiScheme.get())
+    {
+        processor.setMidiScheme (SceneRotatorAudioProcessor::MidiScheme (cbMidiScheme.getSelectedId() - 1));
+    }
+
+}
+
+void SceneRotatorAudioProcessorEditor::refreshMidiDeviceList()
+{
+    cbMidiDevices.clear();
+    cbMidiDevices.addItem ("(refresh list...)", -3);
+    cbMidiDevices.addItem ("none / use DAW input", -2);
+
+    String currentDevice = processor.getCurrentMidiDeviceName();
+
+    int select = -2;
+
+    StringArray devices = MidiInput::getDevices();
+    if (! currentDevice.isEmpty())
+    {
+        if (devices.contains (currentDevice))
+            select = devices.indexOf (currentDevice) + 1;
+        else
+        {
+            cbMidiDevices.addItem (currentDevice + " (not available)", -1);
+            select = -1;
+        }
+    }
+
+    cbMidiDevices.addSeparator();
+    cbMidiDevices.addSectionHeading ("Available Devices");
+
+
+
+    for (int i = 0; i < devices.size(); ++i)
+    {
+        cbMidiDevices.addItem (devices[i], i + 1);
+    }
+
+    ScopedValueSetter<Atomic<bool>> refreshing (refreshingMidiDevices, true, false);
+    cbMidiDevices.setSelectedId (select, sendNotificationSync);
+}
+
+void SceneRotatorAudioProcessorEditor::updateSelectedMidiScheme()
+{
+    ScopedValueSetter<Atomic<bool>> refreshing (updatingMidiScheme, true, false);
+    //cbMidiScheme.setSelectedId (select, sendNotificationSync);
+}

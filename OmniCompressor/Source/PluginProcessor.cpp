@@ -26,81 +26,19 @@
 
 //==============================================================================
 OmniCompressorAudioProcessor::OmniCompressorAudioProcessor()
+: AudioProcessorBase (
 #ifndef JucePlugin_PreferredChannelConfigurations
-: AudioProcessor (BusesProperties()
+                  BusesProperties()
 #if ! JucePlugin_IsMidiEffect
 #if ! JucePlugin_IsSynth
                   .withInput  ("Input",  AudioChannelSet::discreteChannels(64), true)
 #endif
                   .withOutput ("Output", AudioChannelSet::discreteChannels(64), true)
 #endif
-                  ),
+                  ,
 #endif
-parameters (*this, nullptr), oscParams (parameters)
+createParameterLayout())
 {
-    oscParams.createAndAddParameter ("orderSetting", "Ambisonics Order", "",
-                                     NormalisableRange<float>(0.0f, 8.0f, 1.0f), 0.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f && value < 1.5f) return "0th";
-                                         else if (value >= 1.5f && value < 2.5f) return "1st";
-                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
-                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
-                                         else if (value >= 4.5f && value < 5.5f) return "4th";
-                                         else if (value >= 5.5f && value < 6.5f) return "5th";
-                                         else if (value >= 6.5f && value < 7.5f) return "6th";
-                                         else if (value >= 7.5f) return "7th";
-                                         else return "Auto";
-                                     }, nullptr);
-
-    oscParams.createAndAddParameter ("useSN3D", "Normalization", "",
-                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f) return "SN3D";
-                                         else return "N3D";
-                                     }, nullptr);
-
-    oscParams.createAndAddParameter ("threshold", "Threshold", "dB",
-                                     NormalisableRange<float> (-50.0f, 10.0f, 0.1f), -10.0,
-                                     [](float value) {return String(value, 1);}, nullptr);
-
-    oscParams.createAndAddParameter ("knee", "Knee", "dB",
-                                     NormalisableRange<float> (0.0f, 30.0f, 0.1f), 0.0f,
-                                     [](float value) {return String(value, 1);}, nullptr);
-
-    oscParams.createAndAddParameter ("attack", "Attack Time", "ms",
-                                     NormalisableRange<float> (0.0f, 100.0f, 0.1f), 30.0,
-                                     [](float value) {return String(value, 1);}, nullptr);
-
-    oscParams.createAndAddParameter ("release", "Release Time", "ms",
-                                     NormalisableRange<float> (0.0f, 500.0f, 0.1f), 150.0,
-                                     [](float value) {return String(value, 1);}, nullptr);
-
-    oscParams.createAndAddParameter ("ratio", "Ratio", " : 1",
-                                     NormalisableRange<float> (1.0f, 16.0f, .2f), 4.0,
-                                     [](float value) {
-                                         if (value > 15.9f)
-                                             return String("inf");
-                                         return String(value, 1);
-
-                                     }, nullptr);
-
-    oscParams.createAndAddParameter ("outGain", "MakeUp Gain", "dB",
-                                     NormalisableRange<float> (-10.0f, 20.0f, 0.1f), 0.0,
-                                     [](float value) {return String(value, 1);}, nullptr);
-
-    oscParams.createAndAddParameter ("lookAhead", "LookAhead", "",
-                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 0.0,
-                                     [](float value) {return value >= 0.5f ? "ON (5ms)" : "OFF";}, nullptr);
-
-    oscParams.createAndAddParameter ("reportLatency", "Report Latency to DAW", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f) return "Yes";
-                                          else return "No";
-                                      }, nullptr);
-
-    parameters.state = ValueTree (Identifier ("OmniCompressor"));
-
     parameters.addParameterListener("orderSetting", this);
 
 
@@ -117,8 +55,6 @@ parameters (*this, nullptr), oscParams (parameters)
 
     delay.setDelayTime (0.005f);
     grProcessing.setDelayTime (0.005f);
-
-    oscReceiver.addListener (this);
 }
 
 
@@ -128,34 +64,6 @@ OmniCompressorAudioProcessor::~OmniCompressorAudioProcessor()
 }
 
 //==============================================================================
-const String OmniCompressorAudioProcessor::getName() const
-{
-    return JucePlugin_Name;
-}
-
-bool OmniCompressorAudioProcessor::acceptsMidi() const
-{
-#if JucePlugin_WantsMidiInput
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool OmniCompressorAudioProcessor::producesMidi() const
-{
-#if JucePlugin_ProducesMidiOutput
-    return true;
-#else
-    return false;
-#endif
-}
-
-double OmniCompressorAudioProcessor::getTailLengthSeconds() const
-{
-    return 0.0;
-}
-
 int OmniCompressorAudioProcessor::getNumPrograms()
 {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
@@ -217,12 +125,6 @@ void OmniCompressorAudioProcessor::releaseResources()
     // spare memory, etc.
 }
 
-#ifndef JucePlugin_PreferredChannelConfigurations
-bool OmniCompressorAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    return true;
-}
-#endif
 
 void OmniCompressorAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
@@ -327,41 +229,77 @@ void OmniCompressorAudioProcessor::setStateInformation (const void *data, int si
         }
 }
 
-//==============================================================================
-pointer_sized_int OmniCompressorAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                     pointer_sized_int value, void* ptr, float opt)
-{
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
-
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
 
 //==============================================================================
-void OmniCompressorAudioProcessor::oscMessageReceived (const OSCMessage &message)
+std::vector<std::unique_ptr<RangedAudioParameter>> OmniCompressorAudioProcessor::createParameterLayout()
 {
-    String prefix ("/" + String(JucePlugin_Name));
-    if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+    // add your audio parameters here
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
 
-    OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("orderSetting", "Ambisonics Order", "",
+                                     NormalisableRange<float>(0.0f, 8.0f, 1.0f), 0.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f && value < 1.5f) return "0th";
+                                         else if (value >= 1.5f && value < 2.5f) return "1st";
+                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
+                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
+                                         else if (value >= 4.5f && value < 5.5f) return "4th";
+                                         else if (value >= 5.5f && value < 6.5f) return "5th";
+                                         else if (value >= 6.5f && value < 7.5f) return "6th";
+                                         else if (value >= 7.5f) return "7th";
+                                         else return "Auto";
+                                     }, nullptr));
 
-    oscParams.processOSCMessage (msg);
-}
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("useSN3D", "Normalization", "",
+                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "SN3D";
+                                         else return "N3D";
+                                     }, nullptr));
 
-void OmniCompressorAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
-{
-    for (int i = 0; i < bundle.size(); ++i)
-    {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
-    }
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("threshold", "Threshold", "dB",
+                                     NormalisableRange<float> (-50.0f, 10.0f, 0.1f), -10.0,
+                                     [](float value) {return String(value, 1);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("knee", "Knee", "dB",
+                                     NormalisableRange<float> (0.0f, 30.0f, 0.1f), 0.0f,
+                                     [](float value) {return String(value, 1);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("attack", "Attack Time", "ms",
+                                     NormalisableRange<float> (0.0f, 100.0f, 0.1f), 30.0,
+                                     [](float value) {return String(value, 1);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("release", "Release Time", "ms",
+                                     NormalisableRange<float> (0.0f, 500.0f, 0.1f), 150.0,
+                                     [](float value) {return String(value, 1);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("ratio", "Ratio", " : 1",
+                                     NormalisableRange<float> (1.0f, 16.0f, .2f), 4.0,
+                                     [](float value) {
+                                         if (value > 15.9f)
+                                             return String("inf");
+                                         return String(value, 1);
+
+                                     }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("outGain", "MakeUp Gain", "dB",
+                                     NormalisableRange<float> (-10.0f, 20.0f, 0.1f), 0.0,
+                                     [](float value) {return String(value, 1);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lookAhead", "LookAhead", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 0.0,
+                                     [](float value) {return value >= 0.5f ? "ON (5ms)" : "OFF";}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("reportLatency", "Report Latency to DAW", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "Yes";
+                                         else return "No";
+                                     }, nullptr));
+
+
+
+    return params;
 }
 
 //==============================================================================

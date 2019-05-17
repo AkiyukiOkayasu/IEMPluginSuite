@@ -24,7 +24,6 @@
 
 #include "../JuceLibraryCode/JuceHeader.h"
 #include "PluginProcessor.h"
-#include "../../resources/Quaternion.h"
 #include "../../resources/customComponents/ReverseSlider.h"
 #include "../../resources/lookAndFeel/IEM_LaF.h"
 #include "../../resources/customComponents/TitleBar.h"
@@ -41,7 +40,7 @@ typedef AudioProcessorValueTreeState::ButtonAttachment ButtonAttachment;
 /**
 */
 class RoomEncoderAudioProcessorEditor  : public AudioProcessorEditor, private Timer,
-                                        private Slider::Listener
+private Slider::Listener, private Button::Listener
 {
 public:
     RoomEncoderAudioProcessorEditor (RoomEncoderAudioProcessor&, AudioProcessorValueTreeState&);
@@ -51,9 +50,15 @@ public:
     void paint (Graphics&) override;
     void resized() override;
 
-
+    //==============================================================================
     void sliderValueChanged(Slider *slider) override;
+
+    //==============================================================================
+    void buttonClicked (Button *button) override {};
+    void buttonStateChanged (Button *button) override;
+
 private:
+    //==============================================================================
     LaF globalLaF;
     TitleBar<DirectivityIOWidget, AmbisonicIOWidget<>> title;
     OSCFooter footer;
@@ -62,16 +67,6 @@ private:
 
     RoomEncoderAudioProcessor& processor;
     AudioProcessorValueTreeState& valueTreeState;
-
-    ReverseSlider slSourceX, slSourceY, slSourceZ;
-    ReverseSlider slListenerX, slListenerY, slListenerZ;
-    ReverseSlider slRoomX, slRoomY, slRoomZ;
-
-    ReverseSlider slReflCoeff;
-
-    ReverseSlider slLowShelfFreq, slLowShelfGain, slHighShelfFreq, slHighShelfGain;
-
-    ReverseSlider slNumReflections;
 
     SimpleLabel lbReflCoeff, lbNumReflections;
     TripleLabel lbRoomDim;
@@ -82,8 +77,10 @@ private:
     ComboBox cbSyncChannel;
     SimpleLabel lbSyncChannel;
     ToggleButton tbSyncRoomSize, tbSyncReflection, tbSyncListener;
-    ScopedPointer<ComboBoxAttachment> cbSyncChannelAttachment;
-    ScopedPointer<ButtonAttachment> tbSyncRoomSizeAttachment, tbSyncReflectionAttachment, tbSyncListenerAttachment;
+    ToggleButton tbDirectPathUnityGain, tbDirectPathZeroDelay, tbRenderDirectPath;
+    std::unique_ptr<ComboBoxAttachment> cbSyncChannelAttachment;
+    std::unique_ptr<ButtonAttachment> tbSyncRoomSizeAttachment, tbSyncReflectionAttachment, tbSyncListenerAttachment;
+    std::unique_ptr<ButtonAttachment> tbDirectPathUnityGainAttachment, tbDirectPathZeroDelayAttachment, tbRenderDirectPathAttachment;
 
     GroupComponent gcRoomDimensions, gcSourcePosition, gcListenerPosition;
     GroupComponent gcReflectionProperties;
@@ -95,19 +92,34 @@ private:
 
     SimpleLabel lbLSF, lbLSG, lbHSF, lbHSG;
 
+    SimpleLabel lbWallAttenuation;
+    SimpleLabel lbWallAttenuationFront, lbWallAttenuationBack, lbWallAttenuationLeft, lbWallAttenuationRight, lbWallAttenuationCeiling, lbWallAttenuationFloor;
 
-    ScopedPointer<SliderAttachment> slSourceXAttachment, slSourceYAttachment, slSourceZAttachment;
-    ScopedPointer<SliderAttachment> slListenerXAttachment, slListenerYAttachment, slListenerZAttachment;
-    ScopedPointer<SliderAttachment> slRoomXAttachment, slRoomYAttachment, slRoomZAttachment;
 
-    ScopedPointer<SliderAttachment> slReflCoeffAttachment;
-    ScopedPointer<SliderAttachment> slLowShelfFreqAttachment, slLowShelfGainAttachment, slHighShelfFreqAttachment, slHighShelfGainAttachment;
-    ScopedPointer<SliderAttachment> slNumReflectionsAttachment;
+    ReverseSlider slSourceX, slSourceY, slSourceZ;
+    ReverseSlider slListenerX, slListenerY, slListenerZ;
+    ReverseSlider slRoomX, slRoomY, slRoomZ;
 
-    ScopedPointer<ComboBoxAttachment> cbNormalizationAttachement;
-    ScopedPointer<ComboBoxAttachment> cbOrderAttachement;
-    ScopedPointer<ComboBoxAttachment> cbDirectivityOrderAttachment;
-    ScopedPointer<ComboBoxAttachment> cbDirectivityNormalizationAttachment;
+    ReverseSlider slReflCoeff, slLowShelfFreq, slLowShelfGain, slHighShelfFreq, slHighShelfGain;
+    ReverseSlider slNumReflections;
+
+    ReverseSlider slWallAttenuationFront, slWallAttenuationBack, slWallAttenuationLeft, slWallAttenuationRight, slWallAttenuationCeiling, slWallAttenuationFloor;
+
+
+    std::unique_ptr<SliderAttachment> slSourceXAttachment, slSourceYAttachment, slSourceZAttachment;
+    std::unique_ptr<SliderAttachment> slListenerXAttachment, slListenerYAttachment, slListenerZAttachment;
+    std::unique_ptr<SliderAttachment> slRoomXAttachment, slRoomYAttachment, slRoomZAttachment;
+
+    std::unique_ptr<SliderAttachment> slReflCoeffAttachment, slLowShelfFreqAttachment, slLowShelfGainAttachment, slHighShelfFreqAttachment, slHighShelfGainAttachment;
+    std::unique_ptr<SliderAttachment> slNumReflectionsAttachment;
+
+    std::unique_ptr<SliderAttachment> slWallAttenuationFrontAttachment, slWallAttenuationBackAttachment, slWallAttenuationLeftAttachment, slWallAttenuationRightAttachment, slWallAttenuationCeilingAttachment, slWallAttenuationFloorAttachment;
+
+
+    std::unique_ptr<ComboBoxAttachment> cbNormalizationAttachement;
+    std::unique_ptr<ComboBoxAttachment> cbOrderAttachement;
+    std::unique_ptr<ComboBoxAttachment> cbDirectivityOrderAttachment;
+    std::unique_ptr<ComboBoxAttachment> cbDirectivityNormalizationAttachment;
 
     PositionPlane xyPlane, zyPlane;
     PositionPlane::ParameterElement sourceElement, listenerElement;

@@ -3,10 +3,116 @@ For a list of all changes and bugfixes see the git log.
 
 Please note, that breaking changes are marked with `!!BREAKING CHANGE!!`. They might lead to an unexpected behaviour and might not be compatible with your previous projects without making some adaptions. See the [Breaking changes article](https://plugins.iem.at/docs/breakingchanges/) for more information.
 
-## untagged changes
+## v1.10.2
+- general changes
+    - fixed bug in SIMD IIR processing (**MultiBand**Compressor, **Multi**EQ, **Room**Encoder), which in some constellations led to very loud output
+    - fixed filter visualization being different for different sampling frequencies
+    - limits internal filter frequencies to Nyquist-frequency for IIR stability
+    - minor fixes and improvements
+
+- plug-in specific changes
+    - **Room**Encoder
+        - fixed faulty room sync on channel #4
+    
+
+## v1.10.1
+- plug-in specific changes
+    - **Room**Encoder
+        - hides direct path visualization when disabled
+        - adds extra parameters to adjust an additional attenuation per wall
+        - fixes crackles bug
+    - **Simple**Decoder
+        - fixes bug: reset of Ambisonic order when re-opening GUI 
+    - **Tool**Box
+        - adds overall gain control
+    - **Directivity**Shaper
+        - fixing directions of elevation sliders
+        
+## v1.10.0
+- new plug-ins
+    - **MultiBand**Compressor
+
+- general changes
+    - Linux Builds: JACK clients name will be the plug-in's name
+    - all parameters can be controlled via vendorSpecific calls
+    - OSCPort can be opened via vendorSpecific calls
+    
+- plug-in specific changes
+    - **Fdn**Reverb
+        - reverberation time visualization bug fixed
+    - **Room**Encoder
+        - restraining source and listener positions to room boundaries
+        - increases minimum distance between source and listener to 0.1m
+        - deactivates minimum distance control, if direct path isn't renderer
+        - added direct path unity-gain option
+        - added direct path zero-delay option
+        - added button to deactivate direct path rendering (feature was hidden before)
+    - **Scene**Rotator
+        - MIDI Devices can now be opened directly to receive rotation data (for now support for MrHeadTracker only, more will follow)
+
+    
+## v1.9.0
+- general changes
+    - plug-in host will be notified when paramater values change automatically (e.g. conversions)
+    - osc port can be changed on the fly when opened, plug-ins will close and re-open port immediately
+    
+- plug-in specific changes
+    - **Binaural**Decoder
+        - output level reduced by 10dB
+    - **Distance**Compensator
+        - fixes broken import of loudspeaker layouts
+    - **Energy**Visualizer
+        - levels will only be calculated when the GUI is open
+        - adds control to change visualized dynamic range
+    - **Scene**Rotator
+        - adds quaternion inversion
+        - adds selectable sequence of rotations
+
+## v1.8.1
+- plug-in specific changes
+    - **AllRA**Decoder
+        - fixes: AllRADecoder forgetting layout when loading previous state 
+
+## v1.8.0
+- general changes
+    - rafactored widgets (internal change)
+    
+- new plug-ins:
+    - **Multi**EQ
+        - equalizer plug-in with several filter types, filtering up to 64 audio channels
+    - **Scene**Rotator
+        - simple rotator of Ambisonic scenes
+
+- plug-in specific changes
+    - **Fdn**Reverb
+        - mouse-wheel controls Q factors of filters within the FilterVisualizer
+
+
+
+## v1.7.1
+- general changes
+    - smaller GUI re-draw improvements
+    - support for GenericLayout in configuration files
+    
+ - plug-in specific changes
+    - **Room**Encoder
+        - fixes possible crashs when host's buffersize is smaller than reported (can happen with loops) 
+    - **Stereo**Encoder
+        - performance improvements
+    - **Matrix**Multiplier
+        - fixes wrong displayed number of in/out channels
+
+## v1.7.0
 - general changes
     - OSC 'connect/disconnect' buttons replaced by  'open/close' buttons
     - support for OSC bundles
+    
+- plug-in specific changes
+    - **Fdn**Reverb
+        - fade-in functionality for more diffuseness at the beginning
+        - internal fdn size now switchable (for different sounds and lower cpu usage)
+    - **Stereo**Encoder
+        -   adds shortcuts for panning positions (e.g. shift+f for front, ...)
 
 ## v1.6.0
 - general changes

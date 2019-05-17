@@ -27,6 +27,7 @@
 using namespace dsp;
 class FeedbackDelayNetwork : private ProcessorBase
 {
+    static constexpr int maxDelayLength = 30;
 public:
     enum FdnSize {
         uninitialized = 0,
@@ -38,17 +39,19 @@ public:
         small = 32,
         big = 64
     };
+
     struct FilterParameter {
         float frequency = 1000.0f;
         float linearGain = 1.0f;
         float q = 0.707f;
     };
 
-    FeedbackDelayNetwork(FdnSize size = big) {
-        updateFdnSize(size);
-        setDelayLength(20.0f);
+    FeedbackDelayNetwork (FdnSize size = big)
+    {
+        updateFdnSize (size);
+        setDelayLength (20);
         dryWet = 0.5f;
-        primeNumbers = primeNumGen(5000);
+        primeNumbers = primeNumGen (5000);
         overallGain = 0.1f;
     }
     ~FeedbackDelayNetwork() {}
@@ -121,37 +124,38 @@ public:
         }
 
         if (params.needParameterUpdate)
-            updateParameterSettings(); params.needParameterUpdate = false;
+            updateParameterSettings();
+        params.needParameterUpdate = false;
 
 
         AudioBlock<float>& buffer = context.getOutputBlock();
 
-        const int nChannels = buffer.getNumChannels();
-        const int numSamples = buffer.getNumSamples();
+        const int nChannels = static_cast<int> (buffer.getNumChannels());
+        const int numSamples = static_cast<int> (buffer.getNumSamples());
 
         //TODO andere belegung?
 
         // if more channels than network order, mix pairs of high order channels
         // until order == number of channels
-        if (nChannels > fdnSize)
-        {
-            int diff = nChannels - fdnSize;
-            int start_index = nChannels - diff * 2;
-
-            for (int num = 0; num < diff; ++num)
-            {
-                int idx = start_index + num;
-
-                float* writeIn = buffer.getChannelPointer (idx);
-                const float* writeOut1 = buffer.getChannelPointer (idx + num);
-                const float* writeOut2 = buffer.getChannelPointer (idx + num + 1);
-
-                for (int i = 0; i < numSamples; ++i)
-                {
-                    writeIn[i] = (writeOut1[i] + writeOut2[i]) / sqrt(2.f);
-                }
-            }
-        }
+//        if (nChannels > fdnSize)
+//        {
+//            int diff = nChannels - fdnSize;
+//            int start_index = nChannels - diff * 2;
+//
+//            for (int num = 0; num < diff; ++num)
+//            {
+//                int idx = start_index + num;
+//
+//                float* writeIn = buffer.getChannelPointer (idx);
+//                const float* writeOut1 = buffer.getChannelPointer (idx + num);
+//                const float* writeOut2 = buffer.getChannelPointer (idx + num + 1);
+//
+//                for (int i = 0; i < numSamples; ++i)
+//                {
+//                    writeIn[i] = (writeOut1[i] + writeOut2[i]) / sqrt(2.f);
+//                }
+//            }
+//        }
 
         float dryGain;
         if (freeze)
@@ -217,32 +221,33 @@ public:
         }
         // if more channels than network order, mix pairs of high order channels
         // until order == number of channels
-        if (nChannels > fdnSize)
-        {
-            int diff = nChannels - fdnSize;
-            int start_index = nChannels - diff * 2;
-
-            for (int num = diff - 1; num < 0; --num)
-            {
-                int idx = start_index + num;
-                float *const writeOut = buffer.getChannelPointer (idx);
-                float *const writeIn1 = buffer.getChannelPointer (idx + num);
-                float *const writeIn2 = buffer.getChannelPointer (idx + num + 1);
-
-                for (int i = 0; i < numSamples; ++i)
-                {
-                    writeIn1[i] = writeOut[i] / sqrt(2.f);
-                    writeIn2[i] = writeIn1[i];
-                }
-            }
-        }
+//        if (nChannels > fdnSize)
+//        {
+//            int diff = nChannels - fdnSize;
+//            int start_index = nChannels - diff * 2;
+//
+//            for (int num = diff - 1; num < 0; --num)
+//            {
+//                int idx = start_index + num;
+//                float *const writeOut = buffer.getChannelPointer (idx);
+//                float *const writeIn1 = buffer.getChannelPointer (idx + num);
+//                float *const writeIn2 = buffer.getChannelPointer (idx + num + 1);
+//
+//                for (int i = 0; i < numSamples; ++i)
+//                {
+//                    writeIn1[i] = writeOut[i] / sqrt(2.f);
+//                    writeIn2[i] = writeIn1[i];
+//                }
+//            }
+//        }
     }
 
-    void setDelayLength (float newDelayLength)
+    void setDelayLength (int newDelayLength)
     {
-        params.newDelayLength = newDelayLength;
+        params.newDelayLength = jmin (newDelayLength, maxDelayLength);
         params.delayLengthChanged = true;
     }
+
     void reset() override {
 
     }
@@ -269,17 +274,17 @@ public:
 
     void getT60ForFrequencyArray(double* frequencies, double* t60Data, size_t numSamples) {
         juce::dsp::IIR::Coefficients<float> coefficients;
-        coefficients = *IIR::Coefficients<float>::makeLowShelf(spec.sampleRate, lowShelfParameters.frequency, lowShelfParameters.q, lowShelfParameters.linearGain);
+        coefficients = *IIR::Coefficients<float>::makeLowShelf (spec.sampleRate, jmin (0.5 * spec.sampleRate, static_cast<double> (lowShelfParameters.frequency)), lowShelfParameters.q, lowShelfParameters.linearGain);
 
         std::vector<double> temp;
         temp.resize(numSamples);
 
         coefficients.getMagnitudeForFrequencyArray(frequencies, t60Data, numSamples, spec.sampleRate);
-        coefficients = *IIR::Coefficients<float>::makeHighShelf(spec.sampleRate, highShelfParameters.frequency, highShelfParameters.q, highShelfParameters.linearGain);
+        coefficients = *IIR::Coefficients<float>::makeHighShelf (spec.sampleRate, jmin (0.5 * spec.sampleRate, static_cast<double> (highShelfParameters.frequency)), highShelfParameters.q, highShelfParameters.linearGain);
         coefficients.getMagnitudeForFrequencyArray(frequencies, &temp[0], numSamples, spec.sampleRate);
 
-        FloatVectorOperations::multiply(&temp[0], t60Data, numSamples);
-        FloatVectorOperations::multiply(&temp[0], overallGain, numSamples);
+        FloatVectorOperations::multiply (&temp[0], t60Data, static_cast<int> (numSamples));
+        FloatVectorOperations::multiply (&temp[0], overallGain, static_cast<int> (numSamples));
 
         for (int i = 0; i < numSamples; ++i)
         {
@@ -300,6 +305,11 @@ public:
             params.newNetworkSize = size;
             params.networkSizeChanged = true;
         }
+    }
+
+    const FdnSize getFdnSize()
+    {
+        return params.newNetworkSize;
     }
 
 private:
@@ -325,7 +335,8 @@ private:
     bool freeze = false;
     FdnSize fdnSize = uninitialized;
 
-    struct UpdateStruct {
+    struct UpdateStruct
+    {
         bool dryWetChanged = false;
         float newDryWet = 0;
 
@@ -334,7 +345,7 @@ private:
         FilterParameter newHighShelfParams;
 
         bool delayLengthChanged = false;
-        float newDelayLength = 20;
+        int newDelayLength = 20;
 
         bool networkSizeChanged = false;
         FdnSize newNetworkSize = FdnSize::big;
@@ -362,10 +373,10 @@ private:
         return pow (gain, length);
     }
 
-    std::vector<int> indexGen (FdnSize nChannels, float delayLength)
+    std::vector<int> indexGen (FdnSize nChannels, int delayLength)
     {
-        int firstIncrement = int (delayLength / 10.f);
-        int finalIncrement = int (delayLength);
+        const int firstIncrement = delayLength / 10;
+        const int finalIncrement = delayLength;
 
         std::vector<int> indices;
 
@@ -416,15 +427,15 @@ private:
     }
 
     //------------------------------------------------------------------------------
-    inline void updateParameterSettings ()
+    inline void updateParameterSettings()
     {
-        //indices = indexGen (fdnSize, int (*delayLength / 10.f), int (*delayLength));
+        indices = indexGen (fdnSize, delayLength);
 
         for (int channel = 0; channel < fdnSize; ++channel)
         {
             // update multichannel delay parameters
             int delayLenSamples = delayLengthConversion (channel);
-            delayBufferVector[channel]->setSize(1, delayLenSamples, true, true);
+            delayBufferVector[channel]->setSize (1, delayLenSamples, true, true, true);
             if (delayPositionVector[channel] >= delayBufferVector[channel]->getNumSamples())
                 delayPositionVector.set(channel, 0);
         }
@@ -450,7 +461,7 @@ private:
                 lowShelfFilters[channel]->setCoefficients (
                     IIRCoefficients::makeLowShelf (
                         spec.sampleRate,
-                        lowShelfParameters.frequency,
+                        jmin (0.5 * spec.sampleRate, static_cast<double> (lowShelfParameters.frequency)),
                         lowShelfParameters.q,
                         channelGainConversion (
                             channel,
@@ -459,7 +470,7 @@ private:
                 highShelfFilters[channel]->setCoefficients (
                     IIRCoefficients::makeHighShelf (
                         spec.sampleRate,
-                        highShelfParameters.frequency,
+                        jmin (0.5 * spec.sampleRate, static_cast<double> (highShelfParameters.frequency)),
                         highShelfParameters.q,
                         channelGainConversion (
                             channel,

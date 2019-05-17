@@ -110,7 +110,11 @@ public:
     void setMaxSize (int maxSize) override {};
     void paint (Graphics& g) override
     {
+<<<<<<< HEAD
         BinauralPath.applyTransform (BinauralPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
+=======
+        BinauralPath.applyTransform (BinauralPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
+>>>>>>> Develop
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (BinauralPath);
 
@@ -253,6 +257,7 @@ public:
         AmbiLogoPath.loadPathFromData (AmbiLogoPathData, sizeof (AmbiLogoPathData));
         setBufferedToImage (true);
 
+<<<<<<< HEAD
         if (selectable)
         {
             addAndMakeVisible (&cbOrder);
@@ -266,6 +271,14 @@ public:
         }
 
         addAndMakeVisible (&cbNormalization);
+=======
+        addAndMakeVisible(&cbOrder);
+        cbOrder.setJustificationType (Justification::centred);
+        cbOrder.setBounds (35, 15, 70, 15);
+        updateMaxOrder();
+
+        addAndMakeVisible(&cbNormalization);
+>>>>>>> Develop
         cbNormalization.setJustificationType (Justification::centred);
         cbNormalization.addSectionHeading ("Normalization");
         cbNormalization.addItem ("N3D", 1);
@@ -306,7 +319,11 @@ public:
         cbOrder.addSectionHeading ("Ambisonic Order");
         cbOrder.addItem ("Auto", 1);
         for (int o = 0; o <= maxOrder; ++o)
+<<<<<<< HEAD
             cbOrder.addItem (getOrderString (o), o + 2);
+=======
+            cbOrder.addItem (getOrderString(o), o + 2);
+>>>>>>> Develop
 
         cbOrder.setSelectedItemIndex (previousIndex);
     }
@@ -324,6 +341,7 @@ public:
      */
     void setMaxSize (int newMaxPossibleOrder) override
     {
+<<<<<<< HEAD
         if (maxPossibleOrder != jmin (newMaxPossibleOrder, maxOrder))
         {
             maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
@@ -356,6 +374,30 @@ public:
                 updateDisplayTextIfNotSelectable();
             }
         }
+=======
+        maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
+        if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + getOrderString (maxPossibleOrder) + ")");
+        else cbOrder.changeItemText (1, "(Auto)");
+        int currId = cbOrder.getSelectedId();
+        if (currId == 0) currId = 1; //bad work around
+        int i;
+
+        for (i = 1; i <= maxPossibleOrder; ++i)
+        {
+            cbOrder.changeItemText (i + 2, getOrderString(i));
+        }
+
+        for (i = maxPossibleOrder + 1; i <= maxOrder; ++i)
+        {
+            cbOrder.changeItemText(i + 2, getOrderString (i) + " (bus too small)");
+        }
+
+        cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId (currId)));
+        if (currId - 2> maxPossibleOrder)
+            setBusTooSmall (true);
+        else
+            setBusTooSmall (false);
+>>>>>>> Develop
     }
 
     ComboBox* getNormCbPointer() { return &cbNormalization; }
@@ -370,6 +412,7 @@ public:
 
     void paint (Graphics& g) override
     {
+<<<<<<< HEAD
         AmbiLogoPath.applyTransform (AmbiLogoPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (AmbiLogoPath);
@@ -381,6 +424,11 @@ public:
             g.setFont (15.0f);
             g.drawFittedText (displayTextIfNotSelectable, 35, 15, 55, 15, Justification::centred, 1);
         }
+=======
+        AmbiLogoPath.applyTransform (AmbiLogoPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
+        g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+        g.fillPath (AmbiLogoPath);
+>>>>>>> Develop
     };
 
 private:
@@ -395,7 +443,8 @@ private:
 class  DirectivityIOWidget :  public IOWidget
 {
 public:
-    DirectivityIOWidget() : IOWidget() {
+    DirectivityIOWidget() : IOWidget()
+    {
         DirectivityPath.loadPathFromData (DirectivityPathData, sizeof (DirectivityPathData));
         setBufferedToImage (true);
         orderStrings[0] = String ("0th");
@@ -437,20 +486,34 @@ public:
      */
     void setMaxSize (int maxPossibleOrder) override
     {
+<<<<<<< HEAD
         if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + orderStrings[maxPossibleOrder] + ")");
+=======
+        if (maxPossibleOrder > -1) cbOrder.changeItemText( 1, "Auto (" + orderStrings[maxPossibleOrder] + ")");
+>>>>>>> Develop
         else cbOrder.changeItemText (1, "(Auto)");
         int currId = cbOrder.getSelectedId();
         if (currId == 0) currId = 1; //bad work around
         int i;
         for (i = 1; i <= maxPossibleOrder; ++i)
         {
+<<<<<<< HEAD
             cbOrder.changeItemText (i+2, orderStrings[i]);
+=======
+            cbOrder.changeItemText (i + 2, orderStrings[i]);
+>>>>>>> Develop
         }
-        for (i = maxPossibleOrder+1; i<=7; ++i)
+        for (i = maxPossibleOrder + 1; i <= 7; ++i)
         {
+<<<<<<< HEAD
             cbOrder.changeItemText (i+2, orderStrings[i] + " (bus too small)");
         }
         cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId ((currId))));
+=======
+            cbOrder.changeItemText (i + 2, orderStrings[i] + " (bus too small)");
+        }
+        cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId (currId)));
+>>>>>>> Develop
         if (currId - 2> maxPossibleOrder)
             setBusTooSmall (true);
         else
@@ -463,7 +526,11 @@ public:
 
     void paint (Graphics& g) override
     {
+<<<<<<< HEAD
         DirectivityPath.applyTransform (DirectivityPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
+=======
+        DirectivityPath.applyTransform (DirectivityPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
+>>>>>>> Develop
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (DirectivityPath);
     };
@@ -476,25 +543,35 @@ private:
 
 // ======================================================== TITLEBAR =========================
 template <class Tin, class Tout>
-class  TitleBar :  public Component
+class TitleBar :  public Component
 {
 public:
+<<<<<<< HEAD
     TitleBar() : Component() {
         addAndMakeVisible (&inputWidget);
         addAndMakeVisible (&outputWidget);
+=======
+    TitleBar() : Component()
+    {
+        addAndMakeVisible(&inputWidget);
+        addAndMakeVisible(&outputWidget);
+>>>>>>> Develop
     };
+
     ~TitleBar() {};
 
     Tin* getInputWidgetPtr() { return &inputWidget; }
     Tout* getOutputWidgetPtr() { return &outputWidget; }
 
 
-    void setTitle (String newBoldText, String newRegularText) {
+    void setTitle (String newBoldText, String newRegularText)
+    {
         boldText = newBoldText;
         regularText = newRegularText;
     }
 
-    void setFont (Typeface::Ptr newBoldFont, Typeface::Ptr newRegularFont) {
+    void setFont (Typeface::Ptr newBoldFont, Typeface::Ptr newRegularFont)
+    {
         boldFont = newBoldFont;
         regularFont = newRegularFont;
     }
@@ -504,12 +581,19 @@ public:
         const int leftWidth = inputWidget.getComponentSize();
         const int rightWidth = outputWidget.getComponentSize();
 
+<<<<<<< HEAD
         inputWidget.setBounds (getLocalBounds().removeFromLeft (leftWidth).reduced (0,15));
         outputWidget.setBounds (getLocalBounds().removeFromRight (rightWidth).reduced (0,15));
     }
 
     /** Sets the maximally available size of the processor for this Widget.
      */
+=======
+        inputWidget.setBounds (getLocalBounds().removeFromLeft (leftWidth).reduced (0, 15));
+        outputWidget.setBounds (getLocalBounds().removeFromRight (rightWidth).reduced (0, 15));
+    }
+    
+>>>>>>> Develop
     void setMaxSize (int inputSize, int outputSize)
     {
         inputWidget.setMaxSize (inputSize);
@@ -535,7 +619,11 @@ public:
         Rectangle<float> textArea (0, 0, boldWidth + regularWidth, jmax (boldHeight, regularHeight));
         textArea.setCentre (centreX,centreY);
 
+<<<<<<< HEAD
         if (textArea.getX() < leftWidth) textArea.setX (leftWidth);
+=======
+        if (textArea.getX() < leftWidth) textArea.setX(leftWidth);
+>>>>>>> Develop
         if (textArea.getRight() > bounds.getRight() - rightWidth) textArea.setRight (bounds.getRight() - rightWidth);
 
 
@@ -546,7 +634,11 @@ public:
         g.drawFittedText (regularText, textArea.toNearestInt(), Justification::bottom, 1);
 
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
+<<<<<<< HEAD
         g.drawLine (bounds.getX(),bounds.getY()+bounds.getHeight()-4, bounds.getX()+bounds.getWidth(), bounds.getY()+bounds.getHeight()-4);
+=======
+        g.drawLine (bounds.getX(),bounds.getY() + bounds.getHeight() - 4, bounds.getX() + bounds.getWidth(), bounds.getY()+bounds.getHeight() - 4);
+>>>>>>> Develop
     };
 
 private:
@@ -567,6 +659,7 @@ public:
         IEMPath.loadPathFromData (IEMpathData, sizeof (IEMpathData));
         url = URL ("https://plugins.iem.at/");
     }
+
     ~IEMLogo() {};
 
     void paint (Graphics& g) override
@@ -574,11 +667,19 @@ public:
         Rectangle<int> bounds = getLocalBounds();
         bounds.removeFromBottom (3);
         bounds.removeFromLeft (1);
+<<<<<<< HEAD
         IEMPath.applyTransform (IEMPath.getTransformToScaleToFit (bounds.reduced (2, 2).toFloat(), true, Justification::bottomLeft));
 
         if (isMouseOver())
         {
             g.setColour (Colour::fromRGB (52, 88, 165));
+=======
+        IEMPath.applyTransform(IEMPath.getTransformToScaleToFit (bounds.reduced (2, 2).toFloat(), true, Justification::bottomLeft));
+
+        if (isMouseOver())
+        {
+            g.setColour (Colour::fromRGB(52, 88, 165));
+>>>>>>> Develop
             g.fillAll();
         }
 
@@ -616,6 +717,7 @@ public:
     {
         addAndMakeVisible (&iemLogo);
     };
+
     ~Footer() {};
 
     void paint (Graphics& g) override
@@ -629,15 +731,24 @@ public:
 #if JUCE_DEBUG
         versionString = "DEBUG - v";
 #endif
+<<<<<<< HEAD
         versionString.append (JucePlugin_VersionString, 6);
 
         g.drawText (versionString, 0, 0, bounds.getWidth() - 8,bounds.getHeight()-2, Justification::bottomRight);
+=======
+        versionString.append(JucePlugin_VersionString, 6);
+
+        g.drawText (versionString, 0, 0, bounds.getWidth() - 8, bounds.getHeight() - 2, Justification::bottomRight);
+>>>>>>> Develop
     };
 
     void resized() override
     {
         iemLogo.setBounds (0, 0, 40, getHeight());
+<<<<<<< HEAD
 
+=======
+>>>>>>> Develop
     }
 
 private:

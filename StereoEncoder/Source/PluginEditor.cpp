@@ -23,9 +23,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 
 //==============================================================================
 StereoEncoderAudioProcessorEditor::StereoEncoderAudioProcessorEditor (StereoEncoderAudioProcessor& p, AudioProcessorValueTreeState& vts)
@@ -63,7 +60,8 @@ StereoEncoderAudioProcessorEditor::StereoEncoderAudioProcessorEditor (StereoEnco
 
     addAndMakeVisible(&footer);
 
-    toolTipWin.setMillisecondsBeforeTipAppears(500);
+    toolTipWin.setLookAndFeel (&globalLaF);
+    toolTipWin.setMillisecondsBeforeTipAppears (500);
     toolTipWin.setOpaque (false);
 
 
@@ -85,7 +83,7 @@ StereoEncoderAudioProcessorEditor::StereoEncoderAudioProcessorEditor (StereoEnco
     azimuthSlider.setTextBoxStyle (Slider::TextBoxBelow, false, 50, 15);
     azimuthSlider.setReverse(true);
     azimuthSlider.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[0]);
-    azimuthSlider.setRotaryParameters(M_PI, 3*M_PI, false);
+    azimuthSlider.setRotaryParameters(MathConstants<float>::pi, 3*MathConstants<float>::pi, false);
     azimuthSlider.setTooltip("Azimuth angle");
     azimuthSlider.setTextValueSuffix(CharPointer_UTF8 (R"(°)"));
 
@@ -94,7 +92,7 @@ StereoEncoderAudioProcessorEditor::StereoEncoderAudioProcessorEditor (StereoEnco
     elevationSlider.setSliderStyle (Slider::RotaryHorizontalVerticalDrag);
     elevationSlider.setTextBoxStyle (Slider::TextBoxBelow, false, 50, 15);
     elevationSlider.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[1]);
-    elevationSlider.setRotaryParameters(0.5 * M_PI, 2.5 * M_PI, false);
+    elevationSlider.setRotaryParameters(0.5 * MathConstants<float>::pi, 2.5 * MathConstants<float>::pi, false);
     elevationSlider.setTooltip("Elevation angle");
     elevationSlider.setTextValueSuffix(CharPointer_UTF8 (R"(°)"));
 
@@ -104,7 +102,7 @@ StereoEncoderAudioProcessorEditor::StereoEncoderAudioProcessorEditor (StereoEnco
     rollSlider.setTextBoxStyle (Slider::TextBoxBelow, false, 50, 15);
     rollSlider.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[2]);
     rollSlider.setReverse(false);
-    rollSlider.setRotaryParameters(M_PI, 3*M_PI, false);
+    rollSlider.setRotaryParameters(MathConstants<float>::pi, 3*MathConstants<float>::pi, false);
     rollSlider.setTooltip("Roll angle");
     rollSlider.setTextValueSuffix(CharPointer_UTF8 (R"(°)"));
 
@@ -157,7 +155,7 @@ StereoEncoderAudioProcessorEditor::StereoEncoderAudioProcessorEditor (StereoEnco
     widthSlider.setTextBoxStyle (Slider::TextBoxBelow, false, 50, 15);
     widthSlider.setColour (Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[3]);
     widthSlider.setReverse(false);
-    widthSlider.setRotaryParameters(M_PI, 3*M_PI, false);
+    widthSlider.setRotaryParameters(MathConstants<float>::pi, 3*MathConstants<float>::pi, false);
     widthSlider.setTooltip("Stereo Width");
     //widthSlider.setEnabled(*processor.inputMode >= 0.5f);
 
@@ -186,6 +184,10 @@ StereoEncoderAudioProcessorEditor::StereoEncoderAudioProcessorEditor (StereoEnco
 
     addAndMakeVisible(&lbZ);
     lbZ.setText("Z");
+
+
+    // KeyListener
+    addKeyListener (this);
 
     startTimer(20);
 }
@@ -315,4 +317,54 @@ void StereoEncoderAudioProcessorEditor::resized()
     sphere.setBounds(area.getX(), area.getY(),area.getWidth()-20,area.getWidth()-20);
 
 
+}
+
+bool StereoEncoderAudioProcessorEditor::keyPressed (const KeyPress &key, Component *originatingComponent)
+{
+    DBG("Key pressed: " << key.getKeyCode());
+
+    if (key.getModifiers().isShiftDown())
+    {
+        switch (key.getKeyCode())
+        {
+            case 90: // zenith
+            case 84: // top
+            case 85: // up
+                azimuthSlider.setValue (0.0);
+                elevationSlider.setValue (90.0);
+                break;
+
+            case 68: // down
+            case 78: // nadir
+                azimuthSlider.setValue (0.0);
+                elevationSlider.setValue (-90.0);
+                break;
+
+            case 70: // front
+                azimuthSlider.setValue (0.0);
+                elevationSlider.setValue (0.0);
+                break;
+
+            case 66: // back
+                azimuthSlider.setValue (-180.0);
+                elevationSlider.setValue (0.0);
+                break;
+
+            case 76: // left
+                azimuthSlider.setValue (90.0);
+                elevationSlider.setValue (0.0);
+                break;
+
+            case 82: // right
+                azimuthSlider.setValue (-90.0);
+                elevationSlider.setValue (0.0);
+                break;
+
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    return false;
 }

@@ -26,82 +26,19 @@
 
 //==============================================================================
 DistanceCompensatorAudioProcessor::DistanceCompensatorAudioProcessor()
+: AudioProcessorBase (
 #ifndef JucePlugin_PreferredChannelConfigurations
-: AudioProcessor (BusesProperties()
+                      BusesProperties()
 #if ! JucePlugin_IsMidiEffect
 #if ! JucePlugin_IsSynth
                   .withInput  ("Input",  AudioChannelSet::discreteChannels(10), true)
 #endif
                   .withOutput ("Output", AudioChannelSet::discreteChannels(64), true)
 #endif
-                  ),
+                  ,
 #endif
-parameters(*this, nullptr), oscParams (parameters)
+createParameterLayout())
 {
-    oscParams.createAndAddParameter ("inputChannelsSetting", "Number of input channels ", "",
-                                      NormalisableRange<float> (0.0f, 64.0f, 1.0f), 0.0f,
-                                      [](float value) {return value < 0.5f ? "Auto" : String(value);}, nullptr);
-
-    oscParams.createAndAddParameter ("enableGains", "Enable Gain Compensation", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f) return "Yes";
-                                          else return "No";
-                                      }, nullptr);
-
-    oscParams.createAndAddParameter ("enableDelays", "Enable Delay Compensation", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f) return "Yes";
-                                          else return "No";
-                                      }, nullptr);
-
-    oscParams.createAndAddParameter ("speedOfSound", "Speed of Sound", "m/s",
-                                      NormalisableRange<float> (330.0, 350.0, 0.1f), 343.2f,
-                                      [](float value) {return String(value, 1);}, nullptr);
-
-    oscParams.createAndAddParameter ("distanceExponent", "Distance-Gain Exponent", "",
-                                      NormalisableRange<float> (0.5f, 1.5f, 0.1f), 1.0f,
-                                      [](float value) {return String(value, 1);}, nullptr);
-
-    oscParams.createAndAddParameter ("gainNormalization", "Gain Normalization", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 0.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f) return "Zero-mean";
-                                          else return "Attenuation only";
-                                      }, nullptr);
-
-    oscParams.createAndAddParameter ("referenceX", "Reference position x", "m",
-                                      NormalisableRange<float> (-20.0f, 20.0f, 0.01f), 0.0f,
-                                      [](float value) {return String(value, 2);}, nullptr);
-
-    oscParams.createAndAddParameter ("referenceY", "Reference position x", "m",
-                                      NormalisableRange<float> (-20.0f, 20.0f, 0.01f), 0.0f,
-                                      [](float value) {return String(value, 2);}, nullptr);
-
-    oscParams.createAndAddParameter ("referenceZ", "Reference position x", "m",
-                                      NormalisableRange<float> (-20.0f, 20.0f, 0.01f), 0.0f,
-                                      [](float value) {return String(value, 2);}, nullptr);
-
-    for (int i = 0; i < 64; ++i)
-    {
-        oscParams.createAndAddParameter("enableCompensation" + String(i), "Enable Compensation of loudspeaker " + String(i + 1), "",
-                                         NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                         [](float value) {
-                                             if (value >= 0.5f) return "ON";
-                                             else return "OFF";
-                                         }, nullptr);
-
-        oscParams.createAndAddParameter("distance" + String(i), "Distance of loudspeaker " + String(i + 1), "m",
-                                         NormalisableRange<float> (1.0f, 50.0f, 0.01f), 5.0f,
-                                         [](float value) {return String(value, 2);}, nullptr);
-    }
-
-    // this must be initialised after all calls to createAndAddParameter().
-    parameters.state = ValueTree (Identifier ("DistanceCompensator"));
-    // tip: you can also add other values to parameters.state, which are also saved and restored when the session is closed/reopened
-
-
     // get pointers to the parameters
     inputChannelsSetting = parameters.getRawParameterValue ("inputChannelsSetting");
     enableGains = parameters.getRawParameterValue ("enableGains");
@@ -123,11 +60,11 @@ parameters(*this, nullptr), oscParams (parameters)
 
     for (int i = 0; i < 64; ++i)
     {
-        enableCompensation[i] = parameters.getRawParameterValue ("enableCompensation" + String(i));
-        parameters.addParameterListener ("enableCompensation" + String(i), this);
+        enableCompensation[i] = parameters.getRawParameterValue ("enableCompensation" + String (i));
+        parameters.addParameterListener ("enableCompensation" + String (i), this);
 
-        distance[i] = parameters.getRawParameterValue ("distance" + String(i));
-        parameters.addParameterListener ("distance" + String(i), this);
+        distance[i] = parameters.getRawParameterValue ("distance" + String (i));
+        parameters.addParameterListener ("distance" + String (i), this);
     }
 
     // global properties
@@ -138,11 +75,9 @@ parameters(*this, nullptr), oscParams (parameters)
     options.osxLibrarySubFolder = "Preferences";
 
     properties = new PropertiesFile (options);
-    lastDir = File (properties->getValue("presetFolder"));
+    lastDir = File (properties->getValue ("presetFolder"));
 
     tempValues.resize(64);
-
-    oscReceiver.addListener (this);
 }
 
 DistanceCompensatorAudioProcessor::~DistanceCompensatorAudioProcessor()
@@ -213,49 +148,12 @@ void DistanceCompensatorAudioProcessor::loadConfiguration (const File& configFil
 
         DBG("num lsps: " << loadedLoudspeakerPositions.size());
         if (maxChannel > 0)
-            parameters.getParameter("inputChannelsSetting")->setValue(parameters.getParameterRange("inputChannelsSetting" ).convertTo0to1(maxChannel));
-        updateParameters ();
+            parameters.getParameter("inputChannelsSetting")->setValueNotifyingHost (parameters.getParameterRange("inputChannelsSetting" ).convertTo0to1(maxChannel));
+        updateParameters();
     }
 }
 
 //==============================================================================
-const String DistanceCompensatorAudioProcessor::getName() const
-{
-    return JucePlugin_Name;
-}
-
-bool DistanceCompensatorAudioProcessor::acceptsMidi() const
-{
-#if JucePlugin_WantsMidiInput
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool DistanceCompensatorAudioProcessor::producesMidi() const
-{
-#if JucePlugin_ProducesMidiOutput
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool DistanceCompensatorAudioProcessor::isMidiEffect() const
-{
-#if JucePlugin_IsMidiEffect
-    return true;
-#else
-    return false;
-#endif
-}
-
-double DistanceCompensatorAudioProcessor::getTailLengthSeconds() const
-{
-    return 0.0;
-}
-
 int DistanceCompensatorAudioProcessor::getNumPrograms()
 {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
@@ -302,13 +200,6 @@ void DistanceCompensatorAudioProcessor::releaseResources()
     // When playback stops, you can use this as an opportunity to free up any
     // spare memory, etc.
 }
-
-#ifndef JucePlugin_PreferredChannelConfigurations
-bool DistanceCompensatorAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    return true;
-}
-#endif
 
 void DistanceCompensatorAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
@@ -411,7 +302,7 @@ void DistanceCompensatorAudioProcessor::updateDelays()
     if (updatingParameters.get())
         return;
 
-    tempValues.clear();
+    tempValues.clearQuick();
 
     const int selected = roundToInt(*inputChannelsSetting);
     int nCh;
@@ -428,9 +319,6 @@ void DistanceCompensatorAudioProcessor::updateDelays()
 
     const int nActive = tempValues.size();
     const float maxDelay = FloatVectorOperations::findMaximum (tempValues.getRawDataPointer(), nActive);
-    DBG("Delay max : " << maxDelay);
-    const float minDelay = FloatVectorOperations::findMinimum (tempValues.getRawDataPointer(), nActive);
-    DBG("Delay max : " << minDelay);
 
     for (int i = 0; i < nCh; ++i)
     {
@@ -445,7 +333,7 @@ void DistanceCompensatorAudioProcessor::updateGains()
 {
     if (updatingParameters.get())
         return;
-    tempValues.clear();
+    tempValues.clearQuick();
 
 
     const int selected = roundToInt(*inputChannelsSetting);
@@ -462,10 +350,7 @@ void DistanceCompensatorAudioProcessor::updateGains()
     }
     const int nActive = tempValues.size();
 
-    const float maxGain = FloatVectorOperations::findMaximum (tempValues.getRawDataPointer(), nActive);
     const float minGain = FloatVectorOperations::findMinimum (tempValues.getRawDataPointer(), nActive);
-    DBG("Gain max: " << minGain);
-    DBG("Gain min: " << maxGain);
 
     float ref = 0.0f;
     if (*gainNormalization >= 0.5f) // zero mean
@@ -513,8 +398,8 @@ void DistanceCompensatorAudioProcessor::updateParameters()
 
     for (int i = 0; i < 64; ++i)
     {
-        parameters.getParameter("enableCompensation" + String(i))->setValue(0.0f);
-        parameters.getParameter("distance" + String(i))->setValue(0.0f);
+        parameters.getParameter ("enableCompensation" + String (i))->setValueNotifyingHost (0.0f);
+        parameters.getParameter ("distance" + String (i))->setValueNotifyingHost (0.0f);
     }
 
     const Vector3D<float> reference {*referenceX, *referenceY, *referenceZ};
@@ -524,8 +409,8 @@ void DistanceCompensatorAudioProcessor::updateParameters()
         auto lsp = loadedLoudspeakerPositions.getReference(i);
         const float radius = jmax(1.0f, (lsp.position - reference).length());
 
-        parameters.getParameter("enableCompensation" + String(lsp.channel - 1))->setValue(1.0f);
-        parameters.getParameter("distance" + String(lsp.channel - 1))->setValue(parameters.getParameterRange("distance" + String(lsp.channel - 1)).convertTo0to1(radius));
+        parameters.getParameter ("enableCompensation" + String (lsp.channel - 1))->setValueNotifyingHost (1.0f);
+        parameters.getParameter ("distance" + String (lsp.channel - 1))->setValueNotifyingHost (parameters.getParameterRange ("distance" + String (lsp.channel - 1)).convertTo0to1 (radius));
     }
 
 
@@ -544,57 +429,106 @@ void DistanceCompensatorAudioProcessor::updateBuffers()
     updateGains();
 }
 
-//==============================================================================
-pointer_sized_int DistanceCompensatorAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                           pointer_sized_int value, void* ptr, float opt)
-{
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
-
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
 
 //==============================================================================
-void DistanceCompensatorAudioProcessor::oscMessageReceived (const OSCMessage &message)
+const bool DistanceCompensatorAudioProcessor::processNotYetConsumedOSCMessage (const OSCMessage &message)
 {
-    String prefix ("/" + String(JucePlugin_Name));
+    String prefix ("/" + String (JucePlugin_Name));
     if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+        return false;
 
     OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
+    msg.setAddressPattern (message.getAddressPattern().toString().substring (String (JucePlugin_Name).length() + 1));
 
-    if (! oscParams.processOSCMessage (msg))
+    if (msg.getAddressPattern().toString ().equalsIgnoreCase ("/loadFile") && msg.size() >= 1)
     {
-        // Load configuration file
-        if (msg.getAddressPattern().toString().equalsIgnoreCase("/loadFile") && msg.size() >= 1)
+        if (msg[0].isString ())
         {
-            if (msg[0].isString())
-            {
-                File fileToLoad (msg[0].getString());
-                loadConfiguration (fileToLoad);
-            }
+            File fileToLoad (msg[0].getString ());
+            loadConfiguration (fileToLoad);
         }
-        else if (msg.getAddressPattern().toString().equalsIgnoreCase("/updateReference"))
-        {
-            updateParameters();
-        }
+        return true;
     }
+    else if (msg.getAddressPattern().toString ().equalsIgnoreCase ("/updateReference"))
+    {
+        updateParameters();
+        return true;
+    }
+
+    return false;
 }
 
-void DistanceCompensatorAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
+
+
+//==============================================================================
+std::vector<std::unique_ptr<RangedAudioParameter>> DistanceCompensatorAudioProcessor::createParameterLayout()
 {
-    for (int i = 0; i < bundle.size(); ++i)
+    // add your audio parameters here
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
+
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("inputChannelsSetting", "Number of input channels ", "",
+                                     NormalisableRange<float> (0.0f, 64.0f, 1.0f), 0.0f,
+                                     [](float value) {return value < 0.5f ? "Auto" : String (value);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("enableGains", "Enable Gain Compensation", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "Yes";
+                                         else return "No";
+                                     }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("enableDelays", "Enable Delay Compensation", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "Yes";
+                                         else return "No";
+                                     }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("speedOfSound", "Speed of Sound", "m/s",
+                                     NormalisableRange<float> (330.0, 350.0, 0.1f), 343.2f,
+                                     [](float value) {return String (value, 1);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("distanceExponent", "Distance-Gain Exponent", "",
+                                     NormalisableRange<float> (0.5f, 1.5f, 0.1f), 1.0f,
+                                     [](float value) {return String (value, 1);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("gainNormalization", "Gain Normalization", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 0.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "Zero-mean";
+                                         else return "Attenuation only";
+                                     }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("referenceX", "Reference position x", "m",
+                                     NormalisableRange<float> (-20.0f, 20.0f, 0.01f), 0.0f,
+                                     [](float value) {return String (value, 2);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("referenceY", "Reference position x", "m",
+                                     NormalisableRange<float> (-20.0f, 20.0f, 0.01f), 0.0f,
+                                     [](float value) {return String (value, 2);}, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("referenceZ", "Reference position x", "m",
+                                     NormalisableRange<float> (-20.0f, 20.0f, 0.01f), 0.0f,
+                                     [](float value) {return String (value, 2);}, nullptr));
+
+    for (int i = 0; i < 64; ++i)
     {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
+        params.push_back (OSCParameterInterface::createParameterTheOldWay ("enableCompensation" + String (i), "Enable Compensation of loudspeaker " + String (i + 1), "",
+                                        NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                        [](float value) {
+                                            if (value >= 0.5f) return "ON";
+                                            else return "OFF";
+                                        }, nullptr));
+
+        params.push_back (OSCParameterInterface::createParameterTheOldWay ("distance" + String (i), "Distance of loudspeaker " + String (i + 1), "m",
+                                        NormalisableRange<float> (1.0f, 50.0f, 0.01f), 5.0f,
+                                        [](float value) {return String (value, 2);}, nullptr));
     }
+
+    return params;
 }
+
 
 //==============================================================================
 // This creates new instances of the plugin..

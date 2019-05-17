@@ -23,90 +23,25 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
-
 //==============================================================================
 StereoEncoderAudioProcessor::StereoEncoderAudioProcessor()
-
-#ifndef JucePlugin_PreferredChannelConfigurations
-: AudioProcessor(BusesProperties()
+: AudioProcessorBase (
+                      #ifndef JucePlugin_PreferredChannelConfigurations
+                      BusesProperties()
 #if !JucePlugin_IsMidiEffect
 #if !JucePlugin_IsSynth
-                 .withInput("Input", AudioChannelSet::stereo(), true)
+                 .withInput ("Input", AudioChannelSet::stereo(), true)
 #endif
-                 .withOutput("Output", AudioChannelSet::discreteChannels(64), true)
+                 .withOutput ("Output", AudioChannelSet::discreteChannels (64), true)
 #endif
-                 ),
+                 ,
 #endif
+createParameterLayout()),
 posC(1.0f, 0.0f, 0.0f),
 posL(1.0f, 0.0f, 0.0f),
 posR(1.0f, 0.0f, 0.0f),
-updatedPositionData(true),
-parameters(*this, nullptr),
-oscParameterInterface (parameters)
+updatedPositionData (true)
 {
-    oscParameterInterface.createAndAddParameter ("orderSetting", "Ambisonics Order", "",
-                                     NormalisableRange<float>(0.0f, 8.0f, 1.0f), 0.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f && value < 1.5f) return "0th";
-                                         else if (value >= 1.5f && value < 2.5f) return "1st";
-                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
-                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
-                                         else if (value >= 4.5f && value < 5.5f) return "4th";
-                                         else if (value >= 5.5f && value < 6.5f) return "5th";
-                                         else if (value >= 6.5f && value < 7.5f) return "6th";
-                                         else if (value >= 7.5f) return "7th";
-                                         else return "Auto";
-                                     }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("useSN3D", "Normalization", "",
-                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
-                                     [](float value) {
-                                         if (value >= 0.5f) return "SN3D";
-                                         else return "N3D";
-                                     }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("qw", "Quaternion W", "",
-                                     NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 1.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("qx", "Quaternion X", "",
-                                     NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("qy", "Quaternion Y", "",
-                                     NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("qz", "Quaternion Z", "",
-                                     NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("azimuth", "Azimuth Angle", CharPointer_UTF8 (R"(°)"),
-                                     NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("elevation", "Elevation Angle", CharPointer_UTF8 (R"(°)"),
-                                     NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("roll", "Roll Angle", CharPointer_UTF8 (R"(°)"),
-                                     NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("width", "Stereo Width", CharPointer_UTF8 (R"(°)"),
-                                     NormalisableRange<float>(-360.0f, 360.0f, 0.01f), 0.0,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParameterInterface.createAndAddParameter ("highQuality", "Sample-wise Panning", "",
-                                     NormalisableRange<float>(0.0f, 1.0f, 1.0f), 0.0f,
-                                     [](float value) { return value < 0.5f ? "OFF" : "ON"; }, nullptr);
-
-
-    parameters.state = ValueTree(Identifier("StereoEncoder"));
-
     parameters.addParameterListener("qw", this);
     parameters.addParameterListener("qx", this);
     parameters.addParameterListener("qy", this);
@@ -133,8 +68,6 @@ oscParameterInterface (parameters)
 
     sphericalInput = true; //input from ypr
 
-    oscReceiver.addListener (this);
-
     FloatVectorOperations::clear(SHL, 64);
     FloatVectorOperations::clear(SHR, 64);
 }
@@ -143,66 +76,63 @@ StereoEncoderAudioProcessor::~StereoEncoderAudioProcessor()
 = default;
 
 //==============================================================================
-const String StereoEncoderAudioProcessor::getName() const {
-    return JucePlugin_Name;
-}
 
-bool StereoEncoderAudioProcessor::acceptsMidi() const {
-#if JucePlugin_WantsMidiInput
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool StereoEncoderAudioProcessor::producesMidi() const {
-#if JucePlugin_ProducesMidiOutput
-    return true;
-#else
-    return false;
-#endif
-}
-
-double StereoEncoderAudioProcessor::getTailLengthSeconds() const {
-    return 0.0;
-}
-
-int StereoEncoderAudioProcessor::getNumPrograms() {
+int StereoEncoderAudioProcessor::getNumPrograms()
+{
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
     // so this should be at least 1, even if you're not really implementing programs.
 }
 
-int StereoEncoderAudioProcessor::getCurrentProgram() {
+int StereoEncoderAudioProcessor::getCurrentProgram()
+{
     return 0;
 }
 
-void StereoEncoderAudioProcessor::setCurrentProgram(int index) {
+void StereoEncoderAudioProcessor::setCurrentProgram (int index)
+{
 }
 
-const String StereoEncoderAudioProcessor::getProgramName(int index) {
+const String StereoEncoderAudioProcessor::getProgramName (int index)
+{
     return String();
 }
 
-void StereoEncoderAudioProcessor::changeProgramName(int index, const String &newName) {
+void StereoEncoderAudioProcessor::changeProgramName (int index, const String &newName)
+{
 }
 
 //==============================================================================
-void StereoEncoderAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
-    checkInputAndOutput(this, 2, *orderSetting, true);
+void StereoEncoderAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+{
+    checkInputAndOutput (this, 2, *orderSetting, true);
 
     bufferCopy.setSize(2, samplesPerBlock);
 
-    smoothAzimuthL.setValue(*azimuth / 180.0f * (float) M_PI);
-    smoothElevationL.setValue(*elevation / 180.0f * (float) M_PI);
+    smoothAzimuthL.setCurrentAndTargetValue (*azimuth / 180.0f * MathConstants<float>::pi);
+    smoothElevationL.setCurrentAndTargetValue (*elevation / 180.0f * MathConstants<float>::pi);
 
-    smoothAzimuthR.setValue(*azimuth / 180.0f * (float) M_PI);
-    smoothElevationR.setValue(*elevation / 180.0f * (float) M_PI);
-
+    smoothAzimuthR.setCurrentAndTargetValue (*azimuth / 180.0f * MathConstants<float>::pi);
+    smoothElevationR.setCurrentAndTargetValue (*elevation / 180.0f * MathConstants<float>::pi);
 
     smoothAzimuthL.reset(1, samplesPerBlock);
     smoothElevationL.reset(1, samplesPerBlock);
     smoothAzimuthR.reset(1, samplesPerBlock);
     smoothElevationR.reset(1, samplesPerBlock);
+
+
+
+    const float widthInRadiansQuarter {Conversions<float>::degreesToRadians (*width) / 4.0f};
+    const iem::Quaternion<float> quatLRot {iem::Quaternion<float> (cos (widthInRadiansQuarter), 0.0f, 0.0f, sin (widthInRadiansQuarter))};
+    const iem::Quaternion<float> quatL = quaternionDirection * quatLRot;
+    const iem::Quaternion<float> quatR = quaternionDirection * quatLRot.getConjugate();
+
+    const auto left = quatL.getCartesian();
+    const auto right = quatR.getCartesian();
+
+    SHEval (7, left, _SHL);
+    SHEval (7, right, _SHR);
+
+    positionHasChanged = true; // just to be sure
 }
 
 void StereoEncoderAudioProcessor::releaseResources() {
@@ -210,98 +140,84 @@ void StereoEncoderAudioProcessor::releaseResources() {
     // spare memory, etc.
 }
 
-#ifndef JucePlugin_PreferredChannelConfigurations
 
-bool StereoEncoderAudioProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const {
-    return true;
+inline void StereoEncoderAudioProcessor::updateQuaternions ()
+{
+    float ypr[3];
+    ypr[0] = Conversions<float>::degreesToRadians(*azimuth);
+    ypr[1] = - Conversions<float>::degreesToRadians(*elevation); // pitch
+    ypr[2] = Conversions<float>::degreesToRadians(*roll);
+
+    //updating not active params
+    quaternionDirection.fromYPR(ypr);
+    processorUpdatingParams = true;
+    parameters.getParameter ("qw")->setValueNotifyingHost (parameters.getParameterRange ("qw").convertTo0to1 (quaternionDirection.w));
+    parameters.getParameter ("qx")->setValueNotifyingHost (parameters.getParameterRange ("qx").convertTo0to1 (quaternionDirection.x));
+    parameters.getParameter ("qy")->setValueNotifyingHost (parameters.getParameterRange ("qy").convertTo0to1 (quaternionDirection.y));
+    parameters.getParameter ("qz")->setValueNotifyingHost (parameters.getParameterRange ("qz").convertTo0to1 (quaternionDirection.z));
+    processorUpdatingParams = false;
 }
 
-#endif
+void StereoEncoderAudioProcessor::updateEuler()
+{
+    float ypr[3];
+    quaternionDirection = iem::Quaternion<float>(*qw, *qx, *qy, *qz);
+    quaternionDirection.normalize();
+    quaternionDirection.toYPR(ypr);
+
+    //updating not active params
+    processorUpdatingParams = true;
+    parameters.getParameter ("azimuth")->setValueNotifyingHost (parameters.getParameterRange ("azimuth").convertTo0to1 (Conversions<float>::radiansToDegrees (ypr[0])));
+    parameters.getParameter ("elevation")->setValueNotifyingHost (parameters.getParameterRange ("elevation").convertTo0to1 (- Conversions<float>::radiansToDegrees (ypr[1])));
+    parameters.getParameter ("roll")->setValueNotifyingHost (parameters.getParameterRange ("roll").convertTo0to1 (Conversions<float>::radiansToDegrees (ypr[2])));
+    processorUpdatingParams = false;
+}
 
 void StereoEncoderAudioProcessor::processBlock(AudioSampleBuffer &buffer, MidiBuffer &midiMessages) {
     checkInputAndOutput(this, 2, *orderSetting);
 
-    const int nChOut = jmin(buffer.getNumChannels(), output.getNumberOfChannels());
     const int L = buffer.getNumSamples();
     const int totalNumInputChannels = getTotalNumInputChannels() < 2 ? 1 : 2;
-    const int ambisonicOrder = output.getOrder();
+
+    const int ambisonicOrder = *orderSetting < 0.5f ? output.getOrder() : roundToInt (*orderSetting) - 1;
+    const int nChOut = jmin (buffer.getNumChannels(), square(ambisonicOrder + 1));
 
     for (int i = 0; i < totalNumInputChannels; ++i)
         bufferCopy.copyFrom(i, 0, buffer.getReadPointer(i), buffer.getNumSamples());
     buffer.clear();
 
-    FloatVectorOperations::copy(_SHL, SHL, nChOut);
-    FloatVectorOperations::copy(_SHR, SHR, nChOut);
+    const float widthInRadiansQuarter {Conversions<float>::degreesToRadians (*width) / 4.0f};
+    const iem::Quaternion<float> quatLRot {iem::Quaternion<float> (cos (widthInRadiansQuarter), 0.0f, 0.0f, sin (widthInRadiansQuarter))};
+    const iem::Quaternion<float> quatL = quaternionDirection * quatLRot;
+    const iem::Quaternion<float> quatR = quaternionDirection * quatLRot.getConjugate();
 
-    iem::Quaternion<float> quat;
-
-    if (sphericalInput)
-    {
-        float ypr[3];
-        ypr[0] = Conversions<float>::degreesToRadians(*azimuth);
-        ypr[1] = - Conversions<float>::degreesToRadians(*elevation); // pitch
-        ypr[2] = Conversions<float>::degreesToRadians(*roll);
-
-        //updating not active params
-        quat.fromYPR(ypr);
-        processorUpdatingParams = true;
-        parameters.getParameter("qw")->setValue(parameters.getParameterRange("qw").convertTo0to1(quat.w));
-        parameters.getParameter("qx")->setValue(parameters.getParameterRange("qx").convertTo0to1(quat.x));
-        parameters.getParameter("qy")->setValue(parameters.getParameterRange("qy").convertTo0to1(quat.y));
-        parameters.getParameter("qz")->setValue(parameters.getParameterRange("qz").convertTo0to1(quat.z));
-        processorUpdatingParams = false;
-    }
-    else
-    {
-        float ypr[3];
-        quat = iem::Quaternion<float>(*qw, *qx, *qy, *qz);
-        quat.normalize();
-        quat.toYPR(ypr);
-
-        //updating not active params
-        processorUpdatingParams = true;
-        parameters.getParameter("azimuth")->setValue(parameters.getParameterRange("azimuth").convertTo0to1(Conversions<float>::radiansToDegrees(ypr[0])));
-        parameters.getParameter("elevation")->setValue(parameters.getParameterRange("azimuth").convertTo0to1(- Conversions<float>::radiansToDegrees(ypr[1])));
-        parameters.getParameter("roll")->setValue(parameters.getParameterRange("azimuth").convertTo0to1(Conversions<float>::radiansToDegrees(ypr[2])));
-        processorUpdatingParams = false;
-    }
-
-    float xyz[3];
-    float xyzL[3];
-    float xyzR[3];
-    quat.toCartesian(xyz);
-
-    const float widthInRadiansQuarter {Conversions<float>::degreesToRadians(*width) / 4.0f};
-    iem::Quaternion<float> quatLRot {iem::Quaternion<float>(cos(widthInRadiansQuarter), 0.0f, 0.0f, sin(widthInRadiansQuarter))};
-    iem::Quaternion<float> quatL = quat * quatLRot;
-    iem::Quaternion<float> quatR = quat * (quatLRot.getConjugate());
-
-    quatL.toCartesian(xyzL);
-    quatR.toCartesian(xyzR);
+    const auto left = quatL.getCartesian();
+    const auto right = quatR.getCartesian();
 
     //conversion to spherical for high-quality mode
     float azimuthL, azimuthR, elevationL, elevationR;
-    Conversions<float>::cartesianToSpherical(xyzL[0], xyzL[1], xyzL[2], azimuthL, elevationL);
-    Conversions<float>::cartesianToSpherical(xyzR[0], xyzR[1], xyzR[2], azimuthR, elevationR);
+    Conversions<float>::cartesianToSpherical (left, azimuthL, elevationL);
+    Conversions<float>::cartesianToSpherical (right, azimuthR, elevationR);
 
 
     if (*highQuality < 0.5f) // no high-quality
     {
-        smoothAzimuthL.setValue(azimuthL, true);
-        smoothElevationL.setValue(elevationL, true);
-        smoothAzimuthR.setValue(azimuthR, true);
-        smoothElevationR.setValue(elevationR, true);
-
-
-        SHEval(ambisonicOrder, xyzL[0], xyzL[1], xyzL[2], SHL);
-        SHEval(ambisonicOrder, xyzR[0], xyzR[1], xyzR[2], SHR);
-
-        if (*useSN3D > 0.5f)
+        if (positionHasChanged.compareAndSetBool (false, true))
         {
-            FloatVectorOperations::multiply(SHL, SHL, n3d2sn3d, nChOut);
-            FloatVectorOperations::multiply(SHR, SHR, n3d2sn3d, nChOut);
-        }
+            smoothAzimuthL.setCurrentAndTargetValue (azimuthL);
+            smoothElevationL.setCurrentAndTargetValue (elevationL);
+            smoothAzimuthR.setCurrentAndTargetValue (azimuthR);
+            smoothElevationR.setCurrentAndTargetValue (elevationR);
 
+            SHEval (ambisonicOrder, left.x, left.y, left.z, SHL);
+            SHEval (ambisonicOrder, right.x, right.y, right.z, SHR);
+
+            if (*useSN3D > 0.5f)
+            {
+                FloatVectorOperations::multiply(SHL, SHL, n3d2sn3d, nChOut);
+                FloatVectorOperations::multiply(SHR, SHR, n3d2sn3d, nChOut);
+            }
+        }
         const float *leftIn = bufferCopy.getReadPointer(0);
         const float *rightIn = bufferCopy.getReadPointer(1);
         for (int i = 0; i < nChOut; ++i)
@@ -312,30 +228,30 @@ void StereoEncoderAudioProcessor::processBlock(AudioSampleBuffer &buffer, MidiBu
     }
     else // high-quality sampling
     {
-        if (smoothAzimuthL.getTargetValue() - azimuthL > M_PI)
-            smoothAzimuthL.setValue(smoothAzimuthL.getTargetValue() - 2.0f * M_PI, true);
-        else if (azimuthL - smoothAzimuthL.getTargetValue() > M_PI)
-            smoothAzimuthL.setValue(smoothAzimuthL.getTargetValue() + 2.0f * M_PI, true);
+        if (smoothAzimuthL.getTargetValue() - azimuthL > MathConstants<float>::pi)
+            smoothAzimuthL.setCurrentAndTargetValue (smoothAzimuthL.getTargetValue() - 2.0f * MathConstants<float>::pi);
+        else if (azimuthL - smoothAzimuthL.getTargetValue() > MathConstants<float>::pi)
+            smoothAzimuthL.setCurrentAndTargetValue (smoothAzimuthL.getTargetValue() + 2.0f * MathConstants<float>::pi);
 
-        if (smoothElevationL.getTargetValue() - elevationL > M_PI)
-            smoothElevationL.setValue(smoothElevationL.getTargetValue() - 2.0f * M_PI, true);
-        else if (elevationL - smoothElevationL.getTargetValue() > M_PI)
-            smoothElevationL.setValue(smoothElevationL.getTargetValue() + 2.0f * M_PI, true);
+        if (smoothElevationL.getTargetValue() - elevationL > MathConstants<float>::pi)
+            smoothElevationL.setCurrentAndTargetValue (smoothElevationL.getTargetValue() - 2.0f * MathConstants<float>::pi);
+        else if (elevationL - smoothElevationL.getTargetValue() > MathConstants<float>::pi)
+            smoothElevationL.setCurrentAndTargetValue (smoothElevationL.getTargetValue() + 2.0f * MathConstants<float>::pi);
 
-        if (smoothAzimuthR.getTargetValue() - azimuthR > M_PI)
-            smoothAzimuthR.setValue(smoothAzimuthR.getTargetValue() - 2.0f * M_PI, true);
-        else if (azimuthR - smoothAzimuthR.getTargetValue() > M_PI)
-            smoothAzimuthR.setValue(smoothAzimuthR.getTargetValue() + 2.0f * M_PI, true);
+        if (smoothAzimuthR.getTargetValue() - azimuthR > MathConstants<float>::pi)
+            smoothAzimuthR.setCurrentAndTargetValue (smoothAzimuthR.getTargetValue() - 2.0f * MathConstants<float>::pi);
+        else if (azimuthR - smoothAzimuthR.getTargetValue() > MathConstants<float>::pi)
+            smoothAzimuthR.setCurrentAndTargetValue (smoothAzimuthR.getTargetValue() + 2.0f * MathConstants<float>::pi);
 
-        if (smoothElevationR.getTargetValue() - elevationR > M_PI)
-            smoothElevationR.setValue(smoothElevationR.getTargetValue() - 2.0f * M_PI, true);
-        else if (elevationR - smoothElevationR.getTargetValue() > M_PI)
-            smoothElevationR.setValue(smoothElevationR.getTargetValue() + 2.0f * M_PI, true);
+        if (smoothElevationR.getTargetValue() - elevationR > MathConstants<float>::pi)
+            smoothElevationR.setCurrentAndTargetValue (smoothElevationR.getTargetValue() - 2.0f * MathConstants<float>::pi);
+        else if (elevationR - smoothElevationR.getTargetValue() > MathConstants<float>::pi)
+            smoothElevationR.setCurrentAndTargetValue (smoothElevationR.getTargetValue() + 2.0f * MathConstants<float>::pi);
 
-        smoothAzimuthL.setValue(azimuthL);
-        smoothElevationL.setValue(elevationL);
-        smoothAzimuthR.setValue(azimuthR);
-        smoothElevationR.setValue(elevationR);
+        smoothAzimuthL.setTargetValue (azimuthL);
+        smoothElevationL.setTargetValue (elevationL);
+        smoothAzimuthR.setTargetValue (azimuthR);
+        smoothElevationR.setTargetValue (elevationR);
 
         for (int i = 0; i < L; ++i) // left
         {
@@ -374,6 +290,8 @@ void StereoEncoderAudioProcessor::processBlock(AudioSampleBuffer &buffer, MidiBu
             FloatVectorOperations::multiply(SHR, SHR, n3d2sn3d, nChOut);
         }
     }
+    FloatVectorOperations::copy(_SHL, SHL, nChOut);
+    FloatVectorOperations::copy(_SHR, SHR, nChOut);
 }
 
 //==============================================================================
@@ -381,28 +299,38 @@ bool StereoEncoderAudioProcessor::hasEditor() const {
     return true; // (change this to false if you choose to not supply an editor)
 }
 
-AudioProcessorEditor *StereoEncoderAudioProcessor::createEditor() {
-    return new StereoEncoderAudioProcessorEditor(*this, parameters);
+AudioProcessorEditor *StereoEncoderAudioProcessor::createEditor()
+{
+    return new StereoEncoderAudioProcessorEditor (*this, parameters);
 }
 
-void StereoEncoderAudioProcessor::parameterChanged(const String &parameterID, float newValue) {
+void StereoEncoderAudioProcessor::parameterChanged (const String &parameterID, float newValue) {
     if (!processorUpdatingParams) {
         if (parameterID == "qw" || parameterID == "qx" || parameterID == "qy" || parameterID == "qz")
         {
             sphericalInput = false;
+            updateEuler();
             updatedPositionData = true;
+            positionHasChanged = true;
         }
         else if (parameterID == "azimuth" || parameterID == "elevation" || parameterID == "roll")
         {
             sphericalInput = true;
+            updateQuaternions();
             updatedPositionData = true;
+            positionHasChanged = true;
         }
         else if (parameterID == "width")
         {
             updatedPositionData = true;
+            positionHasChanged = true;
         }
     }
-    if (parameterID == "orderSetting") userChangedIOSettings = true;
+    if (parameterID == "orderSetting")
+    {
+        userChangedIOSettings = true;
+        positionHasChanged = true;
+    }
 }
 
 
@@ -431,55 +359,107 @@ void StereoEncoderAudioProcessor::setStateInformation (const void *data, int siz
 
 
 //==============================================================================
-pointer_sized_int StereoEncoderAudioProcessor::handleVstPluginCanDo (int32 index,
-                                        pointer_sized_int value, void* ptr, float opt)
-{
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
 
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
 
-void StereoEncoderAudioProcessor::oscMessageReceived (const OSCMessage &message)
+const bool StereoEncoderAudioProcessor::processNotYetConsumedOSCMessage (const OSCMessage &message)
 {
-    String prefix ("/" + String(JucePlugin_Name));
+    String prefix ("/" + String (JucePlugin_Name));
     if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+        return false;
 
     OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
+    msg.setAddressPattern (message.getAddressPattern().toString().substring (String (JucePlugin_Name).length() + 1));
 
-    if (! oscParameterInterface.processOSCMessage (msg))
+    if (msg.getAddressPattern().toString().equalsIgnoreCase ("/quaternions") && msg.size() == 4)
     {
-        if (msg.getAddressPattern().toString().equalsIgnoreCase("/quaternions") && msg.size() == 4)
-        {
-            float qs[4];
-            for (int i = 0; i < 4; ++i)
+        float qs[4];
+        for (int i = 0; i < 4; ++i)
             if (msg[i].isFloat32())
                 qs[i] = msg[i].getFloat32();
             else if (msg[i].isInt32())
                 qs[i] = msg[i].getInt32();
 
-            oscParameterInterface.setValue("qw", qs[0]);
-            oscParameterInterface.setValue("qx", qs[1]);
-            oscParameterInterface.setValue("qy", qs[2]);
-            oscParameterInterface.setValue("qz", qs[3]);
-        }
+        oscParameterInterface.setValue ("qw", qs[0]);
+        oscParameterInterface.setValue ("qx", qs[1]);
+        oscParameterInterface.setValue ("qy", qs[2]);
+        oscParameterInterface.setValue ("qz", qs[3]);
+
+        return true;
     }
+
+    return false;
 }
 
-void StereoEncoderAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
+
+
+//==============================================================================
+std::vector<std::unique_ptr<RangedAudioParameter>> StereoEncoderAudioProcessor::createParameterLayout()
 {
-    for (int i = 0; i < bundle.size(); ++i)
-    {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
-    }
+    // add your audio parameters here
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
+
+
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("orderSetting", "Ambisonics Order", "",
+                                                 NormalisableRange<float>(0.0f, 8.0f, 1.0f), 0.0f,
+                                                 [](float value) {
+                                                     if (value >= 0.5f && value < 1.5f) return "0th";
+                                                     else if (value >= 1.5f && value < 2.5f) return "1st";
+                                                     else if (value >= 2.5f && value < 3.5f) return "2nd";
+                                                     else if (value >= 3.5f && value < 4.5f) return "3rd";
+                                                     else if (value >= 4.5f && value < 5.5f) return "4th";
+                                                     else if (value >= 5.5f && value < 6.5f) return "5th";
+                                                     else if (value >= 6.5f && value < 7.5f) return "6th";
+                                                     else if (value >= 7.5f) return "7th";
+                                                     else return "Auto";
+                                                 }, nullptr));
+
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("useSN3D", "Normalization", "",
+                                                 NormalisableRange<float>(0.0f, 1.0f, 1.0f), 1.0f,
+                                                 [](float value) {
+                                                     if (value >= 0.5f) return "SN3D";
+                                                     else return "N3D";
+                                                 }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("qw", "Quaternion W", "",
+                                                 NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 1.0,
+                                                 [](float value) { return String(value, 2); }, nullptr, true));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("qx", "Quaternion X", "",
+                                                 NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0,
+                                                 [](float value) { return String(value, 2); }, nullptr, true));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("qy", "Quaternion Y", "",
+                                                 NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0,
+                                                 [](float value) { return String(value, 2); }, nullptr, true));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("qz", "Quaternion Z", "",
+                                                 NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0,
+                                                 [](float value) { return String(value, 2); }, nullptr, true));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("azimuth", "Azimuth Angle", CharPointer_UTF8 (R"(°)"),
+                                                 NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
+                                                 [](float value) { return String(value, 2); }, nullptr, true));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("elevation", "Elevation Angle", CharPointer_UTF8 (R"(°)"),
+                                                 NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
+                                                 [](float value) { return String(value, 2); }, nullptr, true));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("roll", "Roll Angle", CharPointer_UTF8 (R"(°)"),
+                                                 NormalisableRange<float>(-180.0f, 180.0f, 0.01f), 0.0,
+                                                 [](float value) { return String(value, 2); }, nullptr, true));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("width", "Stereo Width", CharPointer_UTF8 (R"(°)"),
+                                                 NormalisableRange<float>(-360.0f, 360.0f, 0.01f), 0.0,
+                                                 [](float value) { return String(value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("highQuality", "Sample-wise Panning", "",
+                                                 NormalisableRange<float>(0.0f, 1.0f, 1.0f), 0.0f,
+                                                 [](float value) { return value < 0.5f ? "OFF" : "ON"; }, nullptr));
+
+
+    return params;
 }
 
 //==============================================================================

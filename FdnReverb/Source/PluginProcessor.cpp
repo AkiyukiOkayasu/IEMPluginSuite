@@ -25,96 +25,46 @@
 
 //==============================================================================
 FdnReverbAudioProcessor::FdnReverbAudioProcessor()
-
+: AudioProcessorBase (
 #ifndef JucePlugin_PreferredChannelConfigurations
-:AudioProcessor (BusesProperties()
+                  BusesProperties()
 #if ! JucePlugin_IsMidiEffect
 #if ! JucePlugin_IsSynth
                  .withInput  ("Input",  AudioChannelSet::discreteChannels(64), true)
 #endif
                  .withOutput ("Output", AudioChannelSet::discreteChannels(64), true)
 #endif
-                 ),
+                 ,
 #endif
 
-parameters (*this, nullptr), oscParams (parameters)
+createParameterLayout())
 {
-    oscParams.createAndAddParameter ("delayLength", "Room Size", "",
-                                      NormalisableRange<float> (1.0f, 30.0f, 1.0f), 20.0f,
-                                      [](float value) {return String (value, 0);},
-                                      nullptr);
-    oscParams.createAndAddParameter ("revTime", "Reverberation Time", "s",
-                                      NormalisableRange<float> (0.1f, 9.0f, 0.1f), 5.f,
-                                      [](float value) {return String (value, 1);},
-                                      nullptr);
-
-    oscParams.createAndAddParameter ("lowCutoff", "Lows Cutoff Frequency", "Hz",
-                                      NormalisableRange<float> (20.f, 20000.f, 1.f, 0.2f), 100.f,
-                                      [](float value) {return String (value, 0);},
-                                      nullptr);
-    oscParams.createAndAddParameter ("lowQ", "Lows Q Factor", "",
-                                      NormalisableRange<float> (0.01f, 0.9f, 0.01f), 0.5f,
-                                      [](float value) {return String (value, 2);},
-                                      nullptr);
-    oscParams.createAndAddParameter ("lowGain",
-                                      "Lows Gain", "dB/s",
-                                      NormalisableRange<float> (-80.0f, 6.0, 0.1f), 1.f,
-                                      [](float value) {return String (value, 1);},
-                                      nullptr);
-
-    oscParams.createAndAddParameter ("highCutoff", "Highs Cutoff Frequency", "Hz",
-                                      NormalisableRange<float> (20.f, 20000.f, 1.f, 0.2f), 2000.f,
-                                      [](float value) {return String (value, 0);},
-                                      nullptr);
-    oscParams.createAndAddParameter ("highQ", "Highs Q Factor", "",
-                                      NormalisableRange<float> (0.01f, 0.9f, 0.01f), 0.5f,
-                                      [](float value) {return String (value, 2);},
-                                      nullptr);
-    oscParams.createAndAddParameter ("highGain",
-                                      "Highs Gain", "dB/s",
-                                      NormalisableRange<float> (-80.0f, 4.0f, 0.1f), -10.f,
-                                      [](float value) {return String (value, 1);},
-                                      nullptr);
-
-
-//    oscParams.createAndAddParameter ("fdnSize",
-//                                      "FDN size", "",
-//                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-//                                      [](float value) {return value >= 0.5f ? "big" : "small";},
-//                                      nullptr);
-    oscParams.createAndAddParameter ("dryWet", "Dry/Wet", "",
-                                      NormalisableRange<float> (0.f, 1.f, 0.01f), 0.5f,
-                                      [](float value) {return String (value, 2);},
-                                      nullptr);
-
-
-    parameters.state = ValueTree (Identifier ("FdnReverb"));
-
     parameters.addParameterListener ("delayLength", this);
     parameters.addParameterListener ("revTime", this);
+	parameters.addParameterListener ("fadeInTime", this);
     parameters.addParameterListener ("highCutoff", this);
     parameters.addParameterListener ("highQ", this);
     parameters.addParameterListener ("highGain", this);
     parameters.addParameterListener ("lowCutoff", this);
     parameters.addParameterListener ("lowQ", this);
     parameters.addParameterListener ("lowGain", this);
-//    parameters.addParameterListener ("fdnSize", this);
     parameters.addParameterListener ("dryWet", this);
+    parameters.addParameterListener ("fdnSize", this);
 
     delayLength = parameters.getRawParameterValue ("delayLength");
     revTime = parameters.getRawParameterValue ("revTime");
+	fadeInTime = parameters.getRawParameterValue("fadeInTime");
     highCutoff = parameters.getRawParameterValue ("highCutoff");
     highQ = parameters.getRawParameterValue ("highQ");
     highGain = parameters.getRawParameterValue ("highGain");
     lowCutoff = parameters.getRawParameterValue ("lowCutoff");
     lowQ = parameters.getRawParameterValue ("lowQ");
     lowGain = parameters.getRawParameterValue ("lowGain");
-//    fdnSize = parameters.getRawParameterValue("fdnSize");
     wet = parameters.getRawParameterValue("dryWet");
 
     fdn.setFdnSize(FeedbackDelayNetwork::big);
-
-    oscReceiver.addListener (this);
+	fdnFade.setFdnSize(FeedbackDelayNetwork::big);
+	fdnFade.setDryWet(1.0f);
 }
 
 FdnReverbAudioProcessor::~FdnReverbAudioProcessor()
@@ -122,34 +72,6 @@ FdnReverbAudioProcessor::~FdnReverbAudioProcessor()
 }
 
 //==============================================================================
-const String FdnReverbAudioProcessor::getName() const
-{
-    return JucePlugin_Name;
-}
-
-bool FdnReverbAudioProcessor::acceptsMidi() const
-{
-   #if JucePlugin_WantsMidiInput
-    return true;
-   #else
-    return false;
-   #endif
-}
-
-bool FdnReverbAudioProcessor::producesMidi() const
-{
-   #if JucePlugin_ProducesMidiOutput
-    return true;
-   #else
-    return false;
-   #endif
-}
-
-double FdnReverbAudioProcessor::getTailLengthSeconds() const
-{
-    return 10.0;
-}
-
 int FdnReverbAudioProcessor::getNumPrograms()
 {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
@@ -176,14 +98,37 @@ void FdnReverbAudioProcessor::changeProgramName (int index, const String& newNam
 
 void FdnReverbAudioProcessor::parameterChanged (const String & parameterID, float newValue)
 {
-    if (parameterID == "delayLength")
-        fdn.setDelayLength (*delayLength);
-    else if (parameterID == "revTime")
+	if (parameterID == "delayLength")
+	{
+		fdn.setDelayLength(*delayLength);
+		fdnFade.setDelayLength(*delayLength);
+
+	}
+	else if (parameterID == "revTime")
         fdn.setT60InSeconds (*revTime);
+	else if (parameterID == "fadeInTime")
+		fdnFade.setT60InSeconds(*fadeInTime);
     else if (parameterID == "dryWet")
         fdn.setDryWet (*wet);
-//    else if (parameterID == "fdnSize")
-//        fdn.setFdnSize(*fdnSize >= 0.5f ? FeedbackDelayNetwork::big : FeedbackDelayNetwork::small);
+    else if (parameterID == "fdnSize")
+    {
+        FeedbackDelayNetwork::FdnSize size {FeedbackDelayNetwork::FdnSize::big};
+        if (newValue == 0.0f)
+            size = FeedbackDelayNetwork::FdnSize::tiny;
+        else if (newValue == 1.0f)
+            size = FeedbackDelayNetwork::FdnSize::small;
+
+        fdn.setFdnSize (size);
+        fdnFade.setFdnSize (size);
+
+        ProcessSpec spec;
+        spec.sampleRate = getSampleRate();
+        spec.maximumBlockSize = getBlockSize();
+        spec.numChannels = 64;
+        fdn.prepare (spec);
+        fdnFade.prepare(spec);
+
+    }
     else
         {
             updateFilterParameters();
@@ -204,18 +149,24 @@ void FdnReverbAudioProcessor::updateFilterParameters()
     highShelf.linearGain = Decibels::decibelsToGain(*highGain);
 
     fdn.setFilterParameter (lowShelf, highShelf);
+	fdnFade.setFilterParameter(lowShelf, highShelf);
 }
 //==============================================================================
 void FdnReverbAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     updateFilterParameters();
 
+	copyBuffer.setSize(64, samplesPerBlock);
+	copyBuffer.clear();
+
     ProcessSpec spec;
     spec.sampleRate = sampleRate;
     spec.maximumBlockSize = samplesPerBlock;
     spec.numChannels = 64;
     fdn.prepare (spec);
-    maxPossibleChannels = getTotalNumInputChannels();
+	fdnFade.prepare(spec);
+
+	maxPossibleChannels = getTotalNumInputChannels();
 }
 
 //------------------------------------------------------------------------------
@@ -229,34 +180,46 @@ void FdnReverbAudioProcessor::releaseResources()
 void FdnReverbAudioProcessor::reset()
 {
     fdn.reset();
+	fdnFade.reset();
 }
-
-//------------------------------------------------------------------------------
-#ifndef JucePlugin_PreferredChannelConfigurations
-bool FdnReverbAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    return true;
-}
-#endif
 
 //------------------------------------------------------------------------------
 void FdnReverbAudioProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midiMessages)
 {
-    dsp::AudioBlock<float> block (buffer);
+	const int nChannels = buffer.getNumChannels();
+	const int nSamples = buffer.getNumSamples();
+	
+	// make copy of input data
+	if (*fadeInTime != 0.0f)
+	{
+		for (int i = 0; i < nChannels; i++)
+		{
+			copyBuffer.copyFrom(i, 0, buffer, i, 0, nSamples);
+		}
+
+		dsp::AudioBlock<float> blockFade(copyBuffer.getArrayOfWritePointers(), nChannels, nSamples);
+		fdnFade.process(dsp::ProcessContextReplacing<float>(blockFade));
+	}
+	dsp::AudioBlock<float> block (buffer);
     fdn.process (dsp::ProcessContextReplacing<float> (block));
+
+	if (*fadeInTime != 0.0f)
+	{
+		for (int i = 0; i < nChannels; i++)
+		{
+			buffer.addFrom(i, 0, copyBuffer, i, 0, nSamples, -*wet);
+		}
+	}
+
+    auto fdnSize = fdn.getFdnSize();
+    if (fdnSize < nChannels)
+    {
+        for (int ch = fdnSize; ch < nChannels; ++ch)
+            buffer.clear (ch, 0, nSamples);
+    }
 }
 
-//------------------------------------------------------------------------------
-void FdnReverbAudioProcessor::setNetworkOrder (int order)
-{
-//    FeedbackDelayNetwork::FdnSize size;
-//    if (order == 64)
-//        size = FeedbackDelayNetwork::FdnSize::big;
-//    else
-//        size = FeedbackDelayNetwork::FdnSize::small;
-//
-//    fdn.setFdnSize (size);
-}
+
 
 //------------------------------------------------------------------------------
 void FdnReverbAudioProcessor::setFreezeMode (bool freezeState)
@@ -305,40 +268,77 @@ void FdnReverbAudioProcessor::setStateInformation (const void *data, int sizeInB
 
 
 //==============================================================================
-pointer_sized_int FdnReverbAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                     pointer_sized_int value, void* ptr, float opt)
+std::vector<std::unique_ptr<RangedAudioParameter>> FdnReverbAudioProcessor::createParameterLayout()
 {
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
+    // add your audio parameters here
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
 
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
 
-//==============================================================================
-void FdnReverbAudioProcessor::oscMessageReceived (const OSCMessage &message)
-{
-    String prefix ("/" + String(JucePlugin_Name));
-    if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("delayLength", "Room Size", "",
+                                     NormalisableRange<float> (1.0f, 30.0f, 1.0f), 20.0f,
+                                     [](float value) {return String (value, 0);},
+                                     nullptr));
 
-    OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("revTime", "Reverberation Time", "s",
+                                     NormalisableRange<float> (0.1f, 9.0f, 0.1f), 5.f,
+                                     [](float value) {return String (value, 1);},
+                                     nullptr));
 
-    oscParams.processOSCMessage (msg);
-}
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lowCutoff", "Lows Cutoff Frequency", "Hz",
+                                     NormalisableRange<float> (20.f, 20000.f, 1.f, 0.2f), 100.f,
+                                     [](float value) {return String (value, 0);},
+                                     nullptr));
 
-void FdnReverbAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
-{
-    for (int i = 0; i < bundle.size(); ++i)
-    {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
-    }
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lowQ", "Lows Q Factor", "",
+                                     NormalisableRange<float> (0.01f, 0.9f, 0.01f), 0.5f,
+                                     [](float value) {return String (value, 2);},
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lowGain",
+                                     "Lows Gain", "dB/s",
+                                     NormalisableRange<float> (-80.0f, 6.0, 0.1f), 1.f,
+                                     [](float value) {return String (value, 1);},
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("highCutoff", "Highs Cutoff Frequency", "Hz",
+                                     NormalisableRange<float> (20.f, 20000.f, 1.f, 0.2f), 2000.f,
+                                     [](float value) {return String (value, 0);},
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("highQ", "Highs Q Factor", "",
+                                     NormalisableRange<float> (0.01f, 0.9f, 0.01f), 0.5f,
+                                     [](float value) {return String (value, 2);},
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("highGain",
+                                     "Highs Gain", "dB/s",
+                                     NormalisableRange<float> (-80.0f, 4.0f, 0.1f), -10.f,
+                                     [](float value) {return String (value, 1);},
+                                     nullptr));
+    
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("dryWet", "Dry/Wet", "",
+                                     NormalisableRange<float> (0.f, 1.f, 0.01f), 0.5f,
+                                     [](float value) {return String (value, 2);},
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("fadeInTime", "Fade-in Time", "s",
+                                     NormalisableRange<float> (0.0f, 9.0f, 0.01f), 0.f,
+                                     [](float value) {return String(value, 2);},
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("fdnSize", "Fdn Size (internal)", "",
+                                     NormalisableRange<float> (0.0f, 2.0f, 1.0f), 2.0f,
+                                     [](float value) {
+                                         if (value == 0.0f)
+                                             return "16";
+                                         else if (value == 1.0f)
+                                             return "32";
+                                         else
+                                             return "64";
+                                     },
+                                     nullptr));
+
+    return params;
 }
 
 //==============================================================================

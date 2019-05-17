@@ -24,148 +24,20 @@
 
 //==============================================================================
 RoomEncoderAudioProcessor::RoomEncoderAudioProcessor()
+: AudioProcessorBase (
 #ifndef JucePlugin_PreferredChannelConfigurations
-: AudioProcessor (BusesProperties()
+                  BusesProperties()
 #if ! JucePlugin_IsMidiEffect
 #if ! JucePlugin_IsSynth
                   .withInput  ("Input",  AudioChannelSet::discreteChannels(64), true)
 #endif
                   .withOutput ("Output", AudioChannelSet::discreteChannels(64), true)
 #endif
-                  ),
+                  ,
 #endif
-parameters (*this, nullptr), oscParams (parameters)
+createParameterLayout())
 {
-    oscParams.createAndAddParameter ("directivityOrderSetting", "Input Directivity Order", "",
-                                      NormalisableRange<float> (0.0f, 8.0f, 1.0f), 1.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f && value < 1.5f) return "0th";
-                                          else if (value >= 1.5f && value < 2.5f) return "1st";
-                                          else if (value >= 2.5f && value < 3.5f) return "2nd";
-                                          else if (value >= 3.5f && value < 4.5f) return "3rd";
-                                          else if (value >= 4.5f && value < 5.5f) return "4th";
-                                          else if (value >= 5.5f && value < 6.5f) return "5th";
-                                          else if (value >= 6.5f && value < 7.5f) return "6th";
-                                          else if (value >= 7.5f) return "7th";
-                                          else return "Auto"; },
-                                      nullptr);
-    oscParams.createAndAddParameter ("inputIsSN3D", "Input Directivity Normalization", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) { if (value >= 0.5f ) return "SN3D";
-                                          else return "N3D"; },
-                                      nullptr);
-
-    oscParams.createAndAddParameter ("orderSetting", "Output Ambisonics Order", "",
-                                      NormalisableRange<float> (0.0f, 8.0f, 1.0f), 0.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f && value < 1.5f) return "0th";
-                                          else if (value >= 1.5f && value < 2.5f) return "1st";
-                                          else if (value >= 2.5f && value < 3.5f) return "2nd";
-                                          else if (value >= 3.5f && value < 4.5f) return "3rd";
-                                          else if (value >= 4.5f && value < 5.5f) return "4th";
-                                          else if (value >= 5.5f && value < 6.5f) return "5th";
-                                          else if (value >= 6.5f && value < 7.5f) return "6th";
-                                          else if (value >= 7.5f) return "7th";
-                                          else return "Auto"; },
-                                      nullptr);
-    oscParams.createAndAddParameter ("useSN3D", "Normalization", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) { if (value >= 0.5f ) return "SN3D";
-                                          else return "N3D"; },
-                                      nullptr);
-
-    oscParams.createAndAddParameter ("roomX", "room size x", "m",
-                                     NormalisableRange<float> (1.0f, 30.0f, 0.01f), 10.0f,
-                                     [](float value) { return String(value, 2); }, nullptr);
-    oscParams.createAndAddParameter ("roomY", "room size y", "m",
-                                     NormalisableRange<float> (1.0f, 30.0f, 0.01f), 11.0f,
-                                     [](float value) { return String(value, 2); }, nullptr);
-    oscParams.createAndAddParameter ("roomZ", "room size z", "m",
-                                     NormalisableRange<float> (1.0f, 20.0f, 0.01f), 7.0f,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParams.createAndAddParameter ("sourceX", "source position x", "m",
-                                     NormalisableRange<float> (-15.0f, 15.0f, 0.001f), 1.0f,
-                                     [](float value) { return String(value, 3); }, nullptr);
-    oscParams.createAndAddParameter ("sourceY", "source position y", "m",
-                                     NormalisableRange<float> (-15.0f, 15.0f, 0.001f), 1.0f,
-                                     [](float value) { return String(value, 3); }, nullptr);
-    oscParams.createAndAddParameter ("sourceZ", "source position z", "m",
-                                     NormalisableRange<float> (-10.0f, 10.0f, 0.001f), -1.0f,
-                                     [](float value) { return String(value, 3); }, nullptr);
-
-    oscParams.createAndAddParameter ("listenerX", "listener position x", "m",
-                                     NormalisableRange<float> (-15.0f, 15.0f, 0.001f), -1.0f,
-                                     [](float value) { return String(value, 3); }, nullptr);
-    oscParams.createAndAddParameter ("listenerY", "listener position y", "m",
-                                     NormalisableRange<float> (-15.0f, 15.0f, 0.001f), -1.0f,
-                                     [](float value) { return String(value, 3); }, nullptr);
-    oscParams.createAndAddParameter ("listenerZ", "listener position z", "m",
-                                     NormalisableRange<float> (-10.0f, 10.0f, 0.001f), -1.0f,
-                                     [](float value) { return String(value, 3); }, nullptr);
-
-    oscParams.createAndAddParameter ("numRefl", "number of reflections", "",
-                                     NormalisableRange<float> (0.0f, nImgSrc-1, 1.0f), 33.0f,
-                                     [](float value) { return String((int) value); }, nullptr);
-
-    oscParams.createAndAddParameter ("lowShelfFreq", "LowShelf Frequency", "Hz",
-                                     NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2f), 100.0,
-                                     [](float value) { return String((int) value); }, nullptr);
-    oscParams.createAndAddParameter ("lowShelfGain", "LowShelf Gain", "dB",
-                                     NormalisableRange<float> (-15.0f, 5.0f, 0.1f), -5.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-
-    oscParams.createAndAddParameter ("highShelfFreq", "HighShelf Frequency", "Hz",
-                                     NormalisableRange<float> (20., 20000.0f, 1.0f, 0.2f), 8000.0,
-                                     [](float value) { return String((int) value); }, nullptr);
-    oscParams.createAndAddParameter ("highShelfGain", "HighShelf Gain", "dB",
-                                     NormalisableRange<float> (-15.0f, 5.0f, 0.1f), -5.0f,
-                                     [](float value) { return String(value, 1); }, nullptr);
-
-    oscParams.createAndAddParameter ("reflCoeff", "Reflection Coefficient", "dB",
-                                     NormalisableRange<float> (-15.0f, 0.0f, 0.01f), -1.0f,
-                                     [](float value) { return String(value, 2); }, nullptr);
-
-    oscParams.createAndAddParameter ("syncChannel", "Synchronize to Channel", "",
-                                      NormalisableRange<float> (0.0f, 4.0f, 1.0f), 0.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f && value < 1.5f) return "Channel 1";
-                                          else if (value >= 1.5f && value < 2.5f) return "Channel 2";
-                                          else if (value >= 2.5f && value < 3.5f) return "Channel 3";
-                                          else if (value >= 3.5f) return "Channel 4";
-                                          else return "None"; },
-                                      nullptr);
-
-    oscParams.createAndAddParameter ("syncRoomSize", "Synchronize Room Dimensions", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f) return "YES";
-                                          else return "NO"; },
-                                      nullptr);
-
-    oscParams.createAndAddParameter ("syncReflection", "Synchronize Reflection Properties", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f) return "YES";
-                                          else return "NO"; },
-                                      nullptr);
-
-    oscParams.createAndAddParameter ("syncListener", "Synchronize Listener Position", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f) return "YES";
-                                          else return "NO"; },
-                                      nullptr);
-
-    oscParams.createAndAddParameter ("renderDirectPath", "Render Direct Path", "",
-                                      NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
-                                      [](float value) {
-                                          if (value >= 0.5f) return "YES";
-                                          else return "NO"; },
-                                      nullptr);
-
-
-    parameters.state = ValueTree (Identifier ("RoomEncoder"));
+    initializeReflectionList();
 
     directivityOrderSetting = parameters.getRawParameterValue ("directivityOrderSetting");
     inputIsSN3D = parameters.getRawParameterValue ("inputIsSN3D");
@@ -191,11 +63,20 @@ parameters (*this, nullptr), oscParams (parameters)
     syncListener = parameters.getRawParameterValue ("syncListener");
 
     renderDirectPath = parameters.getRawParameterValue ("renderDirectPath");
+    directPathZeroDelay = parameters.getRawParameterValue ("directPathZeroDelay");
+    directPathUnityGain = parameters.getRawParameterValue ("directPathUnityGain");
 
     lowShelfFreq = parameters.getRawParameterValue ("lowShelfFreq");
     lowShelfGain = parameters.getRawParameterValue ("lowShelfGain");
     highShelfFreq = parameters.getRawParameterValue ("highShelfFreq");
     highShelfGain = parameters.getRawParameterValue ("highShelfGain");
+
+    wallAttenuationFront = parameters.getRawParameterValue ("wallAttenuationFront");
+    wallAttenuationBack = parameters.getRawParameterValue ("wallAttenuationBack");
+    wallAttenuationLeft = parameters.getRawParameterValue ("wallAttenuationLeft");
+    wallAttenuationRight = parameters.getRawParameterValue ("wallAttenuationRight");
+    wallAttenuationCeiling = parameters.getRawParameterValue ("wallAttenuationCeiling");
+    wallAttenuationFloor = parameters.getRawParameterValue ("wallAttenuationFloor");
 
     parameters.addParameterListener ("directivityOrderSetting", this);
     parameters.addParameterListener ("orderSetting", this);
@@ -215,9 +96,13 @@ parameters (*this, nullptr), oscParams (parameters)
     parameters.addParameterListener ("roomY", this);
     parameters.addParameterListener ("roomZ", this);
 
-    t = *roomX;
-    b = *roomY;
-    h = *roomZ;
+    parameters.addParameterListener ("wallAttenuationFront", this);
+    parameters.addParameterListener ("wallAttenuationBack", this);
+    parameters.addParameterListener ("wallAttenuationLeft", this);
+    parameters.addParameterListener ("wallAttenuationRight", this);
+    parameters.addParameterListener ("wallAttenuationCeiling", this);
+    parameters.addParameterListener ("wallAttenuationFloor", this);
+
 
     _numRefl = 0;
 
@@ -248,8 +133,6 @@ parameters (*this, nullptr), oscParams (parameters)
     }
 
     startTimer(50);
-
-    oscReceiver.addListener (this);
 }
 
 RoomEncoderAudioProcessor::~RoomEncoderAudioProcessor()
@@ -257,34 +140,79 @@ RoomEncoderAudioProcessor::~RoomEncoderAudioProcessor()
 }
 
 //==============================================================================
-const String RoomEncoderAudioProcessor::getName() const
+void RoomEncoderAudioProcessor::initializeReflectionList()
 {
-    return JucePlugin_Name;
+    reflectionList.clear(); // just to be save
+
+    for (int i = 0; i < nImgSrc; ++i)
+    {
+        const int x = reflList[i][0];
+        const int y = reflList[i][1];
+        const int z = reflList[i][2];
+        const int order = reflList[i][3];
+
+
+        int xPosRefl = 0;
+        int xNegRefl = 0;
+        int yPosRefl = 0;
+        int yNegRefl = 0;
+        int zPosRefl = 0;
+        int zNegRefl = 0;
+
+        for (int i = x; i != 0;)
+        {
+            if (i > 0)
+            {
+                --i;
+                ++xPosRefl;
+            }
+            else
+            {
+                ++i;
+                ++xNegRefl;
+            }
+
+            i *= -1;
+        }
+
+        for (int i = y; i != 0;)
+        {
+            if (i > 0)
+            {
+                --i;
+                ++yPosRefl;
+            }
+            else
+            {
+                ++i;
+                ++yNegRefl;
+            }
+
+            i *= -1;
+        }
+
+        for (int i = z; i != 0;)
+        {
+            if (i > 0)
+            {
+                --i;
+                ++zPosRefl;
+            }
+            else
+            {
+                ++i;
+                ++zNegRefl;
+            }
+
+            i *= -1;
+        }
+
+        reflectionList.add (new ReflectionProperty {x, y, z, order, xPosRefl, xNegRefl, yPosRefl, yNegRefl, zPosRefl, zNegRefl});
+//        DBG (xPosRefl << " " << xNegRefl << " " << yPosRefl << " " << yNegRefl << " " << zPosRefl << " " << zNegRefl);
+    }
 }
 
-bool RoomEncoderAudioProcessor::acceptsMidi() const
-{
-#if JucePlugin_WantsMidiInput
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool RoomEncoderAudioProcessor::producesMidi() const
-{
-#if JucePlugin_ProducesMidiOutput
-    return true;
-#else
-    return false;
-#endif
-}
-
-double RoomEncoderAudioProcessor::getTailLengthSeconds() const
-{
-    return 0.0;
-}
-
+//==============================================================================
 int RoomEncoderAudioProcessor::getNumPrograms()
 {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
@@ -319,7 +247,6 @@ void RoomEncoderAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     readOffset = 0;
     bufferReadIdx = 0;
 
-
     interleavedData.clear();
 
     for (int i = 0; i<16; ++i)
@@ -337,18 +264,35 @@ void RoomEncoderAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     zero.clear();
 
     updateFv = true;
+
+    const float rX = *roomX;
+    const float rY = *roomY;
+    const float rZ = *roomZ;
+
+    const float rXHalfBound = rX / 2 - 0.1f;
+    const float rYHalfBound = rY / 2 - 0.1f;
+    const float rZHalfBound = rZ / 2 - 0.1f;
+
+    sourcePos = Vector3D<float> (jlimit (-rXHalfBound, rXHalfBound, *sourceX),
+                                 jlimit (-rYHalfBound, rYHalfBound, *sourceY),
+                                 jlimit (-rZHalfBound, rZHalfBound, *sourceZ));
+
+
+    listenerPos = Vector3D<float> (jlimit (-rXHalfBound, rXHalfBound, *listenerX),
+                                   jlimit (-rYHalfBound, rYHalfBound, *listenerY),
+                                   jlimit (-rZHalfBound, rZHalfBound, *listenerZ));
+
+    calculateImageSourcePositions (rX, rY, rZ);
+
+    for (int q = 0; q < nImgSrc; ++q)
+        oldDelay[q] = mRadius[q] * dist2smpls;
+
+    updateFilterCoefficients (sampleRate);
 }
 
 void RoomEncoderAudioProcessor::releaseResources()
 {
 }
-
-#ifndef JucePlugin_PreferredChannelConfigurations
-bool RoomEncoderAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    return true;
-}
-#endif
 
 
 void RoomEncoderAudioProcessor::parameterChanged (const String &parameterID, float newValue)
@@ -366,7 +310,7 @@ void RoomEncoderAudioProcessor::parameterChanged (const String &parameterID, flo
 
     if (*syncChannel >= 0.5f && !readingSharedParams)
     {
-        int ch = (int) *syncChannel;
+        const int ch = (int) *syncChannel - 1;
         RoomParams& roomParam = sharedParams.get().rooms.getReference(ch);
 
         bool sRoom(*syncRoomSize>=0.5f);
@@ -389,7 +333,10 @@ void RoomEncoderAudioProcessor::parameterChanged (const String &parameterID, flo
         }
         else if (sReflections && (parameterID == "reflCoeff" || parameterID == "numRefl" ||
                                   parameterID == "lowShelfFreq" || parameterID == "lowShelfGain" ||
-                                  parameterID == "highShelfFreq" || parameterID == "highShelfGain"))
+                                  parameterID == "highShelfFreq" || parameterID == "highShelfGain" ||
+                                  parameterID == "wallAttenuationFront" || parameterID == "wallAttenuationBack" ||
+                                  parameterID == "wallAttenuationLeft" || parameterID == "wallAttenuationRight" ||
+                                  parameterID == "wallAttenuationCeiling" || parameterID == "wallAttenuationFloor"))
         {
             roomParam.reflCoeff = *reflCoeff;
             roomParam.numRefl = *numRefl;
@@ -397,6 +344,12 @@ void RoomEncoderAudioProcessor::parameterChanged (const String &parameterID, flo
             roomParam.lowShelfGain = *lowShelfGain;
             roomParam.highShelfFreq = *highShelfFreq;
             roomParam.highShelfGain = *highShelfGain;
+            roomParam.wallAttenuationFront = *wallAttenuationFront;
+            roomParam.wallAttenuationBack = *wallAttenuationBack;
+            roomParam.wallAttenuationLeft = *wallAttenuationLeft;
+            roomParam.wallAttenuationRight = *wallAttenuationRight;
+            roomParam.wallAttenuationCeiling = *wallAttenuationCeiling;
+            roomParam.wallAttenuationFloor = *wallAttenuationFloor;
 
             roomParam.validReflectionData = true;
         }
@@ -404,12 +357,39 @@ void RoomEncoderAudioProcessor::parameterChanged (const String &parameterID, flo
     }
 }
 
-void RoomEncoderAudioProcessor::updateFilterCoefficients(double sampleRate) {
-    *lowShelfCoefficients = *IIR::Coefficients<float>::makeLowShelf(sampleRate, *lowShelfFreq, 0.707f, Decibels::decibelsToGain(*lowShelfGain));
-    *highShelfCoefficients = *IIR::Coefficients<float>::makeHighShelf(sampleRate, *highShelfFreq, 0.707f, Decibels::decibelsToGain(*highShelfGain));
-    userChangedFilterSettings = false;
+void RoomEncoderAudioProcessor::updateFilterCoefficients (double sampleRate)
+{
+    const auto lowFreq = jmin (static_cast<float> (0.5 * sampleRate), *lowShelfFreq);
+    *lowShelfCoefficients = *IIR::Coefficients<float>::makeLowShelf (sampleRate, lowFreq, 0.707f, Decibels::decibelsToGain (*lowShelfGain));
 
+    const auto highFreq = jmin (static_cast<float> (0.5 * sampleRate), *highShelfFreq);
+    *highShelfCoefficients = *IIR::Coefficients<float>::makeHighShelf (sampleRate, highFreq, 0.707f, Decibels::decibelsToGain (*highShelfGain));
+
+    userChangedFilterSettings = false;
     updateFv = true;
+}
+
+void RoomEncoderAudioProcessor::calculateImageSourcePositions (const float t, const float b, const float h)
+{
+    for (int q = 0; q < nImgSrc; ++q)
+    {
+        const int m = reflectionList[q]->x;
+        const int n = reflectionList[q]->y;
+        const int o = reflectionList[q]->z;
+        mx[q] = m * t + mSig[m&1] * sourcePos.x - listenerPos.x;
+        my[q] = n * b + mSig[n&1] * sourcePos.y - listenerPos.y;
+        mz[q] = o * h + mSig[o&1] * sourcePos.z - listenerPos.z;
+
+        mRadius[q] = sqrt (mx[q] * mx[q] + my[q] * my[q]+ mz[q] * mz[q]);
+        mx[q] /= mRadius[q];
+        my[q] /= mRadius[q];
+        mz[q] /= mRadius[q];
+
+        jassert (mRadius[q] >= mRadius[0]);
+        smx[q] = -mSig[m & 1] * mx[q];
+        smy[q] = -mSig[n & 1] * my[q];
+        smz[q] = -mSig[o & 1] * mz[q];
+    }
 }
 
 void RoomEncoderAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
@@ -433,6 +413,8 @@ void RoomEncoderAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuf
     const float* pBufferRead = buffer.getReadPointer(0);
 
     const int nSIMDFilters = 1 + (maxNChIn-1)/IIRfloat_elements();
+
+    const auto delayBufferWritePtrArray = delayBuffer.getArrayOfWritePointers();
 
     // update iir filter coefficients
     if (userChangedFilterSettings) updateFilterCoefficients(sampleRate);
@@ -463,7 +445,7 @@ void RoomEncoderAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuf
         size_t ch;
         for (ch = 0; ch < partial; ++ch)
         {
-            addr[ch] = buffer.getReadPointer(i * IIRfloat_elements() + ch);
+            addr[ch] = buffer.getReadPointer(i * static_cast<int> (IIRfloat_elements() + ch));
         }
         for (; ch < IIRfloat_elements(); ++ch)
         {
@@ -490,82 +472,85 @@ void RoomEncoderAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuf
         }
     }
 
-    // ======================================== LIMIT MOVING SPEED OF SOURCE AND LISTENER
-    float maxDist = 30.0 / sampleRate * L; // 30 meters per second
+    const float rX = *roomX;
+    const float rY = *roomY;
+    const float rZ = *roomZ;
+
+    const float rXHalfBound = rX / 2 - 0.1f;
+    const float rYHalfBound = rY / 2 - 0.1f;
+    const float rZHalfBound = rZ / 2 - 0.1f;
+    //===== LIMIT MOVING SPEED OF SOURCE AND LISTENER ===============================
+    const float maxDist = 30.0f / sampleRate * L; // 30 meters per second
     {
-        Vector3D<float> posDiff;
-        float posDiffLength;
-        posDiff = Vector3D<float>(*sourceX, *sourceY, *sourceZ) - sourcePos;
-        posDiffLength = posDiff.length();
+        const Vector3D<float> targetSourcePos (*sourceX, *sourceY, *sourceZ);
+        const auto sourcePosDiff = targetSourcePos - sourcePos;
+        const float sourcePosDiffLength = sourcePosDiff.length();
 
-        if (posDiffLength > maxDist)
-        {
-            posDiff *= maxDist/posDiffLength;
-            sourcePos += posDiff;
-        }
+        if (sourcePosDiffLength > maxDist)
+            sourcePos += sourcePosDiff * maxDist / sourcePosDiffLength;
         else
-        {
-            sourcePos = Vector3D<float>(*sourceX, *sourceY, *sourceZ);
-        }
+            sourcePos = targetSourcePos;
 
-        posDiff = Vector3D<float>(*listenerX, *listenerY, *listenerZ) - listenerPos;
-        posDiffLength = posDiff.length();
+        sourcePos = Vector3D<float> (jlimit (-rXHalfBound, rXHalfBound, sourcePos.x),
+                                     jlimit (-rYHalfBound, rYHalfBound, sourcePos.y),
+                                     jlimit (-rZHalfBound, rZHalfBound, sourcePos.z));
 
-        if (posDiffLength > maxDist)
-        {
-            posDiff *= maxDist/posDiffLength;
-            listenerPos += posDiff;
-        }
+
+        const Vector3D<float> listenerSourcePos (*listenerX, *listenerY, *listenerZ);
+        const auto listenerPosDiff = listenerSourcePos - listenerPos;
+        const float listenerPosDiffLength = listenerPosDiff.length();
+
+        if (listenerPosDiffLength > maxDist)
+            listenerPos += listenerPosDiff * maxDist / listenerPosDiffLength;
         else
-        {
-            listenerPos = Vector3D<float>(*listenerX, *listenerY, *listenerZ);
-        }
+            listenerPos = listenerSourcePos;
+
+        listenerPos = Vector3D<float> (jlimit (-rXHalfBound, rXHalfBound, listenerPos.x),
+                                       jlimit (-rYHalfBound, rYHalfBound, listenerPos.y),
+                                       jlimit (-rZHalfBound, rZHalfBound, listenerPos.z));
     }
 
-    // prevent division by zero when source is as listener's position
-    if ((listenerPos-sourcePos).lengthSquared() < 0.0001) {sourcePos = listenerPos + Vector3D<float>(0.01f, 0.0f, 0.0f); }
 
+    const bool doRenderDirectPath = *renderDirectPath > 0.5f;
+    if (doRenderDirectPath)
+    {
+        // prevent division by zero when source is as listener's position
+        auto difPos = sourcePos - listenerPos;
+        const auto length = difPos.length();
+        if (length == 0.0)
+            sourcePos = listenerPos - sourcePos * 0.1f / sourcePos.length(); //Vector3D<float> (0.1f, 0.0f, 0.0f);
+        else if (length < 0.1)
+            sourcePos = listenerPos + difPos * 0.1f / length;
+    }
 
     float* pMonoBufferWrite = monoBuffer.getWritePointer(0);
 
-    t = *roomX;
-    b = *roomY;
-    h = *roomZ;
-
-    for (int q = 0; q<nImgSrc; ++q) //process all, because we can (and it avoids artefacts when adding img sources)
-    {
-        int m = reflList[q][0];
-        int n = reflList[q][1];
-        int o = reflList[q][2];
-        mx[q] = m*t + mSig[m&1]*sourcePos.x - listenerPos.x;
-        my[q] = n*b + mSig[n&1]*sourcePos.y - listenerPos.y;
-        mz[q] = o*h + mSig[o&1]*sourcePos.z - listenerPos.z;
-
-        mRadius[q] = sqrt(mx[q]*mx[q] + my[q]*my[q]+ mz[q]*mz[q]);
-        mx[q] /= mRadius[q];
-        my[q] /= mRadius[q];
-        mz[q] /= mRadius[q];
-
-        smx[q] = - mSig[m&1] * mx[q];
-        smy[q] = - mSig[n&1] * my[q];
-        smz[q] = - mSig[o&1] * mz[q];
-    }
+    calculateImageSourcePositions (rX, rY, rZ);
 
 
     for (int q=0; q<workingNumRefl+1; ++q) {
         if (q == 1) {
             for (int i = 0; i<nSIMDFilters; ++i)
             {
-                ProcessContextReplacing<IIRfloat> context (*interleavedData[i]);
-                lowShelfArray[i]->process(context);
-                highShelfArray[i]->process(context);
+                const SIMDRegister<float>* chPtr[1];
+                chPtr[0] = interleavedData[i]->getChannelPointer (0);
+                AudioBlock<SIMDRegister<float>> ab (const_cast<SIMDRegister<float>**> (chPtr), 1, L);
+                ProcessContextReplacing<SIMDRegister<float>> context (ab);
+
+                lowShelfArray[i]->process (context);
+                highShelfArray[i]->process (context);
             }
         }
         if (q == 7) {
             for (int i = 0; i<nSIMDFilters; ++i)
             {
-                lowShelfArray2[i]->process(ProcessContextReplacing<IIRfloat> (*interleavedData[i]));
-                highShelfArray2[i]->process(ProcessContextReplacing<IIRfloat> (*interleavedData[i]));
+                const SIMDRegister<float>* chPtr[1];
+                chPtr[0] = interleavedData[i]->getChannelPointer (0);
+                AudioBlock<SIMDRegister<float>> ab (const_cast<SIMDRegister<float>**> (chPtr), 1, L);
+                ProcessContextReplacing<SIMDRegister<float>> context (ab);
+
+                lowShelfArray2[i]->process (context);
+                highShelfArray2[i]->process (context);
             }
         }
 
@@ -620,16 +605,16 @@ void RoomEncoderAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuf
         }
 
         // ============================================
-
+        double delayOffset = *directPathZeroDelay > 0.5f ? mRadius[0] * dist2smpls : 0.0;
         double delay, delayStep;
         int firstIdx, copyL;
-        delay = mRadius[q]*dist2smpls; // dist2smpls also contains factor 128 for LUT
+        delay = mRadius[q]*dist2smpls - delayOffset; // dist2smpls also contains factor 128 for LUT
         delayStep = (delay - oldDelay[q])*oneOverL;
 
         //calculate firstIdx and copyL
         int startIdx = ((int)oldDelay[q])>>interpShift;
         int stopIdx = L-1 + (((int)(oldDelay[q] + delayStep * L-1))>>interpShift); // ((int)(startIdx + delayStep * L-1))>>7
-        firstIdx = jmin(startIdx, stopIdx) - interpOffset;
+        firstIdx = jmin (startIdx, stopIdx);
         copyL = abs(stopIdx-startIdx) + interpLength;
 
         monoBuffer.clear(0,firstIdx, copyL); //TODO: optimization idea: resample input to match delay stretching
@@ -648,7 +633,7 @@ void RoomEncoderAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuf
 
             int interpCoeffIdx = delayInt&interpMask;
             delayInt = delayInt>>interpShift;
-            int idx = delayInt-interpOffset;
+            int idx = delayInt;
 
 
             float* dest = tempWritePtr++ + idx;
@@ -691,16 +676,31 @@ void RoomEncoderAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuf
         else
             FloatVectorOperations::clear(SHcoeffs, 64);
 
-        float gain = powReflCoeff[reflList[q][3]]/mRadius[q];
+        float gain = powReflCoeff[reflectionList[q]->order] / mRadius[q];
+        if (*directPathUnityGain > 0.5f)
+            gain *= mRadius[0];
+
+        // additional wall attenuations
+        float extraAttenuationInDb = 0.0f;
+        auto reflProp = *reflectionList[q];
+        extraAttenuationInDb += reflProp.xPlusReflections * *wallAttenuationFront;
+        extraAttenuationInDb += reflProp.xMinusReflections * *wallAttenuationBack;
+        extraAttenuationInDb += reflProp.yPlusReflections * *wallAttenuationLeft;
+        extraAttenuationInDb += reflProp.yMinusReflections * *wallAttenuationRight;
+        extraAttenuationInDb += reflProp.zPlusReflections * *wallAttenuationCeiling;
+        extraAttenuationInDb += reflProp.zMinusReflections * *wallAttenuationFloor;
+        gain *= Decibels::decibelsToGain (extraAttenuationInDb);
 
         // direct path rendering
-        if (q == 0 && *renderDirectPath < 0.5f)
-            gain = 0.0f;
+        if (q == 0 && ! doRenderDirectPath)
+        {
+            allGains[0] = 0.0f;
+            continue;
+        }
 
         allGains[q] = gain; // for reflectionVisualizer
 
         FloatVectorOperations::multiply(SHcoeffs, gain, maxNChOut);
-        //FloatVectorOperations::multiply(SHcoeffs, mSig[reflList[q][3]&1]*gain, maxNChOut);
         FloatVectorOperations::subtract(SHcoeffsStep, SHcoeffs, SHcoeffsOld[q], maxNChOut);
         FloatVectorOperations::multiply(SHcoeffsStep, 1.0f/copyL, maxNChOut);
 
@@ -785,19 +785,31 @@ void RoomEncoderAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuf
     for (int q = workingNumRefl + 1; q < nImgSrc; ++q)
         oldDelay[q] = mRadius[q]*dist2smpls;
 
-    // Read from buffer
+    // ======= Read from delayBuffer and clear read content ==============
     buffer.clear();
+
+    const int blockSize1 = jmin (bufferSize - readOffset, L);
+
     for (int channel = 0; channel < maxNChOut; ++channel)
     {
-        buffer.copyFrom(channel, 0, delayBufferWritePtrArray[channel] + readOffset, L);
+        buffer.copyFrom(channel, 0, delayBufferWritePtrArray[channel] + readOffset, blockSize1);
+        delayBuffer.clear(channel, readOffset, blockSize1);
+    }
 
-        delayBuffer.clear(channel, readOffset, L);
+    const int numLeft = L - blockSize1;
+    if (numLeft > 0)
+    {
+        for (int channel = 0; channel < maxNChOut; ++channel)
+        {
+            buffer.copyFrom(channel, 0, delayBufferWritePtrArray[channel], numLeft);
+            delayBuffer.clear(channel, 0, numLeft);
+        }
     }
 
     _numRefl = currNumRefl;
 
     readOffset += L;
-    if (readOffset >= bufferSize) readOffset = 0;
+    if (readOffset >= bufferSize) readOffset -= bufferSize;
 
 }
 
@@ -839,7 +851,7 @@ void RoomEncoderAudioProcessor::timerCallback()
 {
     if (*syncChannel > 0.5f)
     {
-        int ch = (int) *syncChannel;
+        int ch = (int) *syncChannel - 1;
         bool sRoom(*syncRoomSize>=0.5f);
         bool sListener(*syncListener>=0.5f);
         bool sReflections(*syncReflection>=0.5f);
@@ -851,9 +863,9 @@ void RoomEncoderAudioProcessor::timerCallback()
         {
             if (roomParam.validRoomData) {
                 readingSharedParams = true;
-                parameters.getParameterAsValue("roomX").setValue(roomParam.roomX);
-                parameters.getParameterAsValue("roomY").setValue(roomParam.roomY);
-                parameters.getParameterAsValue("roomZ").setValue(roomParam.roomZ);
+                parameters.getParameter ("roomX")->setValueNotifyingHost (parameters.getParameterRange ("roomX").convertTo0to1 (roomParam.roomX));
+                parameters.getParameter ("roomY")->setValueNotifyingHost (parameters.getParameterRange ("roomY").convertTo0to1 (roomParam.roomY));
+                parameters.getParameter ("roomZ")->setValueNotifyingHost (parameters.getParameterRange ("roomZ").convertTo0to1 (roomParam.roomZ));
                 readingSharedParams = false;
             }
             else
@@ -868,9 +880,9 @@ void RoomEncoderAudioProcessor::timerCallback()
         {
             if (roomParam.validListenerData) {
                 readingSharedParams = true;
-                parameters.getParameterAsValue("listenerX").setValue(roomParam.listenerX);
-                parameters.getParameterAsValue("listenerY").setValue(roomParam.listenerY);
-                parameters.getParameterAsValue("listenerZ").setValue(roomParam.listenerZ);
+                parameters.getParameter ("listenerX")->setValueNotifyingHost (parameters.getParameterRange ("listenerX").convertTo0to1 (roomParam.listenerX));
+                parameters.getParameter ("listenerY")->setValueNotifyingHost (parameters.getParameterRange ("listenerY").convertTo0to1 (roomParam.listenerY));
+                parameters.getParameter ("listenerZ")->setValueNotifyingHost (parameters.getParameterRange ("listenerZ").convertTo0to1 (roomParam.listenerZ));
                 readingSharedParams = false;
             }
             else
@@ -885,12 +897,19 @@ void RoomEncoderAudioProcessor::timerCallback()
         {
             if (roomParam.validReflectionData) {
                 readingSharedParams = true;
-                parameters.getParameterAsValue("reflCoeff").setValue(roomParam.reflCoeff);
-                parameters.getParameterAsValue("numRefl").setValue(roomParam.numRefl);
-                parameters.getParameterAsValue("lowShelfFreq").setValue(roomParam.lowShelfFreq);
-                parameters.getParameterAsValue("lowShelfGain").setValue(roomParam.lowShelfGain);
-                parameters.getParameterAsValue("highShelfFreq").setValue(roomParam.highShelfFreq);
-                parameters.getParameterAsValue("highShelfGain").setValue(roomParam.highShelfGain);
+                parameters.getParameter ("reflCoeff")->setValueNotifyingHost (parameters.getParameterRange ("reflCoeff").convertTo0to1 (roomParam.reflCoeff));
+                parameters.getParameter ("numRefl")->setValueNotifyingHost (parameters.getParameterRange ("numRefl").convertTo0to1 (roomParam.numRefl));
+                parameters.getParameter ("lowShelfFreq")->setValueNotifyingHost (parameters.getParameterRange ("lowShelfFreq").convertTo0to1 (roomParam.lowShelfFreq));
+                parameters.getParameter ("lowShelfGain")->setValueNotifyingHost (parameters.getParameterRange ("lowShelfGain").convertTo0to1 (roomParam.lowShelfGain));
+                parameters.getParameter ("highShelfFreq")->setValueNotifyingHost (parameters.getParameterRange ("highShelfFreq").convertTo0to1 (roomParam.highShelfFreq));
+                parameters.getParameter ("highShelfGain")->setValueNotifyingHost (parameters.getParameterRange ("highShelfGain").convertTo0to1 (roomParam.highShelfGain));
+
+                parameters.getParameter ("wallAttenuationFront")->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationFront").convertTo0to1 (roomParam.wallAttenuationFront));
+                parameters.getParameter ("wallAttenuationBack")->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationBack").convertTo0to1 (roomParam.wallAttenuationBack));
+                parameters.getParameter ("wallAttenuationLeft")->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationLeft").convertTo0to1 (roomParam.wallAttenuationLeft));
+                parameters.getParameter ("wallAttenuationRight")->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationRight").convertTo0to1 (roomParam.wallAttenuationRight));
+                parameters.getParameter ("wallAttenuationCeiling")->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationCeiling").convertTo0to1 (roomParam.wallAttenuationCeiling));
+                parameters.getParameter ("wallAttenuationFloor")->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationFloor").convertTo0to1 (roomParam.wallAttenuationFloor));
                 readingSharedParams = false;
             }
             else
@@ -908,7 +927,8 @@ void RoomEncoderAudioProcessor::timerCallback()
 }
 
 
-void RoomEncoderAudioProcessor::updateBuffers() {
+void RoomEncoderAudioProcessor::updateBuffers()
+{
     DBG("IOHelper:  input size: " << input.getSize());
     DBG("IOHelper: output size: " << output.getSize());
 
@@ -923,7 +943,6 @@ void RoomEncoderAudioProcessor::updateBuffers() {
 
     delayBuffer.setSize(nChOut, bufferSize);
     delayBuffer.clear();
-    delayBufferWritePtrArray = delayBuffer.getArrayOfWritePointers();
 
     if (input.getSize() != input.getPreviousSize())
     {
@@ -935,40 +954,181 @@ void RoomEncoderAudioProcessor::updateBuffers() {
 }
 
 //==============================================================================
-pointer_sized_int RoomEncoderAudioProcessor::handleVstPluginCanDo (int32 index,
-                                                                     pointer_sized_int value, void* ptr, float opt)
+std::vector<std::unique_ptr<RangedAudioParameter>> RoomEncoderAudioProcessor::createParameterLayout()
 {
-    auto text = (const char*) ptr;
-    auto matches = [=](const char* s) { return strcmp (text, s) == 0; };
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
 
-    if (matches ("wantsChannelCountNotifications"))
-        return 1;
-    return 0;
-}
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("directivityOrderSetting", "Input Directivity Order", "",
+                                     NormalisableRange<float> (0.0f, 8.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f && value < 1.5f) return "0th";
+                                         else if (value >= 1.5f && value < 2.5f) return "1st";
+                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
+                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
+                                         else if (value >= 4.5f && value < 5.5f) return "4th";
+                                         else if (value >= 5.5f && value < 6.5f) return "5th";
+                                         else if (value >= 6.5f && value < 7.5f) return "6th";
+                                         else if (value >= 7.5f) return "7th";
+                                         else return "Auto"; },
+                                     nullptr));
 
-//==============================================================================
-void RoomEncoderAudioProcessor::oscMessageReceived (const OSCMessage &message)
-{
-    String prefix ("/" + String(JucePlugin_Name));
-    if (! message.getAddressPattern().toString().startsWith (prefix))
-        return;
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("inputIsSN3D", "Input Directivity Normalization", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) { if (value >= 0.5f ) return "SN3D";
+                                         else return "N3D"; },
+                                     nullptr));
 
-    OSCMessage msg (message);
-    msg.setAddressPattern (message.getAddressPattern().toString().substring(String(JucePlugin_Name).length() + 1));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("orderSetting", "Output Ambisonics Order", "",
+                                     NormalisableRange<float> (0.0f, 8.0f, 1.0f), 0.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f && value < 1.5f) return "0th";
+                                         else if (value >= 1.5f && value < 2.5f) return "1st";
+                                         else if (value >= 2.5f && value < 3.5f) return "2nd";
+                                         else if (value >= 3.5f && value < 4.5f) return "3rd";
+                                         else if (value >= 4.5f && value < 5.5f) return "4th";
+                                         else if (value >= 5.5f && value < 6.5f) return "5th";
+                                         else if (value >= 6.5f && value < 7.5f) return "6th";
+                                         else if (value >= 7.5f) return "7th";
+                                         else return "Auto"; },
+                                     nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("useSN3D", "Normalization", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) { if (value >= 0.5f ) return "SN3D";
+                                         else return "N3D"; },
+                                     nullptr));
 
-    oscParams.processOSCMessage (msg);
-}
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("roomX", "room size x", "m",
+                                     NormalisableRange<float> (1.0f, 30.0f, 0.01f), 10.0f,
+                                     [](float value) { return String(value, 2); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("roomY", "room size y", "m",
+                                     NormalisableRange<float> (1.0f, 30.0f, 0.01f), 11.0f,
+                                     [](float value) { return String(value, 2); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("roomZ", "room size z", "m",
+                                     NormalisableRange<float> (1.0f, 20.0f, 0.01f), 7.0f,
+                                     [](float value) { return String(value, 2); }, nullptr));
 
-void RoomEncoderAudioProcessor::oscBundleReceived (const OSCBundle &bundle)
-{
-    for (int i = 0; i < bundle.size(); ++i)
-    {
-        auto elem = bundle[i];
-        if (elem.isMessage())
-            oscMessageReceived (elem.getMessage());
-        else if (elem.isBundle())
-            oscBundleReceived (elem.getBundle());
-    }
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("sourceX", "source position x", "m",
+                                     NormalisableRange<float> (-15.0f, 15.0f, 0.001f), 1.0f,
+                                     [](float value) { return String(value, 3); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("sourceY", "source position y", "m",
+                                     NormalisableRange<float> (-15.0f, 15.0f, 0.001f), 1.0f,
+                                     [](float value) { return String(value, 3); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("sourceZ", "source position z", "m",
+                                     NormalisableRange<float> (-10.0f, 10.0f, 0.001f), -1.0f,
+                                     [](float value) { return String(value, 3); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("listenerX", "listener position x", "m",
+                                     NormalisableRange<float> (-15.0f, 15.0f, 0.001f), -1.0f,
+                                     [](float value) { return String(value, 3); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("listenerY", "listener position y", "m",
+                                     NormalisableRange<float> (-15.0f, 15.0f, 0.001f), -1.0f,
+                                     [](float value) { return String(value, 3); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("listenerZ", "listener position z", "m",
+                                     NormalisableRange<float> (-10.0f, 10.0f, 0.001f), -1.0f,
+                                     [](float value) { return String(value, 3); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("numRefl", "number of reflections", "",
+                                     NormalisableRange<float> (0.0f, nImgSrc-1, 1.0f), 33.0f,
+                                     [](float value) { return String((int) value); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lowShelfFreq", "LowShelf Frequency", "Hz",
+                                     NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2f), 100.0,
+                                     [](float value) { return String((int) value); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("lowShelfGain", "LowShelf Gain", "dB",
+                                     NormalisableRange<float> (-15.0f, 5.0f, 0.1f), -5.0f,
+                                     [](float value) { return String(value, 1); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("highShelfFreq", "HighShelf Frequency", "Hz",
+                                     NormalisableRange<float> (20., 20000.0f, 1.0f, 0.2f), 8000.0,
+                                     [](float value) { return String((int) value); }, nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("highShelfGain", "HighShelf Gain", "dB",
+                                     NormalisableRange<float> (-15.0f, 5.0f, 0.1f), -5.0f,
+                                     [](float value) { return String(value, 1); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("reflCoeff", "Reflection Coefficient", "dB",
+                                     NormalisableRange<float> (-15.0f, 0.0f, 0.01f), -1.0f,
+                                     [](float value) { return String(value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("syncChannel", "Synchronize to Channel", "",
+                                     NormalisableRange<float> (0.0f, 4.0f, 1.0f), 0.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f && value < 1.5f) return "Channel 1";
+                                         else if (value >= 1.5f && value < 2.5f) return "Channel 2";
+                                         else if (value >= 2.5f && value < 3.5f) return "Channel 3";
+                                         else if (value >= 3.5f) return "Channel 4";
+                                         else return "None"; },
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("syncRoomSize", "Synchronize Room Dimensions", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "YES";
+                                         else return "NO"; },
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("syncReflection", "Synchronize Reflection Properties", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "YES";
+                                         else return "NO"; },
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("syncListener", "Synchronize Listener Position", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "YES";
+                                         else return "NO"; },
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("renderDirectPath", "Render Direct Path", "",
+                                     NormalisableRange<float> (0.0f, 1.0f, 1.0f), 1.0f,
+                                     [](float value) {
+                                         if (value >= 0.5f) return "YES";
+                                         else return "NO"; },
+                                     nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("directPathZeroDelay", "Zero-Delay for Direct Path", "",
+                                                                       NormalisableRange<float> (0.0f, 1.0f, 1.0f), 0.0f,
+                                                                       [](float value) {
+                                                                           if (value >= 0.5f) return "ON";
+                                                                           else return "OFF"; },
+                                                                       nullptr));
+
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("directPathUnityGain", "Unity-Gain for Direct Path", "",
+                                                                       NormalisableRange<float> (0.0f, 1.0f, 1.0f), 0.0f,
+                                                                       [](float value) {
+                                                                           if (value >= 0.5f) return "ON";
+                                                                           else return "OFF"; },
+                                                                       nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("wallAttenuationFront", "Front wall attenuation", "dB",
+                                                                       NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f), 0.0f,
+                                                                       [](float value) { return String (value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("wallAttenuationBack", "Back wall attenuation", "dB",
+                                                                       NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f), 0.0f,
+                                                                       [](float value) { return String (value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("wallAttenuationLeft", "Left wall attenuation", "dB",
+                                                                       NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f), 0.0f,
+                                                                       [](float value) { return String (value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("wallAttenuationRight", "Right wall attenuation", "dB",
+                                                                       NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f), 0.0f,
+                                                                       [](float value) { return String (value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("wallAttenuationCeiling", "Ceiling attenuation", "dB",
+                                                                       NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f), 0.0f,
+                                                                       [](float value) { return String (value, 2); }, nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay ("wallAttenuationFloor", "Floor attenuation", "dB",
+                                                                       NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f), 0.0f,
+                                                                       [](float value) { return String (value, 2); }, nullptr));
+
+
+
+    return params;
 }
 
 //==============================================================================
