@@ -216,7 +216,7 @@ public:
     /*
      Loads new multi-channel impulse response. The channels of the buffer should start with all the first inputChannel.
      */
-    void loadImpulseResponses (AudioBuffer<float>& buffer, const double sampleRate, const int numInputChannels, const int numOutputChannels)
+    void loadImpulseResponses (AudioBuffer<float>& buffer, const double sampleRate, const int numInputChannels, const int numOutputChannels, String name = "", String description = "")
     {
         ScopedLock lock (updatingImpulseResponse);
 
@@ -224,6 +224,9 @@ public:
         irBufferSampleRate = sampleRate;
         newNumInputChannels = numInputChannels;
         newNumOutputChannels = numOutputChannels;
+
+        newName = name;
+        newDescription = description;
 
         irBufferResampledSampleRate = -1;
         irBufferResampled.setSize (0, 0);
@@ -241,8 +244,8 @@ public:
 
         info.partitionSize = fftSize / 2;
         info.maxNumPartitions = maxNumPartitions;
-        info.name = "DummyName";
-        info.description = "This is a dummy description!";
+        info.name = name;
+        info.description = description;
         info.isValid = true;
 
         return info;
@@ -290,6 +293,9 @@ public:
     {
         clearWorkers();
         matrixSize = {newNumInputChannels, newNumOutputChannels};
+
+        name = newName;
+        description = newDescription;
 
         workers.resize (matrixSize.inputs);
         for (int i = 0; i < matrixSize.inputs; ++i)
@@ -486,7 +492,8 @@ public:
                 for (int chOut = 0; chOut < numOutputChannelsToProcess; ++chOut) // process only first partition
                 {
                     // let worker do the complex multiplications and copy results to the complex sum buffers
-                    workers[ch][chOut]->processFirstPartition (forwardFrequencyDomainBuffer, sumBuffers[chOut]);
+                    if ((*numPartitions)(ch, chOut) != 0)
+                        workers[ch][chOut]->processFirstPartition (forwardFrequencyDomainBuffer, sumBuffers[chOut]);
                 }
 
                 if (bufferCanBeFilled) // last transform can be pushed back to saved buffers
@@ -687,24 +694,25 @@ private:
         irBufferResampledSampleRate = targetSampleRate;
     }
 
-// Private Methods for our MatrixConvolution class.==============================================================================
+// ==============================================================================
 private:
-    // ---- layout and impulse response buffers --
     MatrixSize matrixSize {0, 0};
-    
-	// first all inputs for output 0, then all inputs for output 1, ...----------------------------------------------------------
+
 	AudioBuffer<float> irBuffer; 
     double irBufferSampleRate = -1;
-    
-	// first all inputs for output 0, then all inputs for output 1, ...----------------------------------------------------------
+
 	AudioBuffer<float> irBufferResampled; 
     double irBufferResampledSampleRate = -1;
+
+    String name;
+    String description;
 
     bool newImpulseResponseAvailable = false;
     int newNumInputChannels;
     int newNumOutputChannels;
+    String newName;
+    String newDescription;
 
-	// is true, if at least one worker has at least one partition----------------------------------------------------------------
     bool workersReady = false; 
 
     ProcessSpec specs {48000.0, 0, 1};
@@ -716,7 +724,7 @@ private:
     std::vector<int> maxNumPartitionsPerInputChannel;
 
 
-    // forward transforms--------------------------------------------------------------------------------------------------------
+    // === forward transforms ===============================
     std::vector<float*> forwardTimeDomainBuffer;
     float* forwardFrequencyDomainBuffer = nullptr;
     std::vector<std::vector<float*>> savedFrequencyDomainBuffers;
@@ -726,7 +734,7 @@ private:
     bool forwardTransformIsPlanned = false;
     int writeIndex = 0;
 
-    // inverse transforms--------------------------------------------------------------------------------------------------------
+    // === inverse transforms ===============================
     float* inverseTimeDomainBuffer = nullptr;
     std::vector<float*> sumBuffers;
     std::vector<float*> fullBlockFreqData;
@@ -735,7 +743,6 @@ private:
 
     CriticalSection updatingImpulseResponse;
 
-    // buffers-------------------------------------------------------------------------------------------------------------------
     AudioBuffer<float> overlapBuffer;
 
     int maxNumPartitions = 0;

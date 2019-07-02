@@ -248,7 +248,7 @@ void MatrixConvolverAudioProcessor::loadConfiguration (const File& configuration
     if (! result.wasOk())
         DBG (result.getErrorMessage());
     else
-        matrixConvolution.loadImpulseResponses (buffer, sampleRate, numInputChannels, numOutputChannels);
+        matrixConvolution.loadImpulseResponses (buffer, sampleRate, numInputChannels, numOutputChannels, name, description);
 
 
     messageForEditor = output;
