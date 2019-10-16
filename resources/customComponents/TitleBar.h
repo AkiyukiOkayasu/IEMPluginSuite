@@ -26,7 +26,7 @@
 #include "../ambisonicTools.h"
 
 #ifdef JUCE_OSC_H_INCLUDED
-#include "OSCStatus.h"
+#include "../OSC/OSCStatus.h"
 #endif
 
 class AlertSymbol : public Component, public TooltipClient
@@ -36,9 +36,7 @@ public:
     {
         warningSign.loadPathFromData (WarningSignData, sizeof (WarningSignData));
         setBufferedToImage (true);
-    };
-
-    ~AlertSymbol() {};
+    }
 
     String getTooltip() override
     {
@@ -50,7 +48,7 @@ public:
         warningSign.applyTransform (warningSign.getTransformToScaleToFit (getLocalBounds().toFloat(), true, Justification::centred));
         g.setColour (Colours::yellow);
         g.fillPath (warningSign);
-    };
+    }
 
 private:
     Path warningSign;
@@ -63,14 +61,10 @@ public:
     {
         addChildComponent (alert);
         alert.setBounds (15, 15, 15, 15);
-    };
+    }
 
-    ~IOWidget() {};
     virtual const int getComponentSize() = 0;
-
-    /** Sets the maximally available size of the processor for this Widget.
-     */
-    virtual void setMaxSize (int maxSize) {};
+    virtual void setMaxSize (int maxSize) = 0;
 
     void setBusTooSmall (bool isBusTooSmall)
     {
@@ -78,7 +72,7 @@ public:
         alert.setVisible (isBusTooSmall);
     }
 
-    bool isBusTooSmall()
+    bool isBusTooSmall ()
     {
         return busTooSmall;
     }
@@ -91,8 +85,8 @@ private:
 class  NoIOWidget :  public IOWidget
 {
 public:
-    NoIOWidget() : IOWidget() {};
-    ~NoIOWidget() {};
+    NoIOWidget() {}
+    void setMaxSize (int maxSize) override { ignoreUnused (maxSize); }
     const int getComponentSize() override { return 0; }
 };
 
@@ -103,22 +97,22 @@ public:
     {
         BinauralPath.loadPathFromData (BinauralPathData, sizeof (BinauralPathData));
         setBufferedToImage (true);
-    };
+    }
 
-    ~BinauralIOWidget() {};
     const int getComponentSize() override { return 30; }
-    void setMaxSize (int maxSize) override {};
+    void setMaxSize (int maxSize) override { ignoreUnused (maxSize); }
     void paint (Graphics& g) override
     {
         BinauralPath.applyTransform (BinauralPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (BinauralPath);
 
-    };
+    }
 
 private:
     Path BinauralPath;
 };
+
 
 template <int maxChannels, bool selectable = true>
 class AudioChannelsIOWidget : public IOWidget, private ComboBox::Listener
@@ -131,8 +125,8 @@ public:
 
         if (selectable)
         {
-            cbChannels = new ComboBox();
-            addAndMakeVisible (cbChannels);
+            cbChannels.reset (new ComboBox());
+            addAndMakeVisible (cbChannels.get());
             cbChannels->setJustificationType (Justification::centred);
             cbChannels->addSectionHeading ("Number of channels");
             cbChannels->addItem ("Auto", 1);
@@ -141,9 +135,7 @@ public:
             cbChannels->setBounds (35, 8, 70, 15);
             cbChannels->addListener (this);
         }
-    };
-
-    ~AudioChannelsIOWidget() {};
+    }
 
     const int getComponentSize() override { return selectable ? 110 : 75; }
 
@@ -168,10 +160,11 @@ public:
             setBusTooSmall (true);
         else
             setBusTooSmall (false);
-    };
+    }
 
     void comboBoxChanged (ComboBox *comboBoxThatHasChanged) override
     {
+        ignoreUnused (comboBoxThatHasChanged);
         checkIfBusIsTooSmall();
     }
 
@@ -217,7 +210,7 @@ public:
 
     ComboBox* getChannelsCbPointer()
     {
-        if (selectable) return cbChannels;
+        if (selectable) return cbChannels.get();
         return nullptr;
     }
 
@@ -234,69 +227,35 @@ public:
             g.setFont (15.0f);
             g.drawFittedText (displayTextIfNotSelectable, 35, 0, 40, 30, Justification::centredLeft, 2);
         }
-    };
+    }
 
 private:
-    ScopedPointer<ComboBox> cbChannels;
+    std::unique_ptr<ComboBox> cbChannels;
     Path WaveformPath;
     int availableChannels {64};
     int channelSizeIfNotSelectable = maxChannels;
-    String displayTextIfNotSelectable = String (maxChannels);
+    String displayTextIfNotSelectable = String(maxChannels);
 };
 
-template <int order = 7, bool selectable = true>
+template <int order = 7>
 class  AmbisonicIOWidget :  public IOWidget
 {
 public:
-    AmbisonicIOWidget() : IOWidget()
-    {
+    AmbisonicIOWidget() : IOWidget() {
         AmbiLogoPath.loadPathFromData (AmbiLogoPathData, sizeof (AmbiLogoPathData));
-        setBufferedToImage (true);
+        setBufferedToImage(true);
 
-        if (selectable)
-        {
-            addAndMakeVisible (&cbOrder);
-            cbOrder.setJustificationType (Justification::centred);
-            cbOrder.setBounds (35, 15, 70, 15);
-            updateMaxOrder();
-        }
-        else
-        {
-            displayTextIfNotSelectable = getOrderString (order) + " order";
-        }
+        addAndMakeVisible(&cbOrder);
+        cbOrder.setJustificationType (Justification::centred);
+        cbOrder.setBounds (35, 15, 70, 15);
+        updateMaxOrder();
 
-        addAndMakeVisible (&cbNormalization);
+        addAndMakeVisible(&cbNormalization);
         cbNormalization.setJustificationType (Justification::centred);
         cbNormalization.addSectionHeading ("Normalization");
         cbNormalization.addItem ("N3D", 1);
         cbNormalization.addItem ("SN3D", 2);
         cbNormalization.setBounds (35, 0, 70, 15);
-    };
-    
-    ~AmbisonicIOWidget() {};
-
-    void setOrderIfUnselectable (int newOrder)
-    {
-        if (! selectable && orderIfNotSelectable != newOrder)
-        {
-            orderIfNotSelectable = newOrder;
-            updateDisplayTextIfNotSelectable();
-        }
-    }
-
-    void updateDisplayTextIfNotSelectable()
-    {
-        if (maxPossibleOrder < orderIfNotSelectable)
-        {
-            displayTextIfNotSelectable = getOrderString (orderIfNotSelectable) + " (bus too small)";
-            setBusTooSmall (true);
-        }
-        else
-        {
-            displayTextIfNotSelectable = getOrderString (orderIfNotSelectable) + " order";
-            setBusTooSmall (false);
-        }
-        repaint();
     }
 
     void updateMaxOrder()
@@ -320,76 +279,47 @@ public:
 
     const int getComponentSize() override { return 110; }
 
-    /** Sets the maximally available size of the processor for this Widget.
-     */
     void setMaxSize (int newMaxPossibleOrder) override
     {
-        if (maxPossibleOrder != jmin (newMaxPossibleOrder, maxOrder))
+        maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
+        if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + getOrderString (maxPossibleOrder) + ")");
+        else cbOrder.changeItemText (1, "(Auto)");
+        int currId = cbOrder.getSelectedId();
+        if (currId == 0) currId = 1; //bad work around
+        int i;
+
+        for (i = 1; i <= maxPossibleOrder; ++i)
         {
-            maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
-
-            if (selectable)
-            {
-                maxPossibleOrder = jmin (newMaxPossibleOrder, maxOrder);
-                if (maxPossibleOrder > -1) cbOrder.changeItemText (1, "Auto (" + getOrderString (maxPossibleOrder) + ")");
-                else cbOrder.changeItemText (1, "(Auto)");
-                int currId = cbOrder.getSelectedId();
-                if (currId == 0) currId = 1; //bad work around
-                int i;
-                for (i = 1; i <= maxPossibleOrder; ++i)
-                {
-                    cbOrder.changeItemText (i + 2, getOrderString (i));
-                }
-                for (i = maxPossibleOrder + 1; i<=maxOrder; ++i)
-                {
-                    cbOrder.changeItemText (i + 2, getOrderString (i) + " (bus too small)");
-                }
-
-                cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId ((currId))));
-                if (currId - 2 > maxPossibleOrder)
-                    setBusTooSmall (true);
-                else
-                    setBusTooSmall (false);
-            }
-            else
-            {
-                updateDisplayTextIfNotSelectable();
-            }
+            cbOrder.changeItemText (i + 2, getOrderString(i));
         }
+
+        for (i = maxPossibleOrder + 1; i <= maxOrder; ++i)
+        {
+            cbOrder.changeItemText(i + 2, getOrderString (i) + " (bus too small)");
+        }
+
+        cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId (currId)));
+        if (currId - 2> maxPossibleOrder)
+            setBusTooSmall (true);
+        else
+            setBusTooSmall (false);
     }
 
     ComboBox* getNormCbPointer() { return &cbNormalization; }
-    ComboBox* getOrderCbPointer()
-    {
-        if (! selectable)
-            // There's no Ambisonic Order ComboBox, when order is not selectable!
-            jassertfalse;
-
-        return &cbOrder;
-    }
+    ComboBox* getOrderCbPointer() { return &cbOrder; }
 
     void paint (Graphics& g) override
     {
-        AmbiLogoPath.applyTransform (AmbiLogoPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
+        AmbiLogoPath.applyTransform (AmbiLogoPath.getTransformToScaleToFit (0, 0, 30, 30, true,Justification::centred));
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (AmbiLogoPath);
-
-        if (!selectable)
-        {
-            g.setColour ((Colours::white).withMultipliedAlpha (0.5));
-            g.setFont (getLookAndFeel().getTypefaceForFont (Font (12.0f, 1)));
-            g.setFont (15.0f);
-            g.drawFittedText (displayTextIfNotSelectable, 35, 15, 55, 15, Justification::centred, 1);
-        }
-    };
+    }
 
 private:
     ComboBox cbNormalization, cbOrder;
     Path AmbiLogoPath;
     int maxOrder = order;
-    int orderIfNotSelectable = order;
     int maxPossibleOrder = 7;
-    String displayTextIfNotSelectable;
 };
 
 class  DirectivityIOWidget :  public IOWidget
@@ -428,14 +358,10 @@ public:
         cbNormalization.addItem ("N3D", 1);
         cbNormalization.addItem ("SN3D", 2);
         cbNormalization.setBounds (35, 0, 70, 15);
-    };
-
-    ~DirectivityIOWidget() {};
+    }
 
     const int getComponentSize() override { return 110; }
 
-    /** Sets the maximally available size of the processor for this Widget.
-     */
     void setMaxSize (int maxPossibleOrder) override
     {
         if (maxPossibleOrder > -1) cbOrder.changeItemText( 1, "Auto (" + orderStrings[maxPossibleOrder] + ")");
@@ -445,12 +371,13 @@ public:
         int i;
         for (i = 1; i <= maxPossibleOrder; ++i)
         {
-            cbOrder.changeItemText (i + 2, orderStrings[i]);        }
+            cbOrder.changeItemText (i + 2, orderStrings[i]);
+        }
         for (i = maxPossibleOrder + 1; i <= 7; ++i)
         {
-            cbOrder.changeItemText (i+2, orderStrings[i] + " (bus too small)");
+            cbOrder.changeItemText (i + 2, orderStrings[i] + " (bus too small)");
         }
-        cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId ((currId))));
+        cbOrder.setText (cbOrder.getItemText (cbOrder.indexOfItemId (currId)));
         if (currId - 2> maxPossibleOrder)
             setBusTooSmall (true);
         else
@@ -466,7 +393,7 @@ public:
         DirectivityPath.applyTransform (DirectivityPath.getTransformToScaleToFit (0, 0, 30, 30, true, Justification::centred));
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.fillPath (DirectivityPath);
-    };
+    }
 
 private:
     String orderStrings[8];
@@ -483,9 +410,7 @@ public:
     {
         addAndMakeVisible(&inputWidget);
         addAndMakeVisible(&outputWidget);
-    };
-
-    ~TitleBar() {};
+    }
 
     Tin* getInputWidgetPtr() { return &inputWidget; }
     Tout* getOutputWidgetPtr() { return &outputWidget; }
@@ -503,7 +428,7 @@ public:
         regularFont = newRegularFont;
     }
 
-    void resized() override
+    void resized () override
     {
         const int leftWidth = inputWidget.getComponentSize();
         const int rightWidth = outputWidget.getComponentSize();
@@ -512,10 +437,10 @@ public:
         outputWidget.setBounds (getLocalBounds().removeFromRight (rightWidth).reduced (0, 15));
     }
     
-    void setMaxSize (int inputSize, int outputSize)
+    void setMaxSize (std::pair<int, int> inOutSizes)
     {
-        inputWidget.setMaxSize (inputSize);
-        outputWidget.setMaxSize (outputSize);
+        inputWidget.setMaxSize (inOutSizes.first);
+        outputWidget.setMaxSize (inOutSizes.second);
     }
 
     void paint (Graphics& g) override
@@ -549,7 +474,7 @@ public:
 
         g.setColour ((Colours::white).withMultipliedAlpha (0.5));
         g.drawLine (bounds.getX(),bounds.getY() + bounds.getHeight() - 4, bounds.getX() + bounds.getWidth(), bounds.getY()+bounds.getHeight() - 4);
-    };
+    }
 
 private:
     Tin inputWidget;
@@ -567,10 +492,8 @@ public:
     IEMLogo() : Component()
     {
         IEMPath.loadPathFromData (IEMpathData, sizeof (IEMpathData));
-        url = URL ("https://plugins.iem.at/");
+        url = URL("https://plugins.iem.at/");
     }
-
-    ~IEMLogo() {};
 
     void paint (Graphics& g) override
     {
@@ -591,18 +514,21 @@ public:
 
     void mouseEnter (const MouseEvent &event) override
     {
+        ignoreUnused (event);
         setMouseCursor (MouseCursor (MouseCursor::PointingHandCursor));
         repaint();
     }
 
     void mouseExit (const MouseEvent &event) override
     {
+        ignoreUnused (event);
         setMouseCursor (MouseCursor (MouseCursor::NormalCursor));
         repaint();
     }
 
     void mouseUp (const MouseEvent &event) override
     {
+        ignoreUnused (event);
         if (url.isWellFormed())
             url.launchInDefaultBrowser();
     }
@@ -617,10 +543,8 @@ class  Footer :  public Component
 public:
     Footer() : Component()
     {
-        addAndMakeVisible (&iemLogo);
-    };
-
-    ~Footer() {};
+        addAndMakeVisible(&iemLogo);
+    }
 
     void paint (Graphics& g) override
     {
@@ -636,9 +560,9 @@ public:
         versionString.append(JucePlugin_VersionString, 6);
 
         g.drawText (versionString, 0, 0, bounds.getWidth() - 8, bounds.getHeight() - 2, Justification::bottomRight);
-    };
+    }
 
-    void resized() override
+    void resized () override
     {
         iemLogo.setBounds (0, 0, 40, getHeight());
     }
@@ -651,14 +575,13 @@ private:
 class  OSCFooter :  public Component
 {
 public:
-    OSCFooter (OSCReceiverPlus& oscReceiver) : oscStatus (oscReceiver)
+    OSCFooter (OSCParameterInterface& oscInterface) : oscStatus (oscInterface)
     {
         addAndMakeVisible (footer);
         addAndMakeVisible (oscStatus);
-    };
-    ~OSCFooter() {};
+    }
 
-    void resized() override
+    void resized () override
     {
         auto bounds = getLocalBounds();
         footer.setBounds (bounds);
@@ -666,7 +589,7 @@ public:
         bounds.removeFromBottom (2);
         bounds = bounds.removeFromBottom (16);
         bounds.removeFromLeft (50);
-        oscStatus.setBounds (bounds.removeFromLeft (80));
+        oscStatus.setBounds (bounds);
     }
 
 private:

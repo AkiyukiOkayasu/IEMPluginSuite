@@ -32,12 +32,15 @@
 #include "../../resources/ReferenceCountedDecoder.h"
 #include "../../resources/FilterVisualizerHelper.h"
 
+#define ProcessorClass SimpleDecoderAudioProcessor
 
 using namespace dsp;
 //==============================================================================
 class SimpleDecoderAudioProcessor  :   public AudioProcessorBase<IOTypes::Ambisonics<>, IOTypes::AudioChannels<>>
 {
 public:
+    constexpr static int numberOfInputChannels = 64;
+    constexpr static int numberOfOutputChannels = 64;
     //==============================================================================
     SimpleDecoderAudioProcessor();
     ~SimpleDecoderAudioProcessor();
@@ -113,14 +116,14 @@ private:
 
     File lastDir;
     File lastFile;
-    ScopedPointer<PropertiesFile> properties;
+    std::unique_ptr<PropertiesFile> properties;
 
     AudioBuffer<float> swBuffer;
 
 
     // processors
-    ScopedPointer<IIR::Filter<float>> lowPass1;
-    ScopedPointer<IIR::Filter<float>> lowPass2;
+    std::unique_ptr<IIR::Filter<float>> lowPass1;
+    std::unique_ptr<IIR::Filter<float>> lowPass2;
     IIR::Coefficients<float>::Ptr highPassCoeffs;
     IIR::Coefficients<float>::Ptr lowPassCoeffs;
 
