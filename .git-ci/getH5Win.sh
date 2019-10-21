@@ -24,6 +24,10 @@ else
 fi
 CMAKE_BINARY="${CMAKE_DIR}/cmake/cmake-${CMAKE_VERSION}-${MACHINE}/bin/cmake.exe"
 
+ls -l ${CMAKE_DIR}
+ls -l ${CMAKE_DIR}/cmake/cmake-${CMAKE_VERSION}-${MACHINE}
+ls -l ${CMAKE_DIR}/cmake/cmake-${CMAKE_VERSION}-${MACHINE}/bin/
+
 URL="https://github.com/live-clones/hdf5/archive/hdf5-${VERSION}.zip"
 echo "getting hdf5 from ${URL}"
 

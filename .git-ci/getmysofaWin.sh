@@ -23,6 +23,9 @@ else
 fi
 CMAKE_BINARY="${CMAKE_DIR}/cmake/cmake-${CMAKE_VERSION}-${MACHINE}/bin/cmake.exe"
 
+ls -l ${CMAKE_DIR}
+ls -l ${CMAKE_DIR}/cmake/cmake-${CMAKE_VERSION}-${MACHINE}
+ls -l ${CMAKE_DIR}/cmake/cmake-${CMAKE_VERSION}-${MACHINE}/bin/
 
 URL="https://github.com/hoene/libmysofa/archive/v${VERSION}.zip"
 echo "getting libmysofa from ${URL}"
