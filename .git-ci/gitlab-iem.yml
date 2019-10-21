@@ -103,7 +103,8 @@ variables:
   script:
     - test -f .myenv && . .myenv
 # install dependencies
-    - .git-ci/getCmakeWin.sh  $BITS $CMAKE_PATH $CMAKE_VERSION
+    - apt-get install -y --no-install-recommends cmake libcunit1-dev mingw-w64
+    # - .git-ci/getCmakeWin.sh  $BITS $CMAKE_PATH $CMAKE_VERSION
     - .git-ci/getH5Win.sh     $BITS $H5_PATH   $CMAKE_PATH $CMAKE_VERSION
     - .git-ci/getmysofaWin.sh $BITS $SOFA_PATH $CMAKE_PATH $CMAKE_VERSION
 
