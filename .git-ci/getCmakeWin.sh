@@ -30,8 +30,5 @@ curl -Lk $URL -o "cmake.zip"
 unzip -q "cmake.zip" -d .
 
 
-cd -
-cp -v "${CMAKE_PATH}" "${INSTALLDIR}"
-
 
 
