@@ -137,15 +137,16 @@
         <MODULEPATH id="juce_osc" path="../../../../src/c++/JUCE/modules"/>
       </MODULEPATHS>
     </XCODE_MAC>
-    <VS2017 targetFolder="Builds/VisualStudio2017" extraLinkerFlags="D:\Projekte\libmysofa\windows\bin\x64\Release\mysofa.lib&#10;D:\Projekte\HDF5\\lib\libhdf5.lib&#10;D:\Projekte\HDF5\lib\libzlib.lib&#10;D:\Projekte\HDF5\lib\libszip.lib&#10;D:\Projekte\fftw3\x64\libfftw-3.3.lib&#10;D:\Projekte\fftw3\x64\libfftwf-3.3.lib&#10;&#10;"
+    <VS2017 targetFolder="Builds/VisualStudio2017" extraLinkerFlags="..\..\..\resources\mysofa\mysofa.lib&#10;..\..\..\resources\hdf5\lib\libhdf5.lib&#10;..\..\..\resources\hdf5\libzlib.lib&#10;..\..\..\resources\hdf5\libszip.lib&#10;libfftw-3.3.lib&#10;libfftwf-3.3.lib&#10;&#10;"
             extraCompilerFlags="/bigobj">
       <CONFIGURATIONS>
-        <CONFIGURATION isDebug="1" name="Debug" headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include"
-                       targetName="AdaptiveBinauralDecoder"/>
+        <CONFIGURATION isDebug="1" name="Debug" headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include&#10;..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"
+                       targetName="AdaptiveBinauralDecoder" libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"/>
         <CONFIGURATION isDebug="0" name="Release" targetName="AdaptiveBinauralDecoder"
-                       headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include"/>
-        <CONFIGURATION isDebug="1" name="DebugOpt" headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include"
-                       optimisation="4" linkTimeOptimisation="0"/>
+                       headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include&#10;..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"
+                       libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"/>
+        <CONFIGURATION isDebug="1" name="DebugOpt" headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include&#10;..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"
+                       optimisation="4" linkTimeOptimisation="0" libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_video" path="../../juce"/>
@@ -167,6 +168,32 @@
         <MODULEPATH id="juce_audio_basics" path="../../juce"/>
       </MODULEPATHS>
     </VS2017>
+    <LINUX_MAKE targetFolder="Builds/LinuxMakefile" extraLinkerFlags="/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libmysofa.a&#10;/opt/local/lib/libhdf5.a&#10;-lz -ldl -lm -lcurl">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" headerPath="/usr/local/include&#10;/opt/local/include&#10;&#10;&#10;"
+                       libraryPath="/usr/local/lib&#10;/opt/local/lib&#10;&#10;&#10;"/>
+        <CONFIGURATION isDebug="0" name="Release"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_video"/>
+        <MODULEPATH id="juce_osc"/>
+        <MODULEPATH id="juce_opengl"/>
+        <MODULEPATH id="juce_gui_extra"/>
+        <MODULEPATH id="juce_gui_basics"/>
+        <MODULEPATH id="juce_graphics"/>
+        <MODULEPATH id="juce_events"/>
+        <MODULEPATH id="juce_dsp"/>
+        <MODULEPATH id="juce_data_structures"/>
+        <MODULEPATH id="juce_cryptography"/>
+        <MODULEPATH id="juce_core"/>
+        <MODULEPATH id="juce_audio_utils"/>
+        <MODULEPATH id="juce_audio_processors"/>
+        <MODULEPATH id="juce_audio_plugin_client"/>
+        <MODULEPATH id="juce_audio_formats"/>
+        <MODULEPATH id="juce_audio_devices"/>
+        <MODULEPATH id="juce_audio_basics"/>
+      </MODULEPATHS>
+    </LINUX_MAKE>
   </EXPORTFORMATS>
   <MODULES>
     <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
