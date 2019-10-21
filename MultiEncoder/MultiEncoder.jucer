@@ -8,7 +8,7 @@
               pluginChannelConfigs="" pluginIsSynth="0" pluginWantsMidiIn="0"
               pluginProducesMidiOut="0" pluginIsMidiEffectPlugin="0" pluginEditorRequiresKeys="0"
               pluginAUExportPrefix="MultiEncoderAU" aaxIdentifier="at.iem.MultiEncoder"
-              pluginAAXCategory="2" jucerVersion="5.4.4" companyName="IEM"
+              pluginAAXCategory="2" jucerVersion="5.4.5" companyName="IEM"
               companyWebsite="iem.at" displaySplashScreen="0" reportAppUsage="0"
               splashScreenColour="Dark" buildStandalone="1" enableIAA="0" cppLanguageStandard="14"
               companyCopyright="IEM - Daniel Rudrich" headerPath="../../../resources/"
@@ -59,6 +59,8 @@
     </GROUP>
     <FILE id="i5HVTM" name="efficientSHvanilla.cpp" compile="1" resource="0"
           file="../resources/efficientSHvanilla.cpp"/>
+    <FILE id="VJIprA" name="MasterControlWithText.h" compile="0" resource="0"
+          file="Source/MasterControlWithText.h"/>
     <FILE id="wTVWDf" name="EncoderList.h" compile="0" resource="0" file="Source/EncoderList.h"/>
     <FILE id="GHvC1u" name="SpherePanner.h" compile="0" resource="0" file="../resources/customComponents/SpherePanner.h"/>
   </MAINGROUP>
