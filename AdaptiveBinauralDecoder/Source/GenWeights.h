@@ -38,7 +38,7 @@
 #include "SphericalHarmonicTransform.h"
 #include "thirdparty/t57-1683.h"
 
-#include "../../resources/Eigen/Eigenvalues"
+#include "Eigen/Eigenvalues"
 #include <fstream>
 #include <complex.h>
 #undef I

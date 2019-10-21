@@ -24,10 +24,10 @@
 
 #include "Common.h"
 #include "PluginProcessor.h"
-#include "../../resources/lookAndFeel/IEM_LaF.h"
-#include "../../resources/customComponents/TitleBar.h"
-#include "../../resources/customComponents/SimpleLabel.h"
-#include "../../resources/customComponents/ReverseSlider.h"
+#include "lookAndFeel/IEM_LaF.h"
+#include "customComponents/TitleBar.h"
+#include "customComponents/SimpleLabel.h"
+#include "customComponents/ReverseSlider.h"
 
 typedef ReverseSlider::SliderAttachment SliderAttachment;
 typedef AudioProcessorValueTreeState::ComboBoxAttachment ComboBoxAttachment;

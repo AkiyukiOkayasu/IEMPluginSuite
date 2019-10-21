@@ -35,7 +35,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     : AudioProcessorEditor(p),
       m_processor(p),
       m_valueTreeState(vts),
-      m_footer(p.getOSCReceiver())
+      m_footer(p.getOSCParameterInterface())
 {
     setSize (430, 200);
     setLookAndFeel (&m_globalLaF);
@@ -300,8 +300,6 @@ void BinauralAudioProcessorEditor::timerCallback()
         fillPresetComboBox(m_processor.getCurSearchPath(), m_processor.getWeightsFln());
     }
     // === update titleBar widgets according to available input/output channel counts
-    int maxInSize, maxOutSize;
-    m_processor.getMaxSize (maxInSize, maxOutSize);
-    m_title.setMaxSize (maxInSize, maxOutSize);
+    m_title.setMaxSize (m_processor.getMaxSize());
     // ==========================================
 }

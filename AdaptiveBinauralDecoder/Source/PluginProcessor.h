@@ -22,10 +22,10 @@
 #pragma once
 
 #include "AdaptiveBinauralDecoder.h"
-#include "../../resources/AudioProcessorBase.h"
+#include "AudioProcessorBase.h"
 
 #include "../JuceLibraryCode/JuceHeader.h"
-#include "../../resources/IOHelper.h"
+#include "IOHelper.h"
 #include <fftw3.h>
 
 // ===== OSC ====

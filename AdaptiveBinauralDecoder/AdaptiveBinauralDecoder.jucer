@@ -12,7 +12,8 @@
               pluginAUExportPrefix="AdaptiveBinauralDecoder" pluginRTASCategory=""
               aaxIdentifier="at.iem.AdaptiveBinauralDecoder" pluginAAXCategory="2"
               jucerVersion="5.4.3" cppLanguageStandard="14" companyCopyright="IEM - Peter Maximilian Giller"
-              pluginFormats="buildStandalone,buildVST" companyName="IEM" companyWebsite="iem.at">
+              pluginFormats="buildStandalone,buildVST" companyName="IEM" companyWebsite="iem.at"
+              headerPath="../../../resources/" defines="JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1">
   <MAINGROUP id="TYVrbx" name="AdaptiveBinauralDecoder">
     <GROUP id="{15F17074-9926-D8B2-DCCA-915E12FA7B7A}" name="resources">
       <GROUP id="{86F3C1E9-C4E4-645B-191A-C813DD374371}" name="customComponents">
@@ -58,7 +59,17 @@
         <FILE id="Bdz0m4" name="sh_acn_n3d_o36.h" compile="0" resource="0"
               file="Source/thirdparty/shgen/sh_acn_n3d_o36.h"/>
       </GROUP>
-      <FILE id="nAezuW" name="threadpool.hpp" compile="0" resource="0" file="Source/thirdparty/boost/threadpool.hpp"/>
+    </GROUP>
+    <GROUP id="{094819F4-B42D-E228-BB86-3250E213FF44}" name="OSC">
+      <FILE id="rHqOVJ" name="OSCInputStream.h" compile="0" resource="0"
+            file="../resources/OSC/OSCInputStream.h"/>
+      <FILE id="SLbsdC" name="OSCParameterInterface.cpp" compile="1" resource="0"
+            file="../resources/OSC/OSCParameterInterface.cpp"/>
+      <FILE id="R5Fdbx" name="OSCParameterInterface.h" compile="0" resource="0"
+            file="../resources/OSC/OSCParameterInterface.h"/>
+      <FILE id="IS1O6V" name="OSCStatus.cpp" compile="1" resource="0" file="../resources/OSC/OSCStatus.cpp"/>
+      <FILE id="zSEbKq" name="OSCStatus.h" compile="0" resource="0" file="../resources/OSC/OSCStatus.h"/>
+      <FILE id="y3y2S6" name="OSCUtilities.h" compile="0" resource="0" file="../resources/OSC/OSCUtilities.h"/>
     </GROUP>
     <GROUP id="{183D9229-11EC-5109-C31D-0A5CA041A5DE}" name="Source">
       <FILE id="DINrc7" name="Common.h" compile="0" resource="0" file="Source/Common.h"/>

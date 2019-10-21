@@ -25,7 +25,7 @@
 
 #include "Common.h"
 
-#include "../../resources/Eigen/Eigenvalues"
+#include "Eigen/Eigenvalues"
 #include <complex.h>
 #undef I
 
