@@ -42,7 +42,8 @@ const String NL("\n");
 
 /* JUCE parameter IDs and names */
 const String ValueTreeIdentifier = "AdaptiveBinauralDecoder";
-const String OSCPortID = "OSCPortID";
+const String OSCPortID = "OSCPort";
+const String OSCConfigID = "OSCConfig";
 const String WeightsFlnID = "WeightsFlnID";
 const String SearchpathID = "SearchpathID";
 const String UseSN3DID = "UseSN3DID";

@@ -107,7 +107,10 @@ void BinauralAudioProcessor::getStateInformation(MemoryBlock& destData)
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
     auto state = parameters.copyState();
-    state.setProperty (OSCPortID, var (oscReceiver.getPortNumber()), nullptr);
+    
+    auto oscConfig = state.getOrCreateChildWithName (OSCConfigID, nullptr);
+    oscConfig.copyPropertiesFrom (oscParameterInterface.getConfig(), nullptr);
+    
     state.setProperty (WeightsFlnID, var(m_curWeightsPath), nullptr);
     state.setProperty (SearchpathID, var(m_curSearchPath.getFullPathName()), nullptr);
     std::unique_ptr<XmlElement> xml (state.createXml());
@@ -132,8 +135,17 @@ void BinauralAudioProcessor::setStateInformation(const void* data, int sizeInByt
             // weights path must be known at this point because this triggers
             // loading the weights file with the restored expansion order
             parameters.replaceState (ValueTree::fromXml (*xmlState));
-            if (parameters.state.hasProperty (OSCPortID))
-                oscReceiver.connect (parameters.state.getProperty (OSCPortID, var (-1)));
+            
+            if (parameters.state.hasProperty (OSCPortID)) // legacy
+            {
+                oscParameterInterface.getOSCReceiver().connect (parameters.state.getProperty ("OSCPort", var (-1)));
+                parameters.state.removeProperty (OSCPortID, nullptr);
+            }
+            
+            auto oscConfig = parameters.state.getChildWithName (OSCConfigID);
+            
+            if (oscConfig.isValid())
+                oscParameterInterface.setConfig (oscConfig);
             
         }
     }
