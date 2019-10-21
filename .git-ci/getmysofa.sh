@@ -7,16 +7,15 @@ rm -rf "${OUTDIR}"
 mkdir -p "${OUTDIR}"
 
 
-URL=https://github.com/hoene/libmysofa
+URL="https://github.com/hoene/libmysofa.git"
 echo "cloning libmysofa from ${URL}"
 
-cd $OUTDIR
-git clone $URL
+cd ${OUTDIR}
+git clone ${URL}
 cd libmysofa
 cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make all
-echo `pwd`
 cp -v src/libmysofa.a "${INSTALLDIR}/lib"
 cd ..
 cp -v src/hrtf/mysofa.h "${INSTALLDIR}/include"
