@@ -22,7 +22,7 @@ elif [ "x${BITS}" = "x32" ]; then
 else
     echo "Invalid number of bits"
 fi
-CMAKE_BINARY="${INSTALLDIR}/cmake-${CMAKE_VERSION}-${MACHINE}/bin/cmake.exe"
+CMAKE_BINARY="${CMAKE_DIR}/cmake-${CMAKE_VERSION}-${MACHINE}/bin/cmake.exe"
 
 URL="https://github.com/live-clones/hdf5/archive/hdf5-${VERSION}.zip"
 echo "getting hdf5 from ${URL}"
