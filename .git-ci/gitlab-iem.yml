@@ -137,23 +137,23 @@ osx_snapshot:
     <<: *snapshot_artifacts
     name: IEMPluginSuite_macOS
 
-# windows32_snapshot:
-#   before_script:
-#     - echo "BITS=32" > .myenv
-#   <<: *build_windows
-#   <<: *snapshot
-#   artifacts:
-#     <<: *snapshot_artifacts
-#     name: IEMPluginSuite_w32
+windows32_snapshot:
+  before_script:
+    - echo "BITS=32" > .myenv
+  <<: *build_windows
+  <<: *snapshot
+  artifacts:
+    <<: *snapshot_artifacts
+    name: IEMPluginSuite_w32
 
-# windows64_snapshot:
-#   before_script:
-#     - echo "BITS=64" > .myenv
-#   <<: *build_windows
-#   <<: *snapshot
-#   artifacts:
-#     <<: *snapshot_artifacts
-#     name: IEMPluginSuite_w64
+windows64_snapshot:
+  before_script:
+    - echo "BITS=64" > .myenv
+  <<: *build_windows
+  <<: *snapshot
+  artifacts:
+    <<: *snapshot_artifacts
+    name: IEMPluginSuite_w64
 
 # # release builds (for tags; artifacts are kept forever)
 linux_release:
@@ -170,20 +170,20 @@ osx_release:
     <<: *release_artifacts
     name: IEMPluginSuite_${CI_COMMIT_TAG}_macOS
 
-# windows32_release:
-#   before_script:
-#     - echo "BITS=32" > .myenv
-#   <<: *build_windows
-#   <<: *release
-#   artifacts:
-#     <<: *release_artifacts
-#     name: IEMPluginSuite_${CI_COMMIT_TAG}_w32
+windows32_release:
+  before_script:
+    - echo "BITS=32" > .myenv
+  <<: *build_windows
+  <<: *release
+  artifacts:
+    <<: *release_artifacts
+    name: IEMPluginSuite_${CI_COMMIT_TAG}_w32
 
-# windows64_release:
-#   before_script:
-#     - echo "BITS=64" > .myenv
-#   <<: *build_windows
-#   <<: *release
-#   artifacts:
-#     <<: *release_artifacts
-#     name: IEMPluginSuite_${CI_COMMIT_TAG}_w64
+windows64_release:
+  before_script:
+    - echo "BITS=64" > .myenv
+  <<: *build_windows
+  <<: *release
+  artifacts:
+    <<: *release_artifacts
+    name: IEMPluginSuite_${CI_COMMIT_TAG}_w64
