@@ -6,13 +6,15 @@ INSTALLDIR=$2
 rm -rf "${OUTDIR}"
 mkdir -p "${OUTDIR}"
 
+VERSION=0.8
 
-URL="https://github.com/hoene/libmysofa.git"
-echo "cloning libmysofa from ${URL}"
+URL="https://github.com/hoene/libmysofa/archive/v${VERSION}.zip"
+echo "getting libmysofa from ${URL}"
 
 cd ${OUTDIR}
-git clone ${URL}
-cd libmysofa
+wget ${URL}
+unzip -q "v${VERSION}.zip" -d .
+cd "libmysofa-${VERSION}" # 0.8
 cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make all
