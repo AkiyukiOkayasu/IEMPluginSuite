@@ -89,31 +89,35 @@ variables:
     - for f in IEM/*.vst/Contents/MacOS/*; do .git-ci/osx_embedlibs.sh "${f}"; done
     - for f in IEM/standalone/*.app/Contents/MacOS/*; do .git-ci/osx_embedlibs.sh "${f}"; done
 
-# .build:windows: &build_windows
-#   stage: build
-#   tags:
-#     - windows
-#   variables:
-#     IEMCI_CONFIGURATIONS: vs2017
-#   script:
-#     - test -f .myenv && . .myenv
-# # install dependencies
-#     - .git-ci/getjuce.sh "${JUCEVERSION}-windows" /c/JUCE
-#     - .git-ci/fftw4win.sh $BITS
-# # tell JUCE where to look for the vstheaders
-#     - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
-# # run the actual build
-#     - test -z "${PROJECTS}" && PROJECTS=$(make showprojects)
-#     - make system CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe"
-#     - make CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe" PROJECTS="${PROJECTS}"
-# # collect binaries for artifacts
-#     - mkdir -p IEM/standalone
-#     - cp */Builds/*/*/*/VST/*.dll IEM/
-#     - cp */Builds/*/*/*/*/*.exe IEM/standalone/
-# # embed non-standard libraries in the bundles
-# # FIXME: this requires that we have either x64 or x86, not both
-#     - cp resources/fftw3/*/libfftwf*.dll IEM/standalone/
-#     - cp resources/fftw3/*/libfftwf*.dll IEM/
+.build:windows: &build_windows
+  stage: build
+  tags:
+    - windows
+  variables:
+    IEMCI_CONFIGURATIONS: vs2017
+  script:
+    - test -f .myenv && . .myenv
+# install dependencies
+    
+    - .git-ci/getH5Win.sh $BITS resources/hdf5
+    - .git-ci/getmysofaWin.sh resources/mysofa
+
+    - .git-ci/getjuce.sh "${JUCEVERSION}-windows" /c/JUCE
+    - .git-ci/fftw4win.sh $BITS
+# tell JUCE where to look for the vstheaders
+    - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
+# run the actual build
+    - test -z "${PROJECTS}" && PROJECTS=$(make showprojects)
+    - make system CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe"
+    - make CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe" PROJECTS="${PROJECTS}"
+# collect binaries for artifacts
+    - mkdir -p IEM/standalone
+    - cp */Builds/*/*/*/VST/*.dll IEM/
+    - cp */Builds/*/*/*/*/*.exe IEM/standalone/
+# embed non-standard libraries in the bundles
+# FIXME: this requires that we have either x64 or x86, not both
+    - cp resources/fftw3/*/libfftwf*.dll IEM/standalone/
+    - cp resources/fftw3/*/libfftwf*.dll IEM/
 
 ###################################################
 # expand the templates to real jobs
