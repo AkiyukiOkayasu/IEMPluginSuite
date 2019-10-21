@@ -97,12 +97,15 @@ variables:
   variables:
     IEMCI_CONFIGURATIONS: vs2017
     CMAKE_VERSION: 3.15.4
+    CMAKE_PATH: resources/CMAKE 
+    H5_PATH: resources/hdf5
+    SOFA_PATH: resources/mysofa
   script:
     - test -f .myenv && . .myenv
 # install dependencies
-    - .git-ci/getCmakeWin.sh  $BITS resources/cmake $CMAKE_VERSION
-    - .git-ci/getH5Win.sh     $BITS resources/hdf5   resources/cmake $CMAKE_VERSION
-    - .git-ci/getmysofaWin.sh $BITS resources/mysofa resources/cmake $CMAKE_VERSION
+    - .git-ci/getCmakeWin.sh  $BITS $CMAKE_PATH $CMAKE_VERSION
+    - .git-ci/getH5Win.sh     $BITS $H5_PATH   $CMAKE_PATH $CMAKE_VERSION
+    - .git-ci/getmysofaWin.sh $BITS $SOFA_PATH $CMAKE_PATH $CMAKE_VERSION
 
     - .git-ci/getjuce.sh "${JUCEVERSION}-windows" /c/JUCE
     - .git-ci/fftw4win.sh $BITS
