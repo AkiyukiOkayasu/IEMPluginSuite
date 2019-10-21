@@ -12,10 +12,8 @@ URL="https://github.com/hoene/libmysofa/archive/v${VERSION}.zip"
 echo "getting libmysofa from ${URL}"
 
 cd ${OUTDIR}
-wget ${URL}
-curl -Lk $URL #-o "libmysofa.zip"
-unzip -q "v${VERSION}.zip" -d .
-# unzip -q libmysofa -d .
+curl -Lk $URL -o "libmysofa.zip"
+unzip -q "libmysofa.zip" -d .
 cd "libmysofa-${VERSION}" # 0.8
 cd build
 cmake -DCMAKE_BUILD_TYPE=Debug ..
