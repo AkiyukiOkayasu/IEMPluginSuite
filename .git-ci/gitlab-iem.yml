@@ -36,30 +36,32 @@ variables:
       - IEM
       - ChangeLog.md
 
-# .build:linux: &build_linux
-#   stage: build
-#   image: ubuntu:disco
-#   tags:
-#     - docker
-#   variables:
-#     PKGLIBS: jack fftw3f
-#   script:
-# # install dependencies
-#     - apt-get update -y
-#     - apt-get dist-upgrade -y
-#     - apt-get install -y --no-install-recommends xvfb xauth curl unzip build-essential ca-certificates
-#     - apt-get install -y --no-install-recommends libwebkit2gtk-4.0-dev libasound2-dev libfreetype6-dev libcurl4-gnutls-dev libgl1-mesa-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev libgtk-3-dev
-#     - apt-get install -y --no-install-recommends libjack-dev libfftw3-dev
-#     - .git-ci/getjuce.sh "${JUCEVERSION}-linux" ~/JUCE
-#     - xvfb-run -a ~/JUCE/Projucer --set-global-search-path linux defaultJuceModulePath ~/JUCE/modules/
-# # run the actual build
-#     - make system V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PARALLEL=$(nproc) TARGET_ARCH=-march=core2 PROJUCER=~/JUCE/Projucer
-#     - xvfb-run -a make V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PARALLEL=$(nproc) TARGET_ARCH=-march=core2 PROJUCER=~/JUCE/Projucer
+.build:linux: &build_linux
+  stage: build
+  image: ubuntu:disco
+  tags:
+    - docker
+  variables:
+    PKGLIBS: jack fftw3f
+  script:
+# install dependencies
+    - apt-get update -y
+    - apt-get dist-upgrade -y
+    - apt-get install -y --no-install-recommends xvfb xauth curl unzip build-essential ca-certificates
+    - apt-get install -y --no-install-recommends libwebkit2gtk-4.0-dev libasound2-dev libfreetype6-dev libcurl4-gnutls-dev libgl1-mesa-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev libgtk-3-dev
+    - apt-get install -y --no-install-recommends libjack-dev libfftw3-dev
+    - apt-get install -y libhdf5-dev
+    - .git-ci/getmysofa.sh  ~/mysofa /usr/local
+    - .git-ci/getjuce.sh "${JUCEVERSION}-linux" ~/JUCE
+    - xvfb-run -a ~/JUCE/Projucer --set-global-search-path linux defaultJuceModulePath ~/JUCE/modules/
+# run the actual build
+    - make system V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PARALLEL=$(nproc) TARGET_ARCH=-march=core2 PROJUCER=~/JUCE/Projucer
+    - xvfb-run -a make V=1 CONFIG=${CONFIG} CPPFLAGS=-DJUCE_JACK=1 CFLAGS="$(pkg-config --cflags ${PKGLIBS})" LDFLAGS="$(pkg-config --libs ${PKGLIBS})" PARALLEL=$(nproc) TARGET_ARCH=-march=core2 PROJUCER=~/JUCE/Projucer
 
-# # collect binaries for artifacts
-#     - mkdir -p IEM/standalone/
-#     - cp */Builds/*/build/*.so IEM/
-#     - find */Builds/*/build/ -maxdepth 1 -type f -executable -not -name "*.so" -exec cp {} IEM/standalone/ ";"
+# collect binaries for artifacts
+    - mkdir -p IEM/standalone/
+    - cp */Builds/*/build/*.so IEM/
+    - find */Builds/*/build/ -maxdepth 1 -type f -executable -not -name "*.so" -exec cp {} IEM/standalone/ ";"
 
 .build:osx: &build_osx
   stage: build
@@ -70,8 +72,8 @@ variables:
     - brew install fftw
     - brew install jack
     - brew install hdf5
-    - .git-ci/getjuce.sh "${JUCEVERSION}-osx" ~/JUCE
     - .git-ci/getmysofa.sh  ~/mysofa /usr/local
+    - .git-ci/getjuce.sh "${JUCEVERSION}-osx" ~/JUCE
 # run the actual build
     - test -z "${PROJECTS}" && PROJECTS=$(make showprojects)
     - make system CONFIG=$CONFIG PROJUCER="~/JUCE/Projucer.app/Contents/MacOS/Projucer"
@@ -114,12 +116,12 @@ variables:
 # expand the templates to real jobs
 #
 # development snapshots
-# linux_snapshot:
-#   <<: *snapshot
-#   <<: *build_linux
-#   artifacts:
-#     <<: *snapshot_artifacts
-#     name: IEMPluginSuite_linux
+linux_snapshot:
+  <<: *snapshot
+  <<: *build_linux
+  artifacts:
+    <<: *snapshot_artifacts
+    name: IEMPluginSuite_linux
 
 osx_snapshot:
   <<: *build_osx
@@ -147,12 +149,12 @@ osx_snapshot:
 #     name: IEMPluginSuite_w64
 
 # # release builds (for tags; artifacts are kept forever)
-# linux_release:
-#   <<: *release
-#   <<: *build_linux
-#   artifacts:
-#     <<: *release_artifacts
-#     name: IEMPluginSuite_${CI_COMMIT_TAG}_linux
+linux_release:
+  <<: *release
+  <<: *build_linux
+  artifacts:
+    <<: *release_artifacts
+    name: IEMPluginSuite_${CI_COMMIT_TAG}_linux
 
 osx_release:
   <<: *build_osx
