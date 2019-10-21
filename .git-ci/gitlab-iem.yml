@@ -71,7 +71,8 @@ variables:
     - osx
   script:
 # install dependencies
-    - .git-ci/getmysofa.sh  ~/mysofa /usr/local
+    - brew install cunit
+    - .git-ci/getmysofa.sh resources/mysofa /usr/local
     - brew install hdf5
     
     - brew install fftw
@@ -95,12 +96,13 @@ variables:
     - windows
   variables:
     IEMCI_CONFIGURATIONS: vs2017
+    CMAKE_VERSION: 3.15.4
   script:
     - test -f .myenv && . .myenv
 # install dependencies
-    
-    - .git-ci/getH5Win.sh $BITS resources/hdf5
-    - .git-ci/getmysofaWin.sh resources/mysofa
+    - .git-ci/getCmakeWin.sh  $BITS resources/cmake $CMAKE_VERSION
+    - .git-ci/getH5Win.sh     $BITS resources/hdf5   resources/cmake $CMAKE_VERSION
+    - .git-ci/getmysofaWin.sh $BITS resources/mysofa resources/cmake $CMAKE_VERSION
 
     - .git-ci/getjuce.sh "${JUCEVERSION}-windows" /c/JUCE
     - .git-ci/fftw4win.sh $BITS
