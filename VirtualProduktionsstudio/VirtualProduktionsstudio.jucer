@@ -11,7 +11,7 @@
               pluginIsSynth="0" pluginWantsMidiIn="0" pluginProducesMidiOut="0"
               pluginIsMidiEffectPlugin="0" pluginEditorRequiresKeys="0" pluginAUExportPrefix="VirtualProduktionsstudioAU"
               aaxIdentifier="at.iem.VirtualProduktionsstudio" pluginAAXCategory="2"
-              jucerVersion="5.4.1" companyCopyright="IEM - Daniel Rudrich"
+              jucerVersion="5.4.5" companyCopyright="IEM - Daniel Rudrich"
               companyName="IEM" companyWebsite="iem.at" headerPath="../../../resources/"
               pluginFormats="buildVST,buildStandalone">
   <MAINGROUP id="LpzrV9" name="VirtualProduktionsstudio">
@@ -72,9 +72,9 @@
   <EXPORTFORMATS>
     <XCODE_MAC targetFolder="Builds/MacOSX">
       <CONFIGURATIONS>
-        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="PluginTemplate"
+        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="VirtualProduktionsstudio"
                        enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-Ins/VST/IEM/"/>
-        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="PluginTemplate"
+        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="VirtualProduktionsstudio"
                        enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-Ins/VST/IEM/"
                        osxCompatibility="10.9 SDK"/>
       </CONFIGURATIONS>
@@ -99,14 +99,14 @@
     <VS2017 targetFolder="Builds/VisualStudio2017">
       <CONFIGURATIONS>
         <CONFIGURATION name="Debug" winWarningLevel="4" generateManifest="1" winArchitecture="x64"
-                       isDebug="1" optimisation="1" targetName="PluginTemplate" debugInformationFormat="ProgramDatabase"
-                       enablePluginBinaryCopyStep="0"/>
-        <CONFIGURATION name="Release 64bit" winWarningLevel="4" generateManifest="1"
-                       winArchitecture="x64" isDebug="0" optimisation="3" targetName="PluginTemplate_x64"
+                       isDebug="1" optimisation="1" targetName="VirtualProduktionsstudio"
+                       debugInformationFormat="ProgramDatabase" enablePluginBinaryCopyStep="0"/>
+        <CONFIGURATION name="Release 32bit" winWarningLevel="4" generateManifest="1"
+                       winArchitecture="Win32" isDebug="0" optimisation="3" targetName="VirtualProduktionsstudio_win32"
                        debugInformationFormat="ProgramDatabase" enablePluginBinaryCopyStep="0"
                        linkTimeOptimisation="1"/>
-        <CONFIGURATION name="Release 32bit" winWarningLevel="4" generateManifest="1"
-                       winArchitecture="Win32" isDebug="0" optimisation="3" targetName="PluginTemplate_win32"
+        <CONFIGURATION name="Release 64bit" winWarningLevel="4" generateManifest="1"
+                       winArchitecture="x64" isDebug="0" optimisation="3" targetName="VirtualProduktionsstudio_x64"
                        debugInformationFormat="ProgramDatabase" enablePluginBinaryCopyStep="0"
                        linkTimeOptimisation="1"/>
       </CONFIGURATIONS>
@@ -130,8 +130,8 @@
     </VS2017>
     <LINUX_MAKE targetFolder="Builds/LinuxMakefile">
       <CONFIGURATIONS>
-        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="PluginTemplate"/>
-        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="PluginTemplate"/>
+        <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="VirtualProduktionsstudio"/>
+        <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="VirtualProduktionsstudio"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_core" path="../../../../../Applications/JUCE/modules"/>

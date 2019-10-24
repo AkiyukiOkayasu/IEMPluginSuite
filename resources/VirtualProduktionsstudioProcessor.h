@@ -38,18 +38,10 @@ public:
 		copyBuffer.setSize(32, spec.maximumBlockSize, true, true, true);
 	};
 
-	void process(const ProcessContextReplacing<float> &context)
+	void process (const ProcessContextReplacing<float> &context)
 	{
-		AudioBlock<float> inBlock = context.getInputBlock();
-		AudioBlock<float> outBlock = context.getOutputBlock();
-		ProcessContextNonReplacing<float> forwardContext(inBlock, outBlock);
-		process(forwardContext);
-	}
-
-	void process(const ProcessContextNonReplacing<float> &context)
-	{
-		AudioBlock<float> inBlock = context.getInputBlock();
-		AudioBlock<float> outBlock = context.getOutputBlock();
+		const auto inBlock = context.getInputBlock();
+		auto outBlock = context.getOutputBlock();
 		const int numSamples = (int) inBlock.getNumSamples();
 		const int numSrcChan = (int) inBlock.getNumChannels();
 		jassert (numSrcChan <= 16);
