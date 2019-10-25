@@ -7,7 +7,7 @@ variables:
   CONFIG: Debug
   JUCEVERSION: 5.4.4
   DEP_ACCESS_TOKEN: USsynCQKsuyLfqqVo311
-  DEP_URL: https://git.iem.at/api/v4/projects/717/jobs/artifacts/master/download
+  DEP_URL: "https://git.iem.at/api/v4/projects/717/jobs/artifacts/master/download"
 
 ###################################################
 # cleanup after the job (e.g. rename files for the artifacts...)
@@ -104,13 +104,13 @@ variables:
     # - brew install cmake cunit mingw-w64
     # - .git-ci/getCmakeWin.sh  $BITS $CMAKE_PATH $CMAKE_VERSION
     # - .git-ci/getH5Win.sh     $BITS $H5_PATH   $CMAKE_PATH $CMAKE_VERSION
-    # - .git-ci/getmysofaWin.sh $BITS $SOFA_PATH $CMAKE_PATH $CMAKE_VERSION
-    - curl --header "PRIVATE-TOKEN: ${DEP_ACCESS_TOKEN}" "${DEP_URL}?job=windows32_snapshot" -o deps.zip
+    - .git-ci/getmysofaWin.sh $BITS $SOFA_PATH $CMAKE_PATH $CMAKE_VERSION
+    - curl --header "PRIVATE-TOKEN:${DEP_ACCESS_TOKEN}" "${DEP_URL}?job=windows64_snapshot" -o deps.zip
     - unzip -q "deps.zip" -d .
-    - cd build_results
+    - echo current
     - ls -al
     - echo build results
-    - ls -al 
+    - ls -al build_results
 # # tell JUCE where to look for the vstheaders
 #     - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
 # # run the actual build
@@ -162,7 +162,7 @@ windows64_snapshot:
     <<: *snapshot_artifacts
     name: IEMPluginSuite_w64
 
-# # release builds (for tags; artifacts are kept forever)
+# release builds (for tags; artifacts are kept forever)
 linux_release:
   <<: *release
   <<: *build_linux
