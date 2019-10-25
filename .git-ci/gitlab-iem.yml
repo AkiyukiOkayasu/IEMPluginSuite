@@ -107,26 +107,26 @@ variables:
     # - .git-ci/getCmakeWin.sh  $BITS $CMAKE_PATH $CMAKE_VERSION
     # - .git-ci/getH5Win.sh     $BITS $H5_PATH   $CMAKE_PATH $CMAKE_VERSION
     # - .git-ci/getmysofaWin.sh $BITS $SOFA_PATH $CMAKE_PATH $CMAKE_VERSION
-    - curl -Lk "https://git.iem.at/s1173072/make-hdf5/-/jobs/7619/artifacts/download" -o "deps.zip" 
+    - curl -Lk "https://git.iem.at/s1173072/make-hdf5/-/jobs/7619/artifacts/browse/build_results/" -o "deps.zip" 
     - unzip -q "deps.zip" -d .
     - echo current
     - ls -al
     - echo build results
     - ls -al build_results/**
-# tell JUCE where to look for the vstheaders
-    - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
-# run the actual build
-    - test -z "${PROJECTS}" && PROJECTS=$(make showprojects)
-    - make system CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe"
-    - make CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe" PROJECTS="${PROJECTS}"
-# collect binaries for artifacts
-    - mkdir -p IEM/standalone
-    - cp */Builds/*/*/*/VST/*.dll IEM/
-    - cp */Builds/*/*/*/*/*.exe IEM/standalone/
-# embed non-standard libraries in the bundles
-# FIXME: this requires that we have either x64 or x86, not both
-    - cp resources/fftw3/*/libfftwf*.dll IEM/standalone/
-    - cp resources/fftw3/*/libfftwf*.dll IEM/
+# # tell JUCE where to look for the vstheaders
+#     - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
+# # run the actual build
+#     - test -z "${PROJECTS}" && PROJECTS=$(make showprojects)
+#     - make system CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe"
+#     - make CONFIG=$CONFIG BITS=$BITS PROJUCER="/c/JUCE/Projucer.exe" PROJECTS="${PROJECTS}"
+# # collect binaries for artifacts
+#     - mkdir -p IEM/standalone
+#     - cp */Builds/*/*/*/VST/*.dll IEM/
+#     - cp */Builds/*/*/*/*/*.exe IEM/standalone/
+# # embed non-standard libraries in the bundles
+# # FIXME: this requires that we have either x64 or x86, not both
+#     - cp resources/fftw3/*/libfftwf*.dll IEM/standalone/
+#     - cp resources/fftw3/*/libfftwf*.dll IEM/
 
 ###################################################
 # expand the templates to real jobs
