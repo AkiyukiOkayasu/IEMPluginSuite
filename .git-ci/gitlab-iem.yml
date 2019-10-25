@@ -105,12 +105,14 @@ variables:
     # - .git-ci/getCmakeWin.sh  $BITS $CMAKE_PATH $CMAKE_VERSION
     # - .git-ci/getH5Win.sh     $BITS $H5_PATH   $CMAKE_PATH $CMAKE_VERSION
     # - .git-ci/getmysofaWin.sh $BITS $SOFA_PATH $CMAKE_PATH $CMAKE_VERSION
-    - curl --header "PRIVATE-TOKEN:${DEP_ACCESS_TOKEN}" "${DEP_URL}?job=windows$BITS_snapshot" -o deps.zip
+    - curl --header "PRIVATE-TOKEN:${DEP_ACCESS_TOKEN}" "${DEP_URL}?job=windows${BITS}_snapshot" -o deps.zip
     - unzip -q "deps.zip" -d .
     - echo current
-    - ls -al
+    - ls -l
     - echo build results
-    - ls -al build_results
+    - ls -al build_results/**
+    - cp -rv build_results/* resources
+    - ls -l resources
 # # tell JUCE where to look for the vstheaders
 #     - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
 # # run the actual build
