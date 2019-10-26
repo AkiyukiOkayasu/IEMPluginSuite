@@ -100,19 +100,20 @@
     </GROUP>
   </MAINGROUP>
   <EXPORTFORMATS>
-    <XCODE_MAC targetFolder="Builds/MacOSX" extraLinkerFlags="/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libmysofa.a&#10;/usr/local/lib/libhdf5.a&#10;-lz -ldl -lm -lcurl">
+    <XCODE_MAC targetFolder="Builds/MacOSX" extraLinkerFlags="../../../resources/libmysofa/libmysofa.a&#10;../../../resources/hdf5/libhdf5.a&#10;-lz -ldl -lm -lcurl&#10;/usr/local/lib/libfftw3f.a&#10;/usr/local/lib/libfftw3.a">
       <CONFIGURATIONS>
         <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoder"
-                       osxArchitecture="Native" headerPath="/usr/local/include&#10;/opt/local/include&#10;"
+                       osxArchitecture="Native" headerPath="/usr/local/include&#10;/opt/local/include&#10;../../../resources/hdf5&#10;../../../resources/libmysofa"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib" cppLanguageStandard="c++11"
                        cppLibType="libc++" linkTimeOptimisation="0" enablePluginBinaryCopyStep="1"
                        vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM" osxCompatibility="10.13 SDK"/>
         <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="AdaptiveBinauralDecoder"
-                       headerPath="/usr/local/include&#10;/opt/local/include" libraryPath="/usr/local/lib&#10;/opt/local/lib"
-                       osxCompatibility="10.13 SDK" linkTimeOptimisation="1" osxArchitecture="64BitIntel"
-                       cppLibType="libc++" enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"/>
+                       headerPath="/usr/local/include&#10;/opt/local/include&#10;../../../resources/hdf5&#10;../../../resources/libmysofa"
+                       libraryPath="/usr/local/lib&#10;/opt/local/lib" osxCompatibility="10.13 SDK"
+                       linkTimeOptimisation="1" osxArchitecture="64BitIntel" cppLibType="libc++"
+                       enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"/>
         <CONFIGURATION name="Debug with opt." isDebug="1" optimisation="3" cppLibType="libc++"
-                       linkTimeOptimisation="0" headerPath="/usr/local/include&#10;/opt/local/include"
+                       linkTimeOptimisation="0" headerPath="/usr/local/include&#10;/opt/local/include&#10;../../../resources/hdf5&#10;../../../resources/libmysofa"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib" targetName="AdaptiveBinauralDecoder"
                        enablePluginBinaryCopyStep="1" osxArchitecture="Native" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"
                        osxCompatibility="10.13 SDK"/>
@@ -137,16 +138,15 @@
         <MODULEPATH id="juce_osc" path="../../../../src/c++/JUCE/modules"/>
       </MODULEPATHS>
     </XCODE_MAC>
-    <VS2017 targetFolder="Builds/VisualStudio2017" extraLinkerFlags="..\..\..\resources\mysofa\mysofa.lib&#10;..\..\..\resources\hdf5\lib\libhdf5.lib&#10;..\..\..\resources\hdf5\libzlib.lib&#10;..\..\..\resources\hdf5\libszip.lib&#10;libfftw-3.3.lib&#10;libfftwf-3.3.lib&#10;&#10;"
+    <VS2017 targetFolder="Builds/VisualStudio2017" extraLinkerFlags="..\..\..\resources\libmysofa\mysofa.lib&#10;..\..\..\resources\hdf5\lib\libhdf5.lib&#10;..\..\..\resources\hdf5\libzlib.lib&#10;..\..\..\resources\hdf5\libszip.lib&#10;libfftw-3.3.lib&#10;libfftwf-3.3.lib&#10;&#10;"
             extraCompilerFlags="/bigobj">
       <CONFIGURATIONS>
-        <CONFIGURATION isDebug="1" name="Debug" headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include&#10;..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"
-                       targetName="AdaptiveBinauralDecoder" libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"/>
+        <CONFIGURATION isDebug="1" name="Debug" headerPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\&#10;..\..\..\resources\libmysofa\"
+                       targetName="AdaptiveBinauralDecoder"/>
         <CONFIGURATION isDebug="0" name="Release" targetName="AdaptiveBinauralDecoder"
-                       headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include&#10;..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"
-                       libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"/>
-        <CONFIGURATION isDebug="1" name="DebugOpt" headerPath="D:\Projekte\libmysofa\src\hrtf&#10;D:\Projekte\fftw3\x64\&#10;D:\Projekte\HDF5\include&#10;..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"
-                       optimisation="4" linkTimeOptimisation="0" libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\mysofa\"/>
+                       headerPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\&#10;..\..\..\resources\libmysofa\"/>
+        <CONFIGURATION isDebug="1" name="DebugOpt" headerPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\&#10;..\..\..\resources\libmysofa\"
+                       optimisation="4" linkTimeOptimisation="0"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_video" path="../../juce"/>
@@ -168,11 +168,12 @@
         <MODULEPATH id="juce_audio_basics" path="../../juce"/>
       </MODULEPATHS>
     </VS2017>
-    <LINUX_MAKE targetFolder="Builds/LinuxMakefile" extraLinkerFlags="/usr/local/lib/libfftw3f.a /usr/local/lib/libfftw3.a&#10;/usr/local/lib/libmysofa.a&#10;/opt/local/lib/libhdf5.a&#10;-lz -ldl -lm -lcurl">
+    <LINUX_MAKE targetFolder="Builds/LinuxMakefile" extraLinkerFlags="../../../resources/libmysofa/libmysofa.a&#10;../../../resources/hdf5/libhdf5.a&#10;-lz -ldl -lm -lcurl&#10;/usr/local/lib/libfftw3f.a&#10;/usr/local/lib/libfftw3.a">
       <CONFIGURATIONS>
-        <CONFIGURATION isDebug="1" name="Debug" headerPath="/usr/local/include&#10;/opt/local/include&#10;&#10;&#10;"
+        <CONFIGURATION isDebug="1" name="Debug" headerPath="/usr/local/include&#10;/opt/local/include&#10;../../../resources/hdf5&#10;../../../resources/libmysofa&#10;&#10;&#10;"
                        libraryPath="/usr/local/lib&#10;/opt/local/lib&#10;&#10;&#10;"/>
-        <CONFIGURATION isDebug="0" name="Release"/>
+        <CONFIGURATION isDebug="0" name="Release" headerPath="/usr/local/include&#10;/opt/local/include&#10;../../../resources/hdf5&#10;../../../resources/libmysofa&#10;&#10;&#10;"
+                       libraryPath="/usr/local/lib&#10;/opt/local/lib&#10;&#10;&#10;"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_video"/>
