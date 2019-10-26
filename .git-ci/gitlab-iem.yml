@@ -7,7 +7,7 @@ variables:
   CONFIG: Debug
   JUCEVERSION: 5.4.4
   # latest artifacts on specified branch in the dependency repository:
-  DEPENDENCIS_URL: "https://git.iem.at/api/v4/projects/717/jobs/artifacts/master/download"
+  DEPENDENCIS_URL: "https://git.iem.at/api/v4/projects/717/jobs/artifacts/develop/download"
 
 ###################################################
 # cleanup after the job (e.g. rename files for the artifacts...)
