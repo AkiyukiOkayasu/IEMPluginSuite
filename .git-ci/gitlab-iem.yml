@@ -118,30 +118,30 @@ variables:
 
 ###################################################
 # expand the templates to real jobs
-#
+
 # development snapshots
-# linux_snapshot:
-#   <<: *snapshot
-#   <<: *build_linux
-#   artifacts:
-#     <<: *snapshot_artifacts
-#     name: IEMPluginSuite_linux
+linux_snapshot:
+  <<: *snapshot
+  <<: *build_linux
+  artifacts:
+    <<: *snapshot_artifacts
+    name: IEMPluginSuite_linux
 
-# osx_snapshot:
-  # <<: *build_osx
-  # <<: *snapshot
-  # artifacts:
-  #   <<: *snapshot_artifacts
-  #   name: IEMPluginSuite_macOS
+osx_snapshot:
+  <<: *build_osx
+  <<: *snapshot
+  artifacts:
+    <<: *snapshot_artifacts
+    name: IEMPluginSuite_macOS
 
-# windows32_snapshot:
-#   before_script:
-#     - echo "BITS=32" > .myenv
-#   <<: *build_windows
-#   <<: *snapshot
-#   artifacts:
-#     <<: *snapshot_artifacts
-#     name: IEMPluginSuite_w32
+windows32_snapshot:
+  before_script:
+    - echo "BITS=32" > .myenv
+  <<: *build_windows
+  <<: *snapshot
+  artifacts:
+    <<: *snapshot_artifacts
+    name: IEMPluginSuite_w32
 
 windows64_snapshot:
   before_script:
