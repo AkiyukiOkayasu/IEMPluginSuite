@@ -98,6 +98,9 @@ variables:
     IEMCI_CONFIGURATIONS: vs2017
   script:
     - test -f .myenv && . .myenv
+# install dependencies
+    - .git-ci/getjuce.sh "${JUCEVERSION}-windows" /c/JUCE
+    - .git-ci/fftw4win.sh $BITS
 # get prebuilt dependencies
     - curl -Lk "${DEPENDENCIS_URL}?job=windows${BITS}_snapshot" -o deps.zip
     - unzip -q "deps.zip" -d resources
