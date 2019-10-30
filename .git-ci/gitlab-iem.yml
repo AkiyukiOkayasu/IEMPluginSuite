@@ -5,7 +5,7 @@ variables:
 #  PROJECTS: AllRADecoder BinauralDecoder DirectionalCompressor DirectivityShaper DistanceCompensator DualDelay EnergyVisualizer FdnReverb MatrixMultiplier MultiEncoder OmniCompressor ProbeDecoder RoomEncoder SimpleDecoder StereoEncoder ToolBox
 
   CONFIG: Debug
-  JUCEVERSION: 5.4.4
+  JUCEVERSION: 5.4.5
   # latest artifacts on specified branch in the dependency repository:
   DEPENDENCIS_URL: "https://git.iem.at/api/v4/projects/717/jobs/artifacts/master/download"
 
