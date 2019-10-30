@@ -60,7 +60,9 @@ variables:
     - curl -Lk "${H5_URL}?job=linux_snapshot" -o h5.zip
     - curl -Lk "${SOFA_URL}?job=linux_snapshot" -o sofa.zip
     - curl -Lk "${FFTW_URL}?job=linux_snapshot" -o fftw.zip
-    - unzip -q h5.zip sofa.zip fftw.zip -d resources
+    - unzip h5.zip -d resources
+    - unzip sofa.zip -d resources
+    - unzip fftw.zip -d resources
     - .git-ci/getjuce.sh "${JUCEVERSION}-linux" ~/JUCE
     - xvfb-run -a ~/JUCE/Projucer --set-global-search-path linux defaultJuceModulePath ~/JUCE/modules/
 # run the actual build
@@ -83,7 +85,9 @@ variables:
     - curl -Lk "${SOFA_URL}?job=osx_snapshot" -o sofa.zip
     - curl -Lk "${FFTW_URL}?job=osx_snapshot" -o fftw.zip
     # - unzip -q "deps.zip" -d resources
-    - unzip -q h5.zip sofa.zip fftw.zip -d resources
+    - unzip h5.zip -d resources
+    - unzip sofa.zip -d resources
+    - unzip fftw.zip -d resources
 # install dependencies
     - brew install fftw
     - brew install jack
@@ -117,7 +121,9 @@ variables:
     - curl -Lk "${SOFA_URL}?job=windows${BITS}_snapshot" -o sofa.zip
     - curl -Lk "${FFTW_URL}?job=windows${BITS}_snapshot" -o fftw.zip
     # - unzip -q "deps.zip" -d resources
-    - unzip -q h5.zip sofa.zip fftw.zip -d resources
+    - unzip h5.zip -d resources
+    - unzip sofa.zip -d resources
+    - unzip fftw.zip -d resources
 # tell JUCE where to look for the vstheaders
     - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
 # run the actual build
