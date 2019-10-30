@@ -30,60 +30,71 @@ using namespace dsp;
 class MatrixMultiplication
 {
 public:
-    MatrixMultiplication() {
-    }
+    MatrixMultiplication() {}
 
-    ~MatrixMultiplication() {}
-
-    void prepare (const ProcessSpec& newSpec)
+    void prepare (const ProcessSpec& newSpec, const bool prepareInputBuffering = true)
     {
         spec = newSpec;
 
-        buffer.setSize(buffer.getNumChannels(), spec.maximumBlockSize);
+        if (prepareInputBuffering)
+        {
+            buffer.setSize (buffer.getNumChannels(), spec.maximumBlockSize);
+            bufferPrepared = true;
+        }
+        else
+        {
+            buffer.setSize (0, 0);
+            bufferPrepared = false;
+        }
 
         checkIfNewMatrixAvailable();
     }
 
-    void process (const ProcessContextReplacing<float>& context)
+    void processReplacing (AudioBlock<float> data)
     {
         checkIfNewMatrixAvailable();
 
+        // you have to call the prepare method with prepareInputBuffering set to true in order tu use the processReplacing method
+        jassert (bufferPrepared);
+
         ReferenceCountedMatrix::Ptr retainedCurrentMatrix (currentMatrix);
-        if (retainedCurrentMatrix == nullptr)
+        if (retainedCurrentMatrix == nullptr || ! bufferPrepared)
         {
-            context.getOutputBlock().clear();
+            data.clear();
             return;
         }
 
-        auto& inputBlock = context.getInputBlock();
         auto& T = retainedCurrentMatrix->getMatrix();
 
-        const int nInputChannels = jmin (static_cast<int> (inputBlock.getNumChannels()), static_cast<int> (T.getNumColumns()));
-        const int nSamples = static_cast<int> (inputBlock.getNumSamples());
+        const int nInputChannels = jmin (static_cast<int> (data.getNumChannels()), static_cast<int> (T.getNumColumns()));
+        const int nSamples = static_cast<int> (data.getNumSamples());
 
         // copy input data to buffer
         for (int ch = 0; ch < nInputChannels; ++ch)
-            buffer.copyFrom(ch, 0, inputBlock.getChannelPointer (ch), nSamples);
+            buffer.copyFrom(ch, 0, data.getChannelPointer (ch), nSamples);
 
         AudioBlock<float> ab (buffer.getArrayOfWritePointers(), nInputChannels, 0, nSamples);
-        ProcessContextNonReplacing<float> nonReplacingContext (ab, context.getOutputBlock());
-        process (nonReplacingContext);
+        processNonReplacing (ab, data, false);
     }
 
-    void process (const ProcessContextNonReplacing<float>& context)
+    void processNonReplacing (const AudioBlock<float> inputBlock, AudioBlock<float> outputBlock, const bool checkNewMatrix = true)
     {
+        // you should call the processReplacing instead, it will buffer the input data
+        // this is a weak check, as e.g. if number channels differ, it won't trigger
+        jassert (inputBlock != outputBlock);
+        
         ScopedNoDenormals noDenormals;
-        checkIfNewMatrixAvailable();
+
+        if (checkNewMatrix)
+            checkIfNewMatrixAvailable();
 
         ReferenceCountedMatrix::Ptr retainedCurrentMatrix (currentMatrix);
         if (retainedCurrentMatrix == nullptr)
         {
-            context.getOutputBlock().clear();
+            outputBlock.clear();
             return;
         }
 
-        auto& inputBlock = context.getInputBlock();
-        auto& outputBlock = context.getOutputBlock();
         auto& T = retainedCurrentMatrix->getMatrix();
 
         const int nInputChannels = jmin (static_cast<int> (inputBlock.getNumChannels()), static_cast<int> (T.getNumColumns()));
@@ -122,28 +133,24 @@ public:
     {
         if (newMatrixAvailable)
         {
-            if (newMatrix == nullptr)
-            {
-                DBG("MatrixTransformer: Matrix set to nullptr");
-            }
-            else
-            {
-                DBG("MatrixTransformer: New matrix with name '" << newMatrix->getName() << "' set.");
-                //const int rows = (int) newMatrix->getMatrix().getNumRows();
-                const int cols = (int) newMatrix->getMatrix().getNumColumns();
-                buffer.setSize(cols, buffer.getNumSamples());
-                DBG("MatrixTransformer: buffer resized to " << buffer.getNumChannels() << "x" << buffer.getNumSamples());
-            }
-
+            newMatrixAvailable = false;
             currentMatrix = newMatrix;
             newMatrix = nullptr;
-            newMatrixAvailable = false;
+
+            if (currentMatrix != nullptr)
+            {
+                DBG ("MatrixTransformer: New matrix with name '" << currentMatrix->getName() << "' set.");
+                const int cols = (int) currentMatrix->getMatrix().getNumColumns();
+                buffer.setSize (cols, buffer.getNumSamples());
+                DBG ("MatrixTransformer: buffer resized to " << buffer.getNumChannels() << "x" << buffer.getNumSamples());
+            }
+
             return true;
         }
         return false;
     };
 
-    void setMatrix(ReferenceCountedMatrix::Ptr newMatrixToUse, bool force = false)
+    void setMatrix (ReferenceCountedMatrix::Ptr newMatrixToUse, bool force = false)
     {
         newMatrix = newMatrixToUse;
         newMatrixAvailable = true;
@@ -161,7 +168,10 @@ private:
     ProcessSpec spec = {-1, 0, 0};
     ReferenceCountedMatrix::Ptr currentMatrix {nullptr};
     ReferenceCountedMatrix::Ptr newMatrix {nullptr};
+
     AudioBuffer<float> buffer;
+    bool bufferPrepared {false};
+
     bool newMatrixAvailable {false};
 
 };

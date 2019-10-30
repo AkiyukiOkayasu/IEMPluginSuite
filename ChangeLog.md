@@ -9,6 +9,10 @@ Please note, that breaking changes are marked with `!!BREAKING CHANGE!!`. They m
     - adds OSC Send capabilities to each plug-in
     
 - plug-in specific changes
+    -**AllRA**Decoder
+        - adds Ambisonic weight selector: switch between basic, maxrE, and inPhase weights
+        - selected weights are exported to JSON
+        - changes decibel range of energy visualization from +-/3dB to +/- 1.5dB 
     - **Binaural**Decoder
         - fixes bug which lead to +6dB per sampleRate doubling 
     - **Multi**Encoder
@@ -16,6 +20,10 @@ Please note, that breaking changes are marked with `!!BREAKING CHANGE!!`. They m
         - adds master controls to adjust directions and gains of all sources simultaneously
     - **Room**Encoder
         - shelving-filters now operate on all reflection orders (not only the first two)
+    - **Simple**Decoder
+        - adds master gain
+        - Ambisonic weight selector: switch between basic, maxrE, and inPhase weights
+        - modified level compensation for different input orders
         
 ## v1.10.2
 - general changes

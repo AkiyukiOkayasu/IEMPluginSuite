@@ -84,8 +84,8 @@ public:
     void setLastDir(File newLastDir);
     void loadConfiguration(const File& presetFile);
 
-    bool updateDecoderInfo = true;
-    bool messageChanged {true};
+    Atomic<bool> updateDecoderInfo = true;
+    Atomic<bool> messageChanged {true};
     String getMessageForEditor() {return messageForEditor;}
 
     ReferenceCountedDecoder::Ptr getCurrentDecoderConfig()
@@ -132,6 +132,8 @@ private:
 
     ProcessorDuplicator<IIR::Filter<float>, IIR::Coefficients<float>> highPass1;
     ProcessorDuplicator<IIR::Filter<float>, IIR::Coefficients<float>> highPass2;
+
+    dsp::Gain<float> masterGain;
 
     ProcessSpec highPassSpecs {48000, 0, 0};
 
