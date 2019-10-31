@@ -28,11 +28,11 @@
 #include "thirdparty/t57-1683.h"
 
 #include "Eigen/Eigenvalues"
-#include <mysofa.h>
+#include "mysofa.h"
 #include <fstream>
 #include <complex.h>
 #undef I
-#include <fftw3.h>
+#include "fftw3.h"
 
 
 

@@ -24,7 +24,7 @@
 
 
 #include "Common.h"
-#include <fftw3.h>
+#include "fftw3.h"
 #include <hdf5.h>
 
 #define READ_WEIGHTS_RECORD_WISE false
