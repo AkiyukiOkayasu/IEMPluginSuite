@@ -8,9 +8,9 @@ variables:
   JUCEVERSION: 5.4.5
   # latest artifacts on specified branch in the dependency repository:
   # DEPENDENCIS_URL: "https://git.iem.at/api/v4/projects/717/jobs/artifacts/master/download"
-  H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/7750/artifacts"
-  SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/7754/artifacts"
-  FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/7758/artifacts"
+  H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/7823/artifacts"
+  SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/7815/artifacts"
+  FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/7819/artifacts"
 
 ###################################################
 # cleanup after the job (e.g. rename files for the artifacts...)
