@@ -2,15 +2,19 @@
 
 variables:
 ## leave this uncommented to build all projects (except _PluginTemplate)
-#  PROJECTS: AllRADecoder BinauralDecoder DirectionalCompressor DirectivityShaper DistanceCompensator DualDelay EnergyVisualizer FdnReverb MatrixMultiplier MultiEncoder OmniCompressor ProbeDecoder RoomEncoder SimpleDecoder StereoEncoder ToolBox
+PROJECTS: AdaptiveBinauralDecoder
 
   CONFIG: Release
   JUCEVERSION: 5.4.5
   # latest artifacts on specified branch in the dependency repository:
   # DEPENDENCIS_URL: "https://git.iem.at/api/v4/projects/717/jobs/artifacts/master/download"
-  H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/7847/artifacts"
-  SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/7815/artifacts"
-  FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/7819/artifacts"
+  H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/artifacts/master/download"
+  SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/artifacts/master/download"
+  FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/artifacts/master/download"
+
+  # H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/7826/artifacts"
+  # SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/7856/artifacts"
+  # FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/7819/artifacts"
 
 ###################################################
 # cleanup after the job (e.g. rename files for the artifacts...)
@@ -54,7 +58,7 @@ variables:
     - apt-get dist-upgrade -y
     - apt-get install -y --no-install-recommends xvfb xauth curl unzip build-essential ca-certificates
     - apt-get install -y --no-install-recommends libwebkit2gtk-4.0-dev libasound2-dev libfreetype6-dev libcurl4-gnutls-dev libgl1-mesa-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev libgtk-3-dev
-    - apt-get install -y --no-install-recommends libjack-dev libfftw3-dev
+    - apt-get install -y --no-install-recommends libjack-dev #libfftw3-dev
 # get prebuilt dependencies
     # - curl -Lk "${DEPENDENCIS_URL}?job=linux_snapshot" -o deps.zip
     - curl -Lk "${H5_URL}?job=linux_snapshot" -o h5.zip
@@ -89,7 +93,7 @@ variables:
     - unzip sofa.zip -d resources
     - unzip fftw.zip -d resources
 # install dependencies
-    - brew install fftw
+    # - brew install fftw
     - brew install jack
     - .git-ci/getjuce.sh "${JUCEVERSION}-osx" ~/JUCE
 # run the actual build
@@ -114,7 +118,7 @@ variables:
     - test -f .myenv && . .myenv
 # install dependencies
     - .git-ci/getjuce.sh "${JUCEVERSION}-windows" /c/JUCE
-    - .git-ci/fftw4win.sh $BITS
+    # - .git-ci/fftw4win.sh $BITS
 # get prebuilt dependencies
     # - curl -Lk "${DEPENDENCIS_URL}?job=windows${BITS}_snapshot" -o deps.zip
     - curl -Lk "${H5_URL}?job=windows${BITS}_snapshot" -o h5.zip
@@ -124,6 +128,8 @@ variables:
     - unzip h5.zip -d resources
     - unzip sofa.zip -d resources
     - unzip fftw.zip -d resources
+    - pacman --verbose --noconfirm -S "mingw-w64-`uname -m`-szip"
+    - pacman --verbose --noconfirm -S "mingw-w64-`uname -m`-zlib"
 # tell JUCE where to look for the vstheaders
     - /c/JUCE/Projucer --set-global-search-path windows vst3Path ";C:/JUCE/modules/juce_audio_processors/format_types/VST3_SDK/"
 # run the actual build
