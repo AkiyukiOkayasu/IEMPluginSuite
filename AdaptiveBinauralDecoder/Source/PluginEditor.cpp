@@ -64,7 +64,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     // =========== END: header and footer =================
     
     // create the connection between title component's comboBoxes and parameters
-    m_cbNormalizationSettingAttachment = new ComboBoxAttachment(m_valueTreeState, UseSN3DID, *m_title.getInputWidgetPtr()->getNormCbPointer());
+    m_cbNormalizationSettingAttachment.reset (new ComboBoxAttachment(m_valueTreeState, UseSN3DID, *m_title.getInputWidgetPtr()->getNormCbPointer()));
 
     m_cbSelPreset.reset (new ComboBox ("new combo box"));
     addAndMakeVisible (m_cbSelPreset.get());
@@ -121,7 +121,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
 
     /* reverse slider adjustments */
     addAndMakeVisible(&m_slFFTSize);
-    m_slFFTSizeAttachment = new SliderAttachment(m_valueTreeState, FFTSizeID, m_slFFTSize);
+    m_slFFTSizeAttachment.reset (new SliderAttachment(m_valueTreeState, FFTSizeID, m_slFFTSize));
     m_slFFTSize.setBounds(316, 97, 55, 55);
     m_slFFTSize.setSliderStyle (Slider::RotaryVerticalDrag);
     m_slFFTSize.setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);
@@ -135,7 +135,7 @@ BinauralAudioProcessorEditor::BinauralAudioProcessorEditor (BinauralAudioProcess
     m_slFFTSize.setColour(Slider::rotarySliderOutlineColourId, m_globalLaF.ClWidgetColours[1]);
 
     addAndMakeVisible(&m_slOrder);
-    m_slOrderAttachment = new SliderAttachment(m_valueTreeState, SHOrderID, m_slOrder);
+    m_slOrderAttachment.reset (new SliderAttachment(m_valueTreeState, SHOrderID, m_slOrder));
     m_slOrder.setBounds(250, 97, 55, 55);
     m_slOrder.setSliderStyle (Slider::RotaryVerticalDrag);
     m_slOrder.setTextBoxStyle (Slider::TextBoxBelow, false, 45, 12);

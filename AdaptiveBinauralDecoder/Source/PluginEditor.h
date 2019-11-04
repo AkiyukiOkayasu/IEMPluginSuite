@@ -56,25 +56,6 @@ private:
 
     void loadAndProcessSofa();
     bool fillPresetComboBox(File dir, String selectFln);
-    int getInputOrderFromStr(String order)
-    {
-        if (order == "0th")
-            return 1; // TODO
-        else if (order == "1st")
-            return 1;
-        else if (order == "2nd")
-            return 2;
-        else if (order == "3rd")
-            return 3;
-        else if (order == "4th")
-            return 4;
-        else if (order == "5th")
-            return 5;
-        else if (order == "auto")
-            return 1;
-        else
-            return -1;
-    };
 
     // lookAndFeel class with the IEM plug-in suite design
     LaF m_globalLaF;
@@ -85,14 +66,14 @@ private:
 
     // Attachments to create a connection between IOWidgets comboboxes
     // and the associated parameters
-    ScopedPointer<ComboBoxAttachment> m_cbOrderSettingAttachment;
-    ScopedPointer<ComboBoxAttachment> m_cbNormalizationSettingAttachment;
+    std::unique_ptr<ComboBoxAttachment> m_cbOrderSettingAttachment;
+    std::unique_ptr<ComboBoxAttachment> m_cbNormalizationSettingAttachment;
 
     GroupComponent m_group1, m_group2, m_group3;
     SimpleLabel m_silFft, m_silFFTSlider, m_silOsamp, m_silOrder, m_silInfo,
     m_silWeightsInfo, m_silSofaInfo;
     ReverseSlider m_slOrder, m_slFFTSize;
-    ScopedPointer<SliderAttachment> m_slOrderAttachment, m_slFFTSizeAttachment;
+    std::unique_ptr<SliderAttachment> m_slOrderAttachment, m_slFFTSizeAttachment;
     std::unique_ptr<ComboBox> m_cbSelPreset;
     std::unique_ptr<TextButton> m_tbSelDir;
     std::unique_ptr<TextButton> m_tbCreatePreset;

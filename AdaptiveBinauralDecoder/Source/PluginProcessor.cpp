@@ -39,6 +39,7 @@ m_fftSizeParamPtr(nullptr),
 m_shOrderParamPtr(nullptr),
 m_useSN3DParamPtr(nullptr)
 {
+    assert(numberOfInputChannels == getTotalNumInputChannels());
     m_fftSizeParamPtr = parameters.getRawParameterValue (FFTSizeID);
     m_shOrderParamPtr = parameters.getRawParameterValue (SHOrderID);
     m_useSN3DParamPtr = parameters.getRawParameterValue (UseSN3DID);

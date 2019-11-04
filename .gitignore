@@ -10,8 +10,13 @@
 #########
 # Folders
 #########
+
 .vs/
 _compiledPlugins
 **/Builds
 **/JuceLibraryCode
-AdaptiveBinauralizer/doc
+
+
+**/fftw3
+**/hdf5
+**/libmysofa

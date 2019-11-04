@@ -32,7 +32,7 @@
 //#include "../../resources/OSCParameterInterface.h"
 //#include "../../resources/OSCReceiverPlus.h"
 
-
+#define ProcessorClass BinauralAudioProcessor  // for standalone with jack
 
 /**
  */
@@ -72,7 +72,9 @@ public:
     std::vector<std::unique_ptr<RangedAudioParameter>> createParameterLayout();
     //==============================================================================
 
-
+    constexpr static int numberOfInputChannels = 4; // for standalone with jack
+    constexpr static int numberOfOutputChannels = 2; // for standalone with jack
+    
 private:
 
     //======== Interface for accessing JUCE parameters within base class ===========
