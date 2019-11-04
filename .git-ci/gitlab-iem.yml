@@ -2,7 +2,7 @@
 
 variables:
 ## leave this uncommented to build all projects (except _PluginTemplate)
-PROJECTS: AdaptiveBinauralDecoder
+  PROJECTS: AdaptiveBinauralDecoder
 
   CONFIG: Release
   JUCEVERSION: 5.4.5
