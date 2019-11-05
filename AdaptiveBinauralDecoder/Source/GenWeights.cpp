@@ -168,7 +168,7 @@ void GenWeights::generate()
 
     HrirData hrir;
 
-    if (loadHRTF(hrir, m_sofa.getCharPointer()) != 0)
+    if (loadHRTF(hrir, m_sofa) != 0)
         throw MyException (ERR_READ, "Failed to load :" + m_sofa);
 
     Eigen::MatrixXcd HL(m_nbins, hrir.M);
