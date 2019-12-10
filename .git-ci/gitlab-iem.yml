@@ -8,13 +8,14 @@ variables:
   JUCEVERSION: 5.4.5
   # latest artifacts on specified branch in the dependency repository:
   # DEPENDENCIS_URL: "https://git.iem.at/api/v4/projects/717/jobs/artifacts/master/download"
-  H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/artifacts/master/download"
-  SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/artifacts/master/download"
-  FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/artifacts/master/download"
+  # H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/artifacts/master/download"
+  # SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/artifacts/master/download"
+  # FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/artifacts/master/download"
 
-  # H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/7826/artifacts"
-  # SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/7856/artifacts"
-  # FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/7819/artifacts"
+  # only win64 artifacts of particular job
+  H5_URL: "https://git.iem.at/api/v4/projects/725/jobs/8715/artifacts"
+  SOFA_URL: "https://git.iem.at/api/v4/projects/724/jobs/8717/artifacts"
+  FFTW_URL: "https://git.iem.at/api/v4/projects/723/jobs/8719/artifacts"
 
 ###################################################
 # cleanup after the job (e.g. rename files for the artifacts...)
@@ -149,28 +150,28 @@ variables:
 # expand the templates to real jobs
 
 # development snapshots
-linux_snapshot:
-  <<: *snapshot
-  <<: *build_linux
-  artifacts:
-    <<: *snapshot_artifacts
-    name: IEMPluginSuite_linux
+# linux_snapshot:
+#   <<: *snapshot
+#   <<: *build_linux
+#   artifacts:
+#     <<: *snapshot_artifacts
+#     name: IEMPluginSuite_linux
 
-osx_snapshot:
-  <<: *build_osx
-  <<: *snapshot
-  artifacts:
-    <<: *snapshot_artifacts
-    name: IEMPluginSuite_macOS
+# osx_snapshot:
+#   <<: *build_osx
+#   <<: *snapshot
+#   artifacts:
+#     <<: *snapshot_artifacts
+#     name: IEMPluginSuite_macOS
 
-windows32_snapshot:
-  before_script:
-    - echo "BITS=32" > .myenv
-  <<: *build_windows
-  <<: *snapshot
-  artifacts:
-    <<: *snapshot_artifacts
-    name: IEMPluginSuite_w32
+# windows32_snapshot:
+#   before_script:
+#     - echo "BITS=32" > .myenv
+#   <<: *build_windows
+#   <<: *snapshot
+#   artifacts:
+#     <<: *snapshot_artifacts
+#     name: IEMPluginSuite_w32
 
 windows64_snapshot:
   before_script:
