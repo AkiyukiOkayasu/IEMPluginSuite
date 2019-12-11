@@ -13,8 +13,7 @@
               aaxIdentifier="at.iem.AdaptiveBinauralDecoder" pluginAAXCategory="2"
               jucerVersion="5.4.5" cppLanguageStandard="14" companyCopyright="IEM - Peter Maximilian Giller"
               pluginFormats="buildStandalone,buildVST" companyName="IEM" companyWebsite="iem.at"
-              headerPath="../../../resources/" defines="JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1"
-              projectLineFeed="&#10;">
+              headerPath="../../../resources/" defines="JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1">
   <MAINGROUP id="TYVrbx" name="AdaptiveBinauralDecoder">
     <GROUP id="{2A0945D1-57D5-548B-3C73-B17E7AEE05F2}" name="Standalone">
       <FILE id="rUZUu4" name="IEM_AudioDeviceSelectorComponent.cpp" compile="1"
@@ -114,24 +113,23 @@
     </GROUP>
   </MAINGROUP>
   <EXPORTFORMATS>
-    <XCODE_MAC targetFolder="Builds/MacOSX" extraLinkerFlags="../../../resources/libmysofa/lib/libmysofa.a&#10;../../../resources/hdf5/lib/libhdf5.a&#10;../../../resources/fftw3/libfftw3.a&#10;../../../resources/fftw3/libfftw3f.a&#10;-lz -ldl -lm -lcurl&#10;"
-               smallIcon="qe9vOS" bigIcon="qe9vOS">
+    <XCODE_MAC targetFolder="Builds/MacOSX" extraLinkerFlags="../../../resources/libmysofa/lib/libmysofa.a&#10;../../../resources/hdf5/lib/libhdf5.a&#10;../../../resources/fftw3/libfftw3.a&#10;../../../resources/fftw3/libfftw3f.a&#10;-lz -ldl -lm -lcurl&#10;">
       <CONFIGURATIONS>
         <CONFIGURATION name="Debug" isDebug="1" optimisation="1" targetName="AdaptiveBinauralDecoder"
-                       headerPath="../../../resources/hdf5/include&#10;../../../resources/libmysofa/include&#10;../../../resources/fftw3&#10;/usr/local/include"
+                       osxArchitecture="Native" headerPath="../../../resources/hdf5/include&#10;../../../resources/libmysofa/include&#10;../../../resources/fftw3&#10;/usr/local/include"
                        cppLanguageStandard="c++11" cppLibType="libc++" linkTimeOptimisation="0"
                        enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"
                        osxCompatibility="10.13 SDK" libraryPath="../../../resources/libmysofa/lib&#10;../../../resources/hdf5/lib&#10;../../../resources/fftw3"/>
         <CONFIGURATION name="Release" isDebug="0" optimisation="3" targetName="AdaptiveBinauralDecoder"
                        headerPath="../../../resources/hdf5/include&#10;../../../resources/libmysofa/include&#10;../../../resources/fftw3&#10;/usr/local/include"
-                       osxCompatibility="10.13 SDK" linkTimeOptimisation="1" cppLibType="libc++"
-                       enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"
+                       osxCompatibility="10.13 SDK" linkTimeOptimisation="1" osxArchitecture="64BitIntel"
+                       cppLibType="libc++" enablePluginBinaryCopyStep="1" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"
                        libraryPath="../../../resources/libmysofa/lib&#10;../../../resources/hdf5/lib&#10;../../../resources/fftw3"/>
         <CONFIGURATION name="Debug with opt." isDebug="1" optimisation="3" cppLibType="libc++"
                        linkTimeOptimisation="0" headerPath="../../../resources/hdf5/include&#10;../../../resources/libmysofa/include&#10;../../../resources/fftw3&#10;/usr/local/include"
                        targetName="AdaptiveBinauralDecoder" enablePluginBinaryCopyStep="1"
-                       vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM" osxCompatibility="10.13 SDK"
-                       libraryPath="../../../resources/libmysofa/lib&#10;../../../resources/hdf5/lib&#10;../../../resources/fftw3"/>
+                       osxArchitecture="Native" vstBinaryLocation="$(HOME)/Library/Audio/Plug-ins/VST/IEM"
+                       osxCompatibility="10.13 SDK" libraryPath="../../../resources/libmysofa/lib&#10;../../../resources/hdf5/lib&#10;../../../resources/fftw3"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_core" path="../../../../SRC/c++/JUCE/modules"/>
@@ -153,19 +151,20 @@
         <MODULEPATH id="juce_osc" path="../../../../src/c++/JUCE/modules"/>
       </MODULEPATHS>
     </XCODE_MAC>
-    <VS2017 targetFolder="Builds/VisualStudio2017" extraLinkerFlags="libz.a&#10;libszip.a&#10;libhdf5.a&#10;libmysofa.a&#10;libfftw-3.3.lib&#10;libfftwf-3.3.lib&#10;&#10;"
-            extraCompilerFlags="/bigobj" smallIcon="qe9vOS" bigIcon="qe9vOS">
+    <VS2017 targetFolder="Builds/VisualStudio2017" extraLinkerFlags="libfftw-3.3.lib&#10;libfftwf-3.3.lib&#10;legacy_stdio_definitions.lib"
+            extraCompilerFlags="/bigobj" externalLibraries="libhdf5.dll.a&#10;libmysofa.dll.a"
+            extraDefs="H5_BUILT_AS_DYNAMIC_LIB">
       <CONFIGURATIONS>
         <CONFIGURATION isDebug="1" name="Debug" headerPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\include\&#10;..\..\..\resources\libmysofa\include\"
-                       targetName="AdaptiveBinauralDecoder" libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\lib\&#10;..\..\..\resources\libmysofa\lib\"/>
+                       targetName="AdaptiveBinauralDecoder" libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\lib\&#10;..\..\..\resources\libmysofa\lib\&#10;"/>
         <CONFIGURATION isDebug="0" name="Release 32bit" targetName="AdaptiveBinauralDecoder_win32"
                        headerPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\include\&#10;..\..\..\resources\libmysofa\include\"
                        libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\lib\&#10;..\..\..\resources\libmysofa\lib\"
-                       winArchitecture="Win32"/>
+                       winArchitecture="Win32" useRuntimeLibDLL="0"/>
         <CONFIGURATION isDebug="0" name="Release 64bit" targetName="AdaptiveBinauralDecoder_x64"
-                       headerPath="..\..\..\resources\fftw3\x64\&#10;..\..\..\resources\hdf5\include\&#10;..\..\..\resources\libmysofa\include\"
-                       libraryPath="..\..\..\resources\fftw3\x64\&#10;..\..\..\resources\hdf5\lib\&#10;..\..\..\resources\libmysofa\lib\"
-                       winArchitecture="x64"/>
+                       headerPath="..\..\..\resources\fftw3\x64\&#10;..\..\..\resources\hdf5\include\&#10;..\..\..\resources\libmysofa\include\&#10;/mingw64/include/"
+                       libraryPath="..\..\..\resources\fftw3\x64\&#10;..\..\..\resources\hdf5\lib\&#10;..\..\..\resources\libmysofa\lib\&#10;C:\msys64\mingw64\lib&#10;C:\mingw64\lib&#10;C:\mingw64\bin"
+                       winArchitecture="x64" useRuntimeLibDLL="0"/>
         <CONFIGURATION isDebug="1" name="DebugOpt" headerPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\include\&#10;..\..\..\resources\libmysofa\include\"
                        optimisation="4" linkTimeOptimisation="0" libraryPath="..\..\..\resources\fftw3\win32\&#10;..\..\..\resources\hdf5\include\&#10;..\..\..\resources\libmysofa\include\"/>
       </CONFIGURATIONS>
@@ -189,8 +188,7 @@
         <MODULEPATH id="juce_audio_basics" path="../../juce"/>
       </MODULEPATHS>
     </VS2017>
-    <LINUX_MAKE targetFolder="Builds/LinuxMakefile" extraLinkerFlags="../../../resources/libmysofa/lib/libmysofa.a&#10;../../../resources/hdf5/lib/libhdf5.a&#10;../../../resources/fftw3/libfftw3.a&#10;../../../resources/fftw3/libfftw3f.a&#10;-lz -ldl -lm -lcurl&#10;"
-                smallIcon="qe9vOS" bigIcon="qe9vOS">
+    <LINUX_MAKE targetFolder="Builds/LinuxMakefile" extraLinkerFlags="../../../resources/libmysofa/lib/libmysofa.a&#10;../../../resources/hdf5/lib/libhdf5.a&#10;../../../resources/fftw3/libfftw3.a&#10;../../../resources/fftw3/libfftw3f.a&#10;-lz -ldl -lm -lcurl&#10;">
       <CONFIGURATIONS>
         <CONFIGURATION isDebug="1" name="Debug" headerPath="../../../resources/hdf5/include&#10;../../../resources/libmysofa/include&#10;../../../resources/fftw3&#10;/usr/local/include"
                        libraryPath="../../../resources/libmysofa/lib&#10;../../../resources/hdf5/lib&#10;../../../resources/fftw3"/>
