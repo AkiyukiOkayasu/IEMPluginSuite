@@ -19,6 +19,7 @@ variables:
   only:
     - master
     - develop
+    - ci-static-fftw-mac
   except:
     - tags
   artifacts: &snapshot_artifacts
@@ -66,7 +67,8 @@ variables:
     - osx10.14
   script:
 # install dependencies
-    - brew install fftw --disable-shared
+    - brew install fftw
+    - ls /usr/local/lib/
     - brew install jack
     - .git-ci/getjuce.sh "${JUCEVERSION}" osx ~/JUCE
 # run the actual build
