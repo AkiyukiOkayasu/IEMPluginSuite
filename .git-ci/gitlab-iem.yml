@@ -67,7 +67,7 @@ variables:
     - osx10.14
   script:
 # install dependencies
-    - brew install fftw
+    - brew install fftw --disable-shared
     - ls /usr/local/lib/
     - brew install jack
     - .git-ci/getjuce.sh "${JUCEVERSION}" osx ~/JUCE
