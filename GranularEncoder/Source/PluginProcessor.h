@@ -41,7 +41,9 @@
 #define MIN_GRAIN_LENGTH 0.001f
 #define MAX_DELTA_T 2.0f
 #define MIN_DELTA_T 0.001f
+#define RHYTHMIC_DIVISION 16.0f
 #define GUI_SKEW 0.5f
+#define EPS 1e-6f
 
 //==============================================================================
 /**
@@ -101,7 +103,12 @@ public:
     juce::AudioBuffer<float> getWindowBuffer (float modWeight);
     int getStartPositionCircBuffer() const;
     std::pair<int, float> getGrainLengthAndPitchFactor() const;
-    int getDeltaTimeSamples();
+
+    int getModulatedDeltaTimeSamples();
+    float getDeltaTimeSecondsMode (float normalizedDeltaTime);
+    float getDeltaTimeBpmMode (float normalizedDeltaTime);
+    float getDiscreteRatio (float normalizedDeltaTime);
+
     bool getChannelToSeed();
 
     bool getFreezeGUIBool();
@@ -109,6 +116,9 @@ public:
     void finishModeTransition();
 
     float getMeanWindowGain();
+
+    float quantize (float normamlizedInput, int numSteps);
+    float noteDurationToSeconds (float durationRatio, float bpm);
 
     // void writeCircularBufferToDisk(juce::String filename); // Debug function
 
@@ -132,6 +142,7 @@ public:
     std::atomic<float>* width; // legacy parameter from StereoEncoder
 
     std::atomic<float>* deltaTime;
+    std::atomic<float>* deltaTimeBpmRatio;
     std::atomic<float>* deltaTimeMod;
 
     std::atomic<float>* grainLength;
@@ -156,6 +167,9 @@ public:
 
     std::atomic<float>* freeze;
     std::atomic<float>* spatialize2D;
+    std::atomic<float>* deltaTimeBpmMode;
+
+    juce::Atomic<bool> deltaTimeModeUpdate;
 
     // --------------------
 
@@ -190,6 +204,7 @@ private:
     int circularBufferWriteHead;
     int circularBufferLength;
 
+    float oldDeltaTimeMode = 0.0f;
     int deltaTimeSamples = 0;
     float lastSampleRate;
     float sampleRateAtSerialize;

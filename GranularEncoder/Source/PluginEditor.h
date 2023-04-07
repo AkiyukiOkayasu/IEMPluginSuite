@@ -63,6 +63,7 @@ private:
     OSCFooter footer;
 
     void timerCallback() override;
+    void updateDeltaTimeSlider();
 
     // This reference is provided as a quick way for your editor to
     // access the processor object that created it.
@@ -72,7 +73,8 @@ private:
     juce::GroupComponent quatGroup, ypGroup, grainGroup;
     ReverseSlider azimuthSlider, elevationSlider, shapeSlider, sizeSlider, qwSlider, qxSlider,
         qySlider, qzSlider;
-    ReverseSlider deltaTimeSlider, deltaTimeModSlider, grainLengthSlider, grainLengthModSlider;
+    ReverseSlider deltaTimeSlider, deltaTimeBpmSlider, deltaTimeModSlider, grainLengthSlider,
+        grainLengthModSlider;
     ReverseSlider positionSlider, positionModSlider, pitchSlider, pitchModSlider;
     ReverseSlider windowAttackSlider, windowAttackModSlider, windowDecaySlider,
         windowDecayModSlider;
@@ -96,6 +98,7 @@ private:
     std::unique_ptr<SliderAttachment> widthAttachment;
 
     std::unique_ptr<SliderAttachment> deltaTimeAttachment;
+    std::unique_ptr<SliderAttachment> deltaTimeBpmAttachment;
     std::unique_ptr<SliderAttachment> deltaTimeModAttachment;
 
     std::unique_ptr<SliderAttachment> grainLengthAttachment;
@@ -129,6 +132,7 @@ private:
     SimpleLabel lbMix, lbSource;
 
     juce::ToggleButton tbFreeze;
+    juce::ToggleButton tbDeltaTimeBpm;
 
     // juce::ToggleButton tb2D;
     // SimpleLabel lb2D;
@@ -137,6 +141,8 @@ private:
     std::unique_ptr<ComboBoxAttachment> cb2D3DAtachement;
 
     std::unique_ptr<ButtonAttachment> tbFreezeAttachment;
+    std::unique_ptr<ButtonAttachment> tbDeltaTimeBpmAttachment;
+
     std::unique_ptr<ButtonAttachment> tb2DAttachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GranularEncoderAudioProcessorEditor)

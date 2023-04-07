@@ -73,6 +73,7 @@ GranularEncoderAudioProcessor::GranularEncoderAudioProcessor() :
     width = parameters.getRawParameterValue ("width");
 
     deltaTime = parameters.getRawParameterValue ("deltaTime");
+    deltaTimeBpmRatio = parameters.getRawParameterValue ("deltaTimeBpmRatio");
     deltaTimeMod = parameters.getRawParameterValue ("deltaTimeMod");
 
     grainLength = parameters.getRawParameterValue ("grainLength");
@@ -95,9 +96,11 @@ GranularEncoderAudioProcessor::GranularEncoderAudioProcessor() :
 
     freeze = parameters.getRawParameterValue ("freeze");
     spatialize2D = parameters.getRawParameterValue ("spatialize2D");
+    deltaTimeBpmMode = parameters.getRawParameterValue ("deltaTimeBpmMode");
 
     highQuality = parameters.getRawParameterValue ("highQuality");
 
+    deltaTimeModeUpdate = true;
     processorUpdatingParams = false;
 
     sphericalInput = true; // input from ypr
@@ -438,17 +441,51 @@ std::pair<int, float> GranularEncoderAudioProcessor::getGrainLengthAndPitchFacto
     return std::make_pair (grainLengthSamples, pitchReadFactor);
 }
 
-int GranularEncoderAudioProcessor::getDeltaTimeSamples()
+int GranularEncoderAudioProcessor::getModulatedDeltaTimeSamples()
 {
+    bool BPMmode = *deltaTimeBpmMode > 0.5f;
+
+    float deltaTimeSeconds = 0.0f;
+
+    if (! BPMmode)
+    {
+        deltaTimeSeconds = *deltaTime;
+    }
+    else
+    {
+        deltaTimeSeconds = getDeltaTimeBpmMode (*deltaTimeBpmRatio);
+    }
+
     // Bidirectional modulation of deltaTime between grains
-    float deltaTimeModSeconds = *deltaTimeMod / 100.0f * *deltaTime * 2.0f
+    float deltaTimeModSeconds = *deltaTimeMod / 100.0f * deltaTimeSeconds * 2.0f
                                 * (juce::Random::getSystemRandom().nextFloat() - 0.5f);
-    float newDeltaTime = *deltaTime + deltaTimeModSeconds;
+    float newDeltaTime = deltaTimeSeconds + deltaTimeModSeconds;
     newDeltaTime = std::min (newDeltaTime, MAX_DELTA_T);
     newDeltaTime = std::max (newDeltaTime, MIN_DELTA_T);
-    jassert (MIN_DELTA_T >= 0.001f && newDeltaTime <= MAX_DELTA_T);
+    jassert (newDeltaTime >= MIN_DELTA_T && newDeltaTime <= MAX_DELTA_T);
     int deltaTimeSamples = juce::roundToInt (lastSampleRate * newDeltaTime);
     return deltaTimeSamples;
+}
+
+float GranularEncoderAudioProcessor::getDeltaTimeSecondsMode (float normalizedDeltaTime)
+{
+    float deltaTimeRangeSeconds = MAX_DELTA_T - MIN_DELTA_T;
+    return MIN_DELTA_T + deltaTimeRangeSeconds * normalizedDeltaTime;
+}
+
+float GranularEncoderAudioProcessor::getDeltaTimeBpmMode (float normalizedDeltaTime)
+{
+    float BPM = 120.0f;
+    float discreteRatio = getDiscreteRatio (normalizedDeltaTime);
+
+    return noteDurationToSeconds (discreteRatio, BPM);
+}
+
+float GranularEncoderAudioProcessor::getDiscreteRatio (float normalizedDeltaTime)
+{
+    float minDivision = 1.0f / RHYTHMIC_DIVISION;
+
+    return juce::jlimit (minDivision, 1.0f, quantize (normalizedDeltaTime, RHYTHMIC_DIVISION));
 }
 
 bool GranularEncoderAudioProcessor::getChannelToSeed()
@@ -515,6 +552,17 @@ float GranularEncoderAudioProcessor::getMeanWindowGain()
     windowGain = windowGain / static_cast<float> (numSamplesWindow);
 
     return windowGain;
+}
+
+float GranularEncoderAudioProcessor::quantize (float normamlizedInput, int numSteps)
+{
+    return static_cast<float> (juce::roundToInt (normamlizedInput * numSteps)) / numSteps;
+}
+
+float GranularEncoderAudioProcessor::noteDurationToSeconds (float durationRatio, float bpm)
+{
+    float duration_of_a_quarter = 60.0f / bpm;
+    return durationRatio * 4.0f * duration_of_a_quarter;
 }
 
 // void GranularEncoderAudioProcessor::writeCircularBufferToDisk(juce::String filename)
@@ -604,6 +652,13 @@ void GranularEncoderAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
     bool freeze_gui_state = getFreezeGUIBool();
     initializeModeTransition (freeze_gui_state);
 
+    // Get state of Delta Time Value/Mode
+    if (std::abs (oldDeltaTimeMode - *deltaTimeBpmMode) >= EPS)
+    {
+        oldDeltaTimeMode = *deltaTimeBpmMode;
+        deltaTimeModeUpdate = true;
+    }
+
     for (int i = 0; i < buffer.getNumSamples(); i++)
     {
         float nextCircBuffGain = writeGainCircBuffer.getNextValue();
@@ -621,7 +676,7 @@ void GranularEncoderAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
             // start a grain at this sample time stamp (index i)
             grainTimeCounter = 0;
             // reset (possibly modulating) deltaTime after a grain is started
-            deltaTimeSamples = getDeltaTimeSamples();
+            deltaTimeSamples = getModulatedDeltaTimeSamples();
             for (int g = 0; g < maxNumGrains; g++)
             {
                 if (! grains[g].isActive())
@@ -1037,9 +1092,20 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "deltaTime",
         "Delta Time",
         juce::CharPointer_UTF8 (R"(s)"),
-        juce::NormalisableRange<float> (MIN_DELTA_T, MAX_DELTA_T, 1e-6f, GUI_SKEW),
+        juce::NormalisableRange<float> (MIN_DELTA_T, MAX_DELTA_T, EPS, GUI_SKEW),
         0.005f,
         [] (float value) { return juce::String (value, 3); },
+        nullptr));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay (
+        "deltaTimeBpmRatio",
+        "Delta Time Ratio",
+        juce::CharPointer_UTF8 (""),
+        juce::NormalisableRange<float> (1.0f / RHYTHMIC_DIVISION, 1.0f, EPS, GUI_SKEW),
+        1.0f / RHYTHMIC_DIVISION,
+        [] (float value) {
+            return juce::String (juce::roundToInt (value * RHYTHMIC_DIVISION))
+                   + juce::String (" / 16");
+        },
         nullptr));
     params.push_back (OSCParameterInterface::createParameterTheOldWay (
         "deltaTimeMod",
@@ -1177,6 +1243,21 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "2D";
             else
                 return "3D";
+        },
+        nullptr));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay (
+        "deltaTimeBpmMode",
+        "Delta Time BPM mode",
+        "",
+        juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
+        0.0f,
+        [] (float value)
+        {
+            if (value >= 0.5f)
+                return "deltaTimeBPM";
+            else
+                return "deltaTimeSeconds";
         },
         nullptr));
 

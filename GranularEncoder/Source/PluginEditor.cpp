@@ -40,7 +40,7 @@ GranularEncoderAudioProcessorEditor::GranularEncoderAudioProcessorEditor (
     // editor's size to whatever you need it to be.
     // setSize(500, 325);
     // setSize(500, 470);
-    setSize (500, 480);
+    setSize (500, 500);
     setLookAndFeel (&globalLaF);
 
     // ==== SPHERE AND ELEMENTS ===============
@@ -136,7 +136,21 @@ GranularEncoderAudioProcessorEditor::GranularEncoderAudioProcessorEditor (
     addAndMakeVisible (&grainGroup);
     grainGroup.setVisible (true);
 
-    // Delta Time
+    // Delta Time Sliders
+    addAndMakeVisible (&deltaTimeBpmSlider);
+    deltaTimeBpmAttachment.reset (
+        new SliderAttachment (valueTreeState, "deltaTimeBpmRatio", deltaTimeBpmSlider));
+    deltaTimeBpmSlider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+    deltaTimeBpmSlider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
+    deltaTimeBpmSlider.setReverse (false);
+    deltaTimeBpmSlider.setColour (juce::Slider::rotarySliderOutlineColourId,
+                                  globalLaF.ClWidgetColours[0]);
+    deltaTimeBpmSlider.setRotaryParameters (juce::MathConstants<float>::pi,
+                                            3 * juce::MathConstants<float>::pi,
+                                            true);
+    deltaTimeBpmSlider.setTooltip ("Time between grains in note duration");
+    deltaTimeBpmSlider.setTextValueSuffix (juce::CharPointer_UTF8 (""));
+
     addAndMakeVisible (&deltaTimeSlider);
     deltaTimeAttachment.reset (new SliderAttachment (valueTreeState, "deltaTime", deltaTimeSlider));
     deltaTimeSlider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
@@ -147,7 +161,7 @@ GranularEncoderAudioProcessorEditor::GranularEncoderAudioProcessorEditor (
     deltaTimeSlider.setRotaryParameters (juce::MathConstants<float>::pi,
                                          3 * juce::MathConstants<float>::pi,
                                          true);
-    deltaTimeSlider.setTooltip ("Time between grains");
+    deltaTimeSlider.setTooltip ("Time between grains in seconds");
     deltaTimeSlider.setTextValueSuffix (juce::CharPointer_UTF8 (R"(s)"));
     // Delta Time Modulation Amount
     addAndMakeVisible (&deltaTimeModSlider);
@@ -369,10 +383,18 @@ GranularEncoderAudioProcessorEditor::GranularEncoderAudioProcessorEditor (
     // FREEZE STATE
     addAndMakeVisible (tbFreeze);
     tbFreezeAttachment.reset (new ButtonAttachment (valueTreeState, "freeze", tbFreeze));
-    tbFreeze.setButtonText ("Freeze Audio");
+    tbFreeze.setButtonText ("FRZ");
     tbFreeze.setColour (juce::ToggleButton::tickColourId, globalLaF.ClWidgetColours[2]);
     tbFreeze.setTooltip (
         "Toggle to switch between a freezed audio buffer and realtime audio input.");
+
+    // BPM STATE
+    addAndMakeVisible (tbDeltaTimeBpm);
+    tbDeltaTimeBpmAttachment.reset (
+        new ButtonAttachment (valueTreeState, "deltaTimeBpmMode", tbDeltaTimeBpm));
+    tbDeltaTimeBpm.setButtonText ("BPM");
+    tbDeltaTimeBpm.setColour (juce::ToggleButton::tickColourId, globalLaF.ClWidgetColours[0]);
+    tbDeltaTimeBpm.setTooltip ("Toggle to enable BPM-synced grain rate (Delta-t).");
 
     // 2D/3D Spatialization Toggle
     /*
@@ -455,6 +477,8 @@ GranularEncoderAudioProcessorEditor::GranularEncoderAudioProcessorEditor (
     addKeyListener (this);
 
     startTimer (20);
+
+    updateDeltaTimeSlider();
 }
 
 void GranularEncoderAudioProcessorEditor::mouseWheelOnSpherePannerMoved (
@@ -490,6 +514,35 @@ void GranularEncoderAudioProcessorEditor::timerCallback()
         processor.updatedPositionData = false;
         sphere.repaint();
     }
+    if (processor.deltaTimeModeUpdate.get())
+    {
+        processor.deltaTimeModeUpdate = false;
+        // update Slider range, string value, and unit based on state of processor
+        updateDeltaTimeSlider();
+    }
+}
+
+void GranularEncoderAudioProcessorEditor::updateDeltaTimeSlider()
+{
+    if (*processor.deltaTimeBpmMode > 0.5f)
+    {
+        // get value of model state
+        // convert to String
+        deltaTimeBpmSlider.setVisible (true);
+        deltaTimeSlider.setVisible (false);
+        // convert ratio to String
+    }
+    else
+    {
+        // get value of model state
+        // convert to String
+        deltaTimeSlider.setVisible (true);
+        deltaTimeBpmSlider.setVisible (false);
+
+        // convert to String and add seconds unit
+    }
+    //deltaTimeSlider.repaint();
+    //deltaTimeBpmSlider.repaint();
 }
 
 void GranularEncoderAudioProcessorEditor::resized()
@@ -555,13 +608,16 @@ void GranularEncoderAudioProcessorEditor::resized()
     sideBarArea.removeFromTop (5);
 
     // -------------- DeltaTime GrainLength Position Pitch ------------------
+
     juce::Rectangle<int> grainArea (sideBarArea.removeFromTop (
         25 + 10 + 2 * rotSliderHeight + 2 * modSliderHeight + 2 * labelHeight));
     grainGroup.setBounds (grainArea);
     grainArea.removeFromTop (25); // for box headline
 
     sliderRow = (grainArea.removeFromTop (rotSliderHeight));
-    deltaTimeSlider.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
+    juce::Rectangle deltaSliderRect = sliderRow.removeFromLeft (rotSliderWidth);
+    deltaTimeSlider.setBounds (deltaSliderRect);
+    deltaTimeBpmSlider.setBounds (deltaSliderRect);
     sliderRow.removeFromLeft (rotSliderSpacing);
     grainLengthSlider.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
     sliderRow.removeFromLeft (rotSliderSpacing);
@@ -613,7 +669,8 @@ void GranularEncoderAudioProcessorEditor::resized()
     sliderRow.removeFromLeft (rotSliderSpacing);
     windowDecayModSlider.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
     sliderRow.removeFromLeft (rotSliderSpacing);
-    tbFreeze.setBounds (sliderRow.removeFromLeft (90));
+    tbFreeze.setBounds (sliderRow.removeFromLeft (45));
+    tbDeltaTimeBpm.setBounds (sliderRow.removeFromLeft (45));
 
     // ============== SIDEBAR LEFT ====================
     area.removeFromRight (10); // spacing
