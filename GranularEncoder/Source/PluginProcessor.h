@@ -34,6 +34,8 @@
 #include <random>
 
 #define ProcessorClass GranularEncoderAudioProcessor
+#define maxOutChannels 128
+
 #define maxNumGrains 512
 #define windowResolution 1024
 #define CIRC_BUFFER_SECONDS 8.0f
@@ -53,7 +55,7 @@ class GranularEncoderAudioProcessor
 {
 public:
     constexpr static int numberOfInputChannels = 2;
-    constexpr static int numberOfOutputChannels = 64;
+    constexpr static int numberOfOutputChannels = maxOutChannels;
 
     //==============================================================================
     GranularEncoderAudioProcessor();
@@ -189,8 +191,8 @@ private:
     //==============================================================================
     bool processorUpdatingParams;
 
-    float SHC[64];
-    float _SHC[64];
+    float SHC[maxOutChannels];
+    float _SHC[maxOutChannels];
 
     juce::Atomic<bool> positionHasChanged = true;
 
@@ -213,7 +215,8 @@ private:
 
     Grain grains[maxNumGrains];
 
-    float _grainSH[maxNumGrains][64];
+    float _grainSH[maxNumGrains][maxOutChannels];
+    float lastBPM = 120.0f;
 
     std::mt19937 rng;
 

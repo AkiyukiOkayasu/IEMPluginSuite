@@ -247,12 +247,12 @@ public:
 private:
     std::unique_ptr<juce::ComboBox> cbChannels;
     juce::Path WaveformPath;
-    int availableChannels { 64 };
+    int availableChannels { 128 };
     int channelSizeIfNotSelectable = maxChannels;
     juce::String displayTextIfNotSelectable = juce::String (maxChannels);
 };
 
-template <int order = 7, bool selectable = true>
+template <int order = 10, bool selectable = true>
 class AmbisonicIOWidget : public IOWidget
 {
 public:
@@ -439,6 +439,9 @@ public:
         cbOrder.addItem ("5th", 7);
         cbOrder.addItem ("6th", 8);
         cbOrder.addItem ("7th", 9);
+        cbOrder.addItem ("8th", 10);
+        cbOrder.addItem ("9th", 11);
+        cbOrder.addItem ("10th", 12);
         cbOrder.setBounds (35, 15, 70, 15);
 
         addAndMakeVisible (&cbNormalization);
@@ -465,7 +468,7 @@ public:
         {
             cbOrder.changeItemText (i + 2, orderStrings[i]);
         }
-        for (i = maxPossibleOrder + 1; i <= 7; ++i)
+        for (i = maxPossibleOrder + 1; i <= 10; ++i)
         {
             cbOrder.changeItemText (i + 2, orderStrings[i] + " (bus too small)");
         }

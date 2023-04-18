@@ -31,7 +31,7 @@ public:
         int startOffsetInBlock = 0;
         int grainLengthSamples = 0;
         float pitchReadFactor = 1.0f;
-        std::array<float, 64> channelWeights;
+        std::array<float, 128> channelWeights;
         float gainFactor = 1.0f;
         bool seedFromLeftCircBuffer = true;
         juce::AudioBuffer<float> windowBuffer;

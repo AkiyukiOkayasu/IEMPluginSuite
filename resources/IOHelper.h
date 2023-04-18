@@ -82,7 +82,7 @@ private:
     int maxSize = maxNumberOfInputChannels;
 };
 
-template <int highestOrder = 7>
+template <int highestOrder = 10>
 class Ambisonics
 {
 public:

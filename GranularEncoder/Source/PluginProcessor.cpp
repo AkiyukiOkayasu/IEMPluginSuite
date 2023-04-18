@@ -32,7 +32,7 @@ GranularEncoderAudioProcessor::GranularEncoderAudioProcessor() :
         #if ! JucePlugin_IsSynth
             .withInput ("Input", juce::AudioChannelSet::stereo(), true)
         #endif
-            .withOutput ("Output", juce::AudioChannelSet::discreteChannels (64), true)
+            .withOutput ("Output", juce::AudioChannelSet::discreteChannels (maxOutChannels), true)
     #endif
             ,
 #endif
@@ -105,7 +105,7 @@ GranularEncoderAudioProcessor::GranularEncoderAudioProcessor() :
 
     sphericalInput = true; // input from ypr
 
-    juce::FloatVectorOperations::clear (SHC, 64);
+    juce::FloatVectorOperations::clear (SHC, maxOutChannels);
 }
 
 GranularEncoderAudioProcessor::~GranularEncoderAudioProcessor() = default;
@@ -143,8 +143,8 @@ void GranularEncoderAudioProcessor::prepareToPlay (double sampleRate, int sample
 
     bufferCopy.setSize (2, samplesPerBlock);
 
-    dryAmbiBuffer.setSize (64, samplesPerBlock);
-    wetAmbiBuffer.setSize (64, samplesPerBlock);
+    dryAmbiBuffer.setSize (maxOutChannels, samplesPerBlock);
+    wetAmbiBuffer.setSize (maxOutChannels, samplesPerBlock);
 
     circularBuffer.setSize (2,
                             juce::roundToInt (sampleRate * CIRC_BUFFER_SECONDS),
@@ -696,8 +696,8 @@ void GranularEncoderAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
                                                                nChOut);
                     }
 
-                    std::array<float, 64> channelWeights;
-                    std::copy (_grainSH[g], _grainSH[g] + 64, channelWeights.begin());
+                    std::array<float, maxOutChannels> channelWeights;
+                    std::copy (_grainSH[g], _grainSH[g] + maxOutChannels, channelWeights.begin());
                     Grain::GrainJobParameters params;
                     params.startPositionCircBuffer = getStartPositionCircBuffer();
                     auto grainLengthAndPitch = getGrainLengthAndPitchFactor();
@@ -950,7 +950,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "orderSetting",
         "Ambisonics Order",
         "",
-        juce::NormalisableRange<float> (0.0f, 8.0f, 1.0f),
+        juce::NormalisableRange<float> (0.0f, 11.0f, 1.0f),
         0.0f,
         [] (float value)
         {
@@ -968,8 +968,14 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "5th";
             else if (value >= 6.5f && value < 7.5f)
                 return "6th";
-            else if (value >= 7.5f)
+            else if (value >= 7.5f && value < 8.5f)
                 return "7th";
+            else if (value >= 8.5f && value < 9.5f)
+                return "8th";
+            else if (value >= 9.5f && value < 10.5f)
+                return "9th";
+            else if (value >= 10.5f)
+                return "10th";
             else
                 return "Auto";
         },
