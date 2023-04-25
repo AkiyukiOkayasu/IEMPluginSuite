@@ -30,6 +30,10 @@
 #include "../../resources/efficientSHvanilla.h"
 #include "../../resources/interpLagrangeWeights.h"
 #include "../JuceLibraryCode/JuceHeader.h"
+#include "HRIR_FULL2DEG_FS.h"
+#include "HRIR_FULL2DEG_LEFT.h"
+#include "HRIR_FULL2DEG_RIGHT.h"
+#include "HRIR_FULL2DEG_XYZ.h"
 #include "reflections.h"
 
 #ifdef JUCE_MAC
