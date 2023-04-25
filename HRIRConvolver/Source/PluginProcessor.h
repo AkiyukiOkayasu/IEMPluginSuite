@@ -240,6 +240,8 @@ private:
     float SHcoeffsOld[nImgSrc][64];
     IIRfloat SHsampleOld[nImgSrc][16]; //TODO: can be smaller: (N+1)^2/IIRfloat_elements()
 
+    float previousSH[64];
+
     juce::AudioBuffer<float> delayBuffer;
     juce::AudioBuffer<float> monoBuffer;
 

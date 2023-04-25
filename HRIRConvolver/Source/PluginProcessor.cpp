@@ -450,82 +450,10 @@ void RoomEncoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     float* pBufferWrite = buffer.getWritePointer (0);
     const float* pBufferRead = buffer.getReadPointer (0);
 
-    const int nSIMDFilters = 1 + (maxNChIn - 1) / IIRfloat_elements;
-
-    const auto delayBufferWritePtrArray = delayBuffer.getArrayOfWritePointers();
-
     if (maxNChIn < 1)
         return;
 
-    // update iir filter coefficients
-    if (userChangedFilterSettings)
-        updateFilterCoefficients (sampleRate);
-
     using Format = juce::AudioData::Format<juce::AudioData::Float32, juce::AudioData::NativeEndian>;
-
-    //interleave input data
-    int partial = maxNChIn % IIRfloat_elements;
-    if (partial == 0)
-    {
-        for (int i = 0; i < nSIMDFilters; ++i)
-        {
-            juce::AudioData::interleaveSamples (
-                juce::AudioData::NonInterleavedSource<Format> { buffer.getArrayOfReadPointers()
-                                                                    + i * IIRfloat_elements,
-                                                                IIRfloat_elements },
-                juce::AudioData::InterleavedDest<Format> {
-                    reinterpret_cast<float*> (interleavedData[i]->getChannelPointer (0)),
-                    IIRfloat_elements },
-                L);
-        }
-    }
-    else
-    {
-        int i;
-        for (i = 0; i < nSIMDFilters - 1; ++i)
-        {
-            juce::AudioData::interleaveSamples (
-                juce::AudioData::NonInterleavedSource<Format> { buffer.getArrayOfReadPointers()
-                                                                    + i * IIRfloat_elements,
-                                                                IIRfloat_elements },
-                juce::AudioData::InterleavedDest<Format> {
-                    reinterpret_cast<float*> (interleavedData[i]->getChannelPointer (0)),
-                    IIRfloat_elements },
-                L);
-        }
-
-        const float* addr[IIRfloat_elements];
-        size_t ch;
-        for (ch = 0; ch < partial; ++ch)
-        {
-            addr[ch] = buffer.getReadPointer (i * static_cast<int> (IIRfloat_elements + ch));
-        }
-        for (; ch < IIRfloat_elements; ++ch)
-        {
-            addr[ch] = zero.getChannelPointer (ch);
-        }
-        juce::AudioData::interleaveSamples (
-            juce::AudioData::NonInterleavedSource<Format> { addr, IIRfloat_elements },
-            juce::AudioData::InterleavedDest<Format> {
-                reinterpret_cast<float*> (interleavedData[i]->getChannelPointer (0)),
-                IIRfloat_elements },
-            L);
-    }
-
-    int currNumRefl = juce::roundToInt (numRefl->load());
-    int workingNumRefl = (currNumRefl < _numRefl) ? _numRefl : currNumRefl;
-
-    // calculating reflection coefficients (only if parameter changed)
-    float reflCoeffGain = juce::Decibels::decibelsToGain (reflCoeff->load());
-    if (powReflCoeff[1] != reflCoeffGain)
-    {
-        powReflCoeff[0] = 1;
-        powReflCoeff[1] = reflCoeffGain;
-        for (int i = 2; i <= maxOrderImgSrc; ++i)
-        {
-            powReflCoeff[i] = powReflCoeff[i - 1] * reflCoeffGain;
-        }
-    }
 
     const float rX = *roomX;
     const float rY = *roomY;
@@ -579,332 +507,35 @@ void RoomEncoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
             sourcePos = listenerPos + difPos * 0.1f / length;
     }
 
-    float* pMonoBufferWrite = monoBuffer.getWritePointer (0);
+    // calculate DirectSound Direction and Distance
+    float x = sourcePos.x - listenerPos.x;
+    float y = sourcePos.y - listenerPos.y;
+    float z = sourcePos.z - listenerPos.z;
+    float norm = std::sqrt (x * x + y * y + z * z);
+    float x_norm = x / norm;
+    float y_norm = y / norm;
+    float z_norm = z / norm;
 
-    calculateImageSourcePositions (rX, rY, rZ);
+    float sh[64];
+    SHEval (directivityOrder, x_norm, y_norm, z_norm, sh, false);
 
-    for (int q = 0; q < workingNumRefl + 1; ++q)
+    const int nCh = juce::jmin (buffer.getNumChannels(), maxNChIn);
+    const int numSamples = buffer.getNumSamples();
+
+    if (*useSN3D >= 0.5f)
+        juce::FloatVectorOperations::multiply (sh, sh, sn3d2n3d, maxNChIn);
+
+    buffer.applyGainRamp (0, 0, numSamples, previousSH[0], sh[0]);
+
+    for (int i = 1; i < nCh; i++)
     {
-        const int idx = filterPoints.indexOf (q);
-        if (idx != -1)
-        {
-            for (int i = 0; i < nSIMDFilters; ++i)
-            {
-                const IIRfloat* chPtr[1];
-                chPtr[0] = interleavedData[i]->getChannelPointer (0);
-                juce::dsp::AudioBlock<IIRfloat> ab (const_cast<IIRfloat**> (chPtr), 1, L);
-                juce::dsp::ProcessContextReplacing<IIRfloat> context (ab);
-
-                lowShelfArray[idx]->getUnchecked (i)->process (context);
-                highShelfArray[idx]->getUnchecked (i)->process (context);
-            }
-        }
-
-        // ========================================   CALCULATE SAMPLED MONO SIGNALS
-        /* JMZ:
-         * the following section is broken, as it hardcodes asumptions about how
-         * many floats can be stored in IIRfloat
-         */
-        IIRfloat SHsample[16]; //TODO: can be smaller: (N+1)^2/IIRfloat_elements
-        IIRfloat SHsampleStep[16];
-#if JUCE_USE_SIMD
-        juce::FloatVectorOperations::clear ((float*) &SHsample->value,
-                                            IIRfloat_elements * sizeof (SHsample)
-                                                / sizeof (*SHsample));
-        SHEval (directivityOrder,
-                smx[q],
-                smy[q],
-                smz[q],
-                (float*) &SHsample->value,
-                false); // deoding -> false
-#else /* !JUCE_USE_SIMD */
-        juce::FloatVectorOperations::clear ((float*) SHsample,
-                                            IIRfloat_elements * sizeof (SHsample)
-                                                / sizeof (*SHsample));
-        SHEval (directivityOrder,
-                smx[q],
-                smy[q],
-                smz[q],
-                (float*) SHsample,
-                false); // deoding -> false
-#endif /* JUCE_USE_SIMD */
-
-        if (doInputSn3dToN3dConversion)
-            juce::FloatVectorOperations::multiply ((float*) SHsample, sn3d2n3d, maxNChIn);
-
-        juce::Array<IIRfloat*> interleavedDataPtr;
-        interleavedDataPtr.resize (nSIMDFilters);
-        IIRfloat** intrlvdDataArrayPtr = interleavedDataPtr.getRawDataPointer();
-
-        for (int i = 0; i < nSIMDFilters; ++i)
-        {
-            intrlvdDataArrayPtr[i] =
-                reinterpret_cast<IIRfloat*> (interleavedData[i]->getChannelPointer (0));
-            SHsampleStep[i] = SHsample[i] - SHsampleOld[q][i];
-            SHsampleStep[i] *= oneOverL;
-            SHsample[i] = SHsampleOld[q][i];
-        }
-
-        for (int smpl = 0; smpl < L; ++smpl)
-        {
-            IIRfloat SIMDTemp;
-            SIMDTemp = 0.0f;
-
-            for (int i = 0; i < nSIMDFilters; ++i)
-            {
-                SIMDTemp += SHsample[i] * *(intrlvdDataArrayPtr[i]++);
-                SHsample[i] += SHsampleStep[i];
-            }
-#if JUCE_USE_SIMD
-            pBufferWrite[smpl] = SIMDTemp.sum();
-#else /* !JUCE_USE_SIMD */
-            pBufferWrite[smpl] = SIMDTemp;
-#endif /* JUCE_USE_SIMD */
-        }
-
-        // ============================================
-        double delayOffset = *directPathZeroDelay > 0.5f ? mRadius[0] * dist2smpls : 0.0;
-        double delay, delayStep;
-        int firstIdx, copyL;
-        delay =
-            mRadius[q] * dist2smpls - delayOffset; // dist2smpls also contains factor 128 for LUT
-        delayStep = (delay - oldDelay[q]) * oneOverL;
-
-        //calculate firstIdx and copyL
-        int startIdx = ((int) oldDelay[q]) >> interpShift;
-        int stopIdx = L - 1
-                      + (((int) (oldDelay[q] + delayStep * L - 1))
-                         >> interpShift); // ((int)(startIdx + delayStep * L-1))>>7
-        firstIdx = juce::jmin (startIdx, stopIdx);
-        copyL = abs (stopIdx - startIdx) + interpLength;
-
-        monoBuffer.clear (
-            0,
-            firstIdx,
-            copyL); //TODO: optimization idea: resample input to match delay stretching
-
-        float* tempWritePtr =
-            pMonoBufferWrite; //reset writePtr as it gets increased during the next for loop
-        const float* readPtr = pBufferRead;
-
-        double tempDelay =
-            oldDelay[q]; //start from oldDelay and add delayStep after each iteration;
-
-        //int interpCoeffIdx;
-        for (int smplIdx = 0; smplIdx < L; ++smplIdx)
-        {
-            //int delayInt; = truncatePositiveToUnsignedInt(tempDelay); //(int)tempDelay;
-            float integer;
-            float fraction = modff (tempDelay, &integer);
-            int delayInt = (int) integer;
-
-            int interpCoeffIdx = delayInt & interpMask;
-            delayInt = delayInt >> interpShift;
-            int idx = delayInt;
-
-            float* dest = tempWritePtr++ + idx;
-
-#if JUCE_USE_SSE_INTRINSICS
-            __m128 destSamples = _mm_loadu_ps (dest);
-            __m128 srcSample = _mm_set1_ps (*readPtr++);
-            __m128 interp = getInterpolatedLagrangeWeights (interpCoeffIdx, fraction);
-
-            destSamples = _mm_add_ps (destSamples, _mm_mul_ps (interp, srcSample));
-            _mm_storeu_ps (dest, destSamples);
-#else /* !JUCE_USE_SSE_INTRINSICS */
-            float interp[4];
-            getInterpolatedLagrangeWeights (interpCoeffIdx, fraction, interp);
-            float src = *readPtr++;
-            dest[0] += interp[0] * src;
-            dest[1] += interp[1] * src;
-            dest[2] += interp[2] * src;
-            dest[3] += interp[3] * src;
-#endif /* JUCE_USE_SSE_INTRINSICS */
-            tempDelay += delayStep;
-        }
-
-        const float* monoBufferReadPtrWithOffset = monoBuffer.getReadPointer (0) + firstIdx;
-        firstIdx = firstIdx + readOffset;
-        if (firstIdx >= bufferSize)
-            firstIdx -= bufferSize;
-
-        float SHcoeffs[64];
-        float SHcoeffsStep[64];
-
-        if (q <= currNumRefl)
-        {
-            SHEval (ambisonicOrder, mx[q], my[q], mz[q], SHcoeffs, true); // encoding -> true
-            if (*useSN3D > 0.5f)
-            {
-                juce::FloatVectorOperations::multiply (SHcoeffs, SHcoeffs, n3d2sn3d, maxNChOut);
-            }
-        }
-        else
-            juce::FloatVectorOperations::clear (SHcoeffs, 64);
-
-        float gain = powReflCoeff[reflectionList[q]->order] / mRadius[q];
-        if (*directPathUnityGain > 0.5f)
-            gain *= mRadius[0];
-
-        // additional wall attenuations
-        float extraAttenuationInDb = 0.0f;
-        auto reflProp = *reflectionList[q];
-        extraAttenuationInDb += reflProp.xPlusReflections * *wallAttenuationFront;
-        extraAttenuationInDb += reflProp.xMinusReflections * *wallAttenuationBack;
-        extraAttenuationInDb += reflProp.yPlusReflections * *wallAttenuationLeft;
-        extraAttenuationInDb += reflProp.yMinusReflections * *wallAttenuationRight;
-        extraAttenuationInDb += reflProp.zPlusReflections * *wallAttenuationCeiling;
-        extraAttenuationInDb += reflProp.zMinusReflections * *wallAttenuationFloor;
-        gain *= juce::Decibels::decibelsToGain (extraAttenuationInDb);
-
-        // direct path rendering
-        if (q == 0 && ! doRenderDirectPath)
-        {
-            allGains[0] = 0.0f;
-            continue;
-        }
-
-        allGains[q] = gain; // for reflectionVisualizer
-
-        juce::FloatVectorOperations::multiply (SHcoeffs, gain, maxNChOut);
-        juce::FloatVectorOperations::subtract (SHcoeffsStep, SHcoeffs, SHcoeffsOld[q], maxNChOut);
-        juce::FloatVectorOperations::multiply (SHcoeffsStep, 1.0f / copyL, maxNChOut);
-
-        if (firstIdx + copyL - 1 >= bufferSize)
-        {
-            int firstNumCopy = bufferSize - firstIdx;
-            int secondNumCopy = copyL - firstNumCopy;
-
-            for (int channel = 0; channel < maxNChOut; ++channel)
-            {
-                if (SHcoeffsOld[q][channel] != SHcoeffs[channel])
-                {
-#if defined(JUCE_USE_VDSP_FRAMEWORK) && defined(JUCE_MAC)
-                    vDSP_vrampmuladd (monoBufferReadPtrWithOffset,
-                                      1, //input vector with stride
-                                      &SHcoeffsOld[q][channel], //ramp start value (gets increased)
-                                      &SHcoeffsStep[channel], //step value
-                                      delayBufferWritePtrArray[channel] + firstIdx,
-                                      1, // output with stride
-                                      (size_t) firstNumCopy //num
-                    );
-                    vDSP_vrampmuladd (monoBufferReadPtrWithOffset + firstNumCopy,
-                                      1, //input vector with stride
-                                      &SHcoeffsOld[q][channel], //ramp start value (gets increased)
-                                      &SHcoeffsStep[channel], //step value
-                                      delayBufferWritePtrArray[channel],
-                                      1, // output with stride
-                                      (size_t) secondNumCopy //num
-                    );
-#else
-                    delayBuffer.addFromWithRamp (channel,
-                                                 firstIdx,
-                                                 monoBufferReadPtrWithOffset,
-                                                 firstNumCopy,
-                                                 SHcoeffsOld[q][channel],
-                                                 SHcoeffsOld[q][channel]
-                                                     + SHcoeffsStep[channel] * firstNumCopy);
-                    delayBuffer.addFromWithRamp (channel,
-                                                 0,
-                                                 monoBufferReadPtrWithOffset + firstNumCopy,
-                                                 secondNumCopy,
-                                                 SHcoeffsOld[q][channel]
-                                                     + SHcoeffsStep[channel] * firstNumCopy,
-                                                 SHcoeffs[channel]);
-#endif
-                }
-                else
-                {
-                    juce::FloatVectorOperations::addWithMultiply (delayBufferWritePtrArray[channel]
-                                                                      + firstIdx,
-                                                                  monoBufferReadPtrWithOffset,
-                                                                  SHcoeffs[channel],
-                                                                  firstNumCopy);
-                    juce::FloatVectorOperations::addWithMultiply (delayBufferWritePtrArray[channel],
-                                                                  monoBufferReadPtrWithOffset
-                                                                      + firstNumCopy,
-                                                                  SHcoeffs[channel],
-                                                                  secondNumCopy);
-                }
-            }
-        }
-        else
-        {
-            for (int channel = 0; channel < maxNChOut; ++channel)
-            {
-                if (SHcoeffsOld[q][channel] != SHcoeffs[channel])
-                {
-#if defined(JUCE_USE_VDSP_FRAMEWORK) && defined(JUCE_MAC)
-                    vDSP_vrampmuladd (monoBufferReadPtrWithOffset,
-                                      1, //input vector with stride
-                                      &SHcoeffsOld[q][channel], //ramp start value (gets increased)
-                                      &SHcoeffsStep[channel], //step value
-                                      delayBufferWritePtrArray[channel] + firstIdx,
-                                      1, // output with stride
-                                      (size_t) copyL //num
-                    );
-#else
-                    delayBuffer.addFromWithRamp (channel,
-                                                 firstIdx,
-                                                 monoBufferReadPtrWithOffset,
-                                                 copyL,
-                                                 SHcoeffsOld[q][channel],
-                                                 SHcoeffs[channel]);
-#endif
-                }
-                else
-                {
-                    juce::FloatVectorOperations::addWithMultiply (delayBufferWritePtrArray[channel]
-                                                                      + firstIdx,
-                                                                  monoBufferReadPtrWithOffset,
-                                                                  SHcoeffs[channel],
-                                                                  copyL);
-                }
-            }
-        }
-
-        juce::FloatVectorOperations::copy (SHcoeffsOld[q], SHcoeffs, maxNChOut);
-#if JUCE_USE_SIMD
-        juce::FloatVectorOperations::copy ((float*) &SHsampleOld[q]->value,
-                                           (float*) &SHsample->value,
-                                           maxNChIn);
-#else /* !JUCE_USE_SIMD */
-        juce::FloatVectorOperations::copy ((float*) SHsampleOld[q], (float*) SHsample, maxNChIn);
-#endif /* JUCE_USE_SIMD */
-        //oldDelay[q] = delay;
-        oldDelay[q] = tempDelay;
+        buffer.addFromWithRamp (0, 0, buffer.getReadPointer (i), numSamples, previousSH[i], sh[i]);
+        buffer.clear (i, 0, numSamples);
     }
 
-    //updating the remaining oldDelay values
-    for (int q = workingNumRefl + 1; q < nImgSrc; ++q)
-        oldDelay[q] = mRadius[q] * dist2smpls;
+    juce::FloatVectorOperations::copy (previousSH, sh, maxNChIn);
 
-    // ======= Read from delayBuffer and clear read content ==============
-    buffer.clear();
-
-    const int blockSize1 = juce::jmin (bufferSize - readOffset, L);
-
-    for (int channel = 0; channel < maxNChOut; ++channel)
-    {
-        buffer.copyFrom (channel, 0, delayBufferWritePtrArray[channel] + readOffset, blockSize1);
-        delayBuffer.clear (channel, readOffset, blockSize1);
-    }
-
-    const int numLeft = L - blockSize1;
-    if (numLeft > 0)
-    {
-        for (int channel = 0; channel < maxNChOut; ++channel)
-        {
-            buffer.copyFrom (channel, 0, delayBufferWritePtrArray[channel], numLeft);
-            delayBuffer.clear (channel, 0, numLeft);
-        }
-    }
-
-    _numRefl = currNumRefl;
-
-    readOffset += L;
-    if (readOffset >= bufferSize)
-        readOffset -= bufferSize;
+    // Find HRIR nearest to x,y,z and convolve mono signal to stereo output
 }
 
 //==============================================================================
