@@ -103,6 +103,14 @@ RoomEncoderAudioProcessor::RoomEncoderAudioProcessor() :
     parameters.addParameterListener ("wallAttenuationCeiling", this);
     parameters.addParameterListener ("wallAttenuationFloor", this);
 
+    for (int i = 0; i < numHRIRs; ++i)
+    {
+        irs[i].setSize (2, irLength);
+        irs[i].copyFrom (0, 0, HRIR_FULL2DEG_LEFT[i], irLength);
+        irs[i].copyFrom (1, 0, HRIR_FULL2DEG_RIGHT[i], irLength);
+        //irs[i].applyGain (0.3f);
+    }
+
     _numRefl = 0;
 
     sourcePos = juce::Vector3D<float> (*sourceX, *sourceY, *sourceZ);
@@ -699,6 +707,7 @@ void RoomEncoderAudioProcessor::updateBuffers()
     DBG ("IOHelper:  input size: " << input.getSize());
     DBG ("IOHelper: output size: " << output.getSize());
 
+    // OLD: ROOM ENCODER updateBuffers(), delete at some point
     const int nChOut = output.getNumberOfChannels();
     const int samplesPerBlock = getBlockSize();
 
@@ -711,6 +720,7 @@ void RoomEncoderAudioProcessor::updateBuffers()
     delayBuffer.setSize (nChOut, bufferSize);
     delayBuffer.clear();
 
+    /*
     if (input.getSize() != input.getPreviousSize())
     {
         for (int i = 0; i < interleavedData.size(); ++i)
@@ -718,6 +728,82 @@ void RoomEncoderAudioProcessor::updateBuffers()
             //interleavedData[i]->clear(); // broken in JUCE 5.4.5
             clear (*interleavedData[i]);
         }
+    }*/
+
+    // NEW: HRIRConvolver updateBuffers()
+
+    const double sampleRate = getSampleRate();
+    const int blockSize = getBlockSize();
+
+    bool useResampled = false;
+    irLength = 128;
+
+    if (sampleRate != irsSampleRate) // do resampling!
+    {
+        useResampled = true;
+        double factorReading = irsSampleRate / sampleRate;
+        irLength = juce::roundToInt (irLength / factorReading + 0.49);
+
+        for (int i = 0; i < numHRIRs; i++)
+        {
+            juce::MemoryAudioSource memorySource (irs[i], false);
+            juce::ResamplingAudioSource resamplingSource (&memorySource, false, 2);
+
+            resamplingSource.setResamplingRatio (factorReading);
+            resamplingSource.prepareToPlay (irLength, sampleRate);
+
+            resampledIRs[i].setSize (2, irLength);
+            juce::AudioSourceChannelInfo info;
+            info.startSample = 0;
+            info.numSamples = irLength;
+            info.buffer = &resampledIRs[i];
+
+            resamplingSource.getNextAudioBlock (info);
+
+            // compensate for more (correlated) samples contributing to output signal
+            resampledIRs[i].applyGain (irsSampleRate / sampleRate);
+        }
+    }
+
+    irLengthMinusOne = irLength - 1;
+
+    const int prevFftLength = fftLength;
+
+    const int ergL = blockSize + irLength - 1; //max number of nonzero output samples
+    fftLength = juce::nextPowerOfTwo (ergL); //fftLength >= ergL
+
+    overlapBuffer.setSize (2, irLengthMinusOne);
+    overlapBuffer.clear();
+
+    if (prevFftLength != fftLength || isFirstFFT || useResampled)
+    {
+        const int fftOrder = std::log2 (fftLength);
+
+        fft = std::make_unique<juce::dsp::FFT> (fftOrder);
+
+        fftBuffer.resize (fftLength);
+
+        for (int i = 0; i < numHRIRs; i++)
+        {
+            irsFrequencyDomain[i].setSize (2, 2 * (fftLength / 2 + 1));
+            irsFrequencyDomain[i].clear();
+
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                float* inOut = reinterpret_cast<float*> (fftBuffer.data());
+                const float* src =
+                    useResampled ? resampledIRs[i].getReadPointer (ch) : irs[i].getReadPointer (ch);
+                juce::FloatVectorOperations::copy (inOut, src, irLength);
+                juce::FloatVectorOperations::clear (inOut + irLength,
+                                                    fftLength - irLength); // zero padding
+                fft->performRealOnlyForwardTransform (inOut);
+                juce::FloatVectorOperations::copy (irsFrequencyDomain[i].getWritePointer (ch),
+                                                   inOut,
+                                                   2 * (fftLength / 2 + 1));
+            }
+        }
+
+        isFirstFFT = false;
     }
 }
 

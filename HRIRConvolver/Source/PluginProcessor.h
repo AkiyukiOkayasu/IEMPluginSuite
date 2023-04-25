@@ -164,7 +164,6 @@ private:
     inline void clear (juce::dsp::AudioBlock<IIRfloat>& ab);
 
     bool readingSharedParams = false;
-    ;
 
     double phi;
     double theta;
@@ -243,6 +242,22 @@ private:
 
     float SHcoeffsOld[nImgSrc][64];
     IIRfloat SHsampleOld[nImgSrc][16]; //TODO: can be smaller: (N+1)^2/IIRfloat_elements()
+
+    const int numHRIRs = 16020;
+    int fftLength = -1;
+    int irLength = 128;
+    int irLengthMinusOne = irLength - 1;
+
+    std::vector<std::complex<float>> fftBuffer;
+    std::unique_ptr<juce::dsp::FFT> fft;
+
+    juce::AudioBuffer<float> overlapBuffer;
+    juce::AudioBuffer<float> irs[16020];
+    juce::AudioBuffer<float> resampledIRs[16020];
+
+    juce::AudioBuffer<float> irsFrequencyDomain[16020];
+    double irsSampleRate = HRIR_FULL2DEG_FS;
+    bool isFirstFFT = true;
 
     float previousSH[64];
 
