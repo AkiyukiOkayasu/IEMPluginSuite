@@ -49,10 +49,12 @@ using IIRfloat = float;
 static constexpr int IIRfloat_elements = 1;
 #endif /* JUCE_USE_SIMD */
 
-#define ProcessorClass RoomEncoderAudioProcessor
+#define ProcessorClass HRIRConvolverAudioProcessor
 
 const int mSig[] = { 1, -1 };
 using namespace juce::dsp;
+
+const int numHRIRs = 16020;
 
 struct RoomParams
 {
@@ -95,7 +97,7 @@ struct ReflectionProperty
 //==============================================================================
 /**
 */
-class RoomEncoderAudioProcessor
+class HRIRConvolverAudioProcessor
     : public AudioProcessorBase<IOTypes::Ambisonics<>, IOTypes::Ambisonics<>>,
       private juce::Timer
 {
@@ -103,8 +105,8 @@ public:
     constexpr static int numberOfInputChannels = 64;
     constexpr static int numberOfOutputChannels = 64;
     //==============================================================================
-    RoomEncoderAudioProcessor();
-    ~RoomEncoderAudioProcessor();
+    HRIRConvolverAudioProcessor();
+    ~HRIRConvolverAudioProcessor();
 
     //==============================================================================
 
@@ -156,6 +158,8 @@ public:
     float mRadius[nImgSrc];
 
     void updateBuffers() override;
+
+    const int findNearestHRIRDirectionIndex (float x_norm, float y_norm, float z_norm);
 
     juce::Atomic<bool> repaintPositionPlanes = true;
 
@@ -243,28 +247,33 @@ private:
     float SHcoeffsOld[nImgSrc][64];
     IIRfloat SHsampleOld[nImgSrc][16]; //TODO: can be smaller: (N+1)^2/IIRfloat_elements()
 
-    const int numHRIRs = 16020;
-    int fftLength = -1;
-    int irLength = 128;
-    int irLengthMinusOne = irLength - 1;
-
-    std::vector<std::complex<float>> fftBuffer;
-    std::unique_ptr<juce::dsp::FFT> fft;
-
-    juce::AudioBuffer<float> overlapBuffer;
-    juce::AudioBuffer<float> irs[16020];
-    juce::AudioBuffer<float> resampledIRs[16020];
-
-    juce::AudioBuffer<float> irsFrequencyDomain[16020];
-    double irsSampleRate = HRIR_FULL2DEG_FS;
-    bool isFirstFFT = true;
-
-    float previousSH[64];
-
     juce::AudioBuffer<float> delayBuffer;
     juce::AudioBuffer<float> monoBuffer;
 
     juce::OwnedArray<ReflectionProperty> reflectionList;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RoomEncoderAudioProcessor)
+    // NEW members HRIRConvolver
+    std::vector<float> directionDotProducts;
+
+    int fftLength = -1;
+    int irLength = 128;
+    int irLengthMinusOne = irLength - 1;
+
+    std::vector<std::complex<float>> fftBuffer;
+    std::vector<std::complex<float>> outputBuffer[2];
+
+    std::unique_ptr<juce::dsp::FFT> fft;
+
+    juce::AudioBuffer<float> overlapBuffer;
+    juce::AudioBuffer<float> irs[numHRIRs];
+    juce::AudioBuffer<float> resampledIRs[numHRIRs];
+
+    juce::AudioBuffer<float> irsFrequencyDomain[numHRIRs];
+    const double irsSampleRate = HRIR_FULL2DEG_FS;
+    float lastSampleRate = HRIR_FULL2DEG_FS;
+    bool isFirstFFT = true;
+
+    float previousSH[64];
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HRIRConvolverAudioProcessor)
 };

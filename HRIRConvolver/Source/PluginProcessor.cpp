@@ -23,7 +23,7 @@
 #include "PluginEditor.h"
 
 //==============================================================================
-RoomEncoderAudioProcessor::RoomEncoderAudioProcessor() :
+HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
     AudioProcessorBase (
 #ifndef JucePlugin_PreferredChannelConfigurations
         BusesProperties()
@@ -111,6 +111,8 @@ RoomEncoderAudioProcessor::RoomEncoderAudioProcessor() :
         //irs[i].applyGain (0.3f);
     }
 
+    directionDotProducts.resize (numHRIRs);
+
     _numRefl = 0;
 
     sourcePos = juce::Vector3D<float> (*sourceX, *sourceY, *sourceZ);
@@ -152,12 +154,12 @@ RoomEncoderAudioProcessor::RoomEncoderAudioProcessor() :
     startTimer (50);
 }
 
-RoomEncoderAudioProcessor::~RoomEncoderAudioProcessor()
+HRIRConvolverAudioProcessor::~HRIRConvolverAudioProcessor()
 {
 }
 
 //==============================================================================
-void RoomEncoderAudioProcessor::initializeReflectionList()
+void HRIRConvolverAudioProcessor::initializeReflectionList()
 {
     reflectionList.clear(); // just to be save
 
@@ -238,32 +240,32 @@ void RoomEncoderAudioProcessor::initializeReflectionList()
 }
 
 //==============================================================================
-int RoomEncoderAudioProcessor::getNumPrograms()
+int HRIRConvolverAudioProcessor::getNumPrograms()
 {
     return 1; // NB: some hosts don't cope very well if you tell them there are 0 programs,
     // so this should be at least 1, even if you're not really implementing programs.
 }
 
-int RoomEncoderAudioProcessor::getCurrentProgram()
+int HRIRConvolverAudioProcessor::getCurrentProgram()
 {
     return 0;
 }
 
-void RoomEncoderAudioProcessor::setCurrentProgram (int index)
+void HRIRConvolverAudioProcessor::setCurrentProgram (int index)
 {
 }
 
-const juce::String RoomEncoderAudioProcessor::getProgramName (int index)
+const juce::String HRIRConvolverAudioProcessor::getProgramName (int index)
 {
     return {};
 }
 
-void RoomEncoderAudioProcessor::changeProgramName (int index, const juce::String& newName)
+void HRIRConvolverAudioProcessor::changeProgramName (int index, const juce::String& newName)
 {
 }
 
 //==============================================================================
-void RoomEncoderAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void HRIRConvolverAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     dist2smpls =
         sampleRate / 343.2f * interpMult; //factor 128 is a small hack for Lagrange lookuptable
@@ -319,11 +321,11 @@ void RoomEncoderAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     updateFilterCoefficients (sampleRate);
 }
 
-void RoomEncoderAudioProcessor::releaseResources()
+void HRIRConvolverAudioProcessor::releaseResources()
 {
 }
 
-void RoomEncoderAudioProcessor::parameterChanged (const juce::String& parameterID, float newValue)
+void HRIRConvolverAudioProcessor::parameterChanged (const juce::String& parameterID, float newValue)
 {
     if (parameterID == "orderSetting" || parameterID == "directivityOrderSetting")
         userChangedIOSettings = true;
@@ -392,7 +394,7 @@ void RoomEncoderAudioProcessor::parameterChanged (const juce::String& parameterI
     }
 }
 
-void RoomEncoderAudioProcessor::updateFilterCoefficients (double sampleRate)
+void HRIRConvolverAudioProcessor::updateFilterCoefficients (double sampleRate)
 {
     const auto lowFreq = juce::jmin (static_cast<float> (0.5 * sampleRate), lowShelfFreq->load());
     *lowShelfCoefficients = *IIR::Coefficients<float>::makeLowShelf (
@@ -412,9 +414,9 @@ void RoomEncoderAudioProcessor::updateFilterCoefficients (double sampleRate)
     updateFv = true;
 }
 
-void RoomEncoderAudioProcessor::calculateImageSourcePositions (const float t,
-                                                               const float b,
-                                                               const float h)
+void HRIRConvolverAudioProcessor::calculateImageSourcePositions (const float t,
+                                                                 const float b,
+                                                                 const float h)
 {
     for (int q = 0; q < nImgSrc; ++q)
     {
@@ -437,8 +439,8 @@ void RoomEncoderAudioProcessor::calculateImageSourcePositions (const float t,
     }
 }
 
-void RoomEncoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
-                                              juce::MidiBuffer& midiMessages)
+void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
+                                                juce::MidiBuffer& midiMessages)
 {
     juce::ScopedNoDenormals noDenormals;
     checkInputAndOutput (this, *directivityOrderSetting, *orderSetting);
@@ -452,6 +454,10 @@ void RoomEncoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     const int sampleRate = getSampleRate();
     const int L = buffer.getNumSamples();
     const float oneOverL = 1.0 / ((double) L);
+
+    const int ergL = overlapBuffer.getNumSamples();
+    const int overlap = irLengthMinusOne;
+    const int copyL = juce::jmin (L, overlap); // copy max L samples of the overlap data
 
     const bool doInputSn3dToN3dConversion = *inputIsSN3D > 0.5f;
 
@@ -544,21 +550,87 @@ void RoomEncoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     juce::FloatVectorOperations::copy (previousSH, sh, maxNChIn);
 
     // Find HRIR nearest to x,y,z and convolve mono signal to stereo output
+    const int targetHRIR = findNearestHRIRDirectionIndex (x_norm, y_norm, z_norm);
+
+    // clear FFT accumulation buffers
+    juce::FloatVectorOperations::clear (reinterpret_cast<float*> (outputBuffer[0].data()),
+                                        fftLength + 2);
+    juce::FloatVectorOperations::clear (reinterpret_cast<float*> (outputBuffer[1].data()),
+                                        fftLength + 2);
+    const int nZeros = fftLength - L;
+
+    // prepare FFT convolution
+    juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fftBuffer.data()),
+                                       buffer.getReadPointer (0),
+                                       L);
+    juce::FloatVectorOperations::clear (reinterpret_cast<float*> (fftBuffer.data()) + L, nZeros);
+    fft->performRealOnlyForwardTransform (reinterpret_cast<float*> (fftBuffer.data()));
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        const auto hrir_fft = reinterpret_cast<const std::complex<float>*> (
+            irsFrequencyDomain[targetHRIR].getReadPointer (ch));
+        // FFT convolution for left and right ear signals
+        for (int i = 0; i < fftLength / 2 + 1; ++i)
+            outputBuffer[ch][i] += fftBuffer[i] * hrir_fft[i];
+
+        // iFFT and copy + overlap-add to processBlock return buffer
+        fft->performRealOnlyInverseTransform (reinterpret_cast<float*> (outputBuffer[ch].data()));
+        juce::FloatVectorOperations::copy (buffer.getWritePointer (ch),
+                                           reinterpret_cast<float*> (outputBuffer[ch].data()),
+                                           L);
+        juce::FloatVectorOperations::add (buffer.getWritePointer (ch),
+                                          overlapBuffer.getWritePointer (ch),
+                                          copyL);
+    }
+
+    if (copyL < overlap) // there is some overlap left: irLengthMinusOne > L
+    {
+        const int howManyAreLeft = overlap - L;
+
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            //shift the overlap buffer to the left
+            juce::FloatVectorOperations::copy (overlapBuffer.getWritePointer (ch),
+                                               overlapBuffer.getReadPointer (ch, L),
+                                               howManyAreLeft);
+            //clear the tail
+            juce::FloatVectorOperations::clear (overlapBuffer.getWritePointer (ch, howManyAreLeft),
+                                                ergL - howManyAreLeft);
+            /* LR  */
+            juce::FloatVectorOperations::add (overlapBuffer.getWritePointer (ch),
+                                              reinterpret_cast<float*> (outputBuffer[ch].data())
+                                                  + L,
+                                              irLengthMinusOne);
+        }
+    }
+    else
+    {
+        /* LR  */
+        juce::FloatVectorOperations::copy (overlapBuffer.getWritePointer (0),
+                                           reinterpret_cast<float*> (outputBuffer[0].data()) + L,
+                                           irLengthMinusOne);
+        juce::FloatVectorOperations::copy (overlapBuffer.getWritePointer (1),
+                                           reinterpret_cast<float*> (outputBuffer[1].data()) + L,
+                                           irLengthMinusOne);
+    }
+
+    for (int ch = 2; ch < buffer.getNumChannels(); ++ch)
+        buffer.clear (ch, 0, buffer.getNumSamples());
 }
 
 //==============================================================================
-bool RoomEncoderAudioProcessor::hasEditor() const
+bool HRIRConvolverAudioProcessor::hasEditor() const
 {
     return true; // (change this to false if you choose to not supply an editor)
 }
 
-juce::AudioProcessorEditor* RoomEncoderAudioProcessor::createEditor()
+juce::AudioProcessorEditor* HRIRConvolverAudioProcessor::createEditor()
 {
-    return new RoomEncoderAudioProcessorEditor (*this, parameters);
+    return new HRIRConvolverAudioProcessorEditor (*this, parameters);
 }
 
 //==============================================================================
-void RoomEncoderAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+void HRIRConvolverAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = parameters.copyState();
 
@@ -569,7 +641,7 @@ void RoomEncoderAudioProcessor::getStateInformation (juce::MemoryBlock& destData
     copyXmlToBinary (*xml, destData);
 }
 
-void RoomEncoderAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+void HRIRConvolverAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
     if (xmlState.get() != nullptr)
@@ -589,7 +661,7 @@ void RoomEncoderAudioProcessor::setStateInformation (const void* data, int sizeI
         }
 }
 
-void RoomEncoderAudioProcessor::timerCallback()
+void HRIRConvolverAudioProcessor::timerCallback()
 {
     if (*syncChannel > 0.5f)
     {
@@ -702,7 +774,7 @@ void RoomEncoderAudioProcessor::timerCallback()
     }
 }
 
-void RoomEncoderAudioProcessor::updateBuffers()
+void HRIRConvolverAudioProcessor::updateBuffers()
 {
     DBG ("IOHelper:  input size: " << input.getSize());
     DBG ("IOHelper: output size: " << output.getSize());
@@ -738,7 +810,7 @@ void RoomEncoderAudioProcessor::updateBuffers()
     bool useResampled = false;
     irLength = 128;
 
-    if (sampleRate != irsSampleRate) // do resampling!
+    if (sampleRate != irsSampleRate && sampleRate != lastSampleRate) // do resampling!
     {
         useResampled = true;
         double factorReading = irsSampleRate / sampleRate;
@@ -782,6 +854,8 @@ void RoomEncoderAudioProcessor::updateBuffers()
         fft = std::make_unique<juce::dsp::FFT> (fftOrder);
 
         fftBuffer.resize (fftLength);
+        outputBuffer[0].resize (fftLength);
+        outputBuffer[1].resize (fftLength);
 
         for (int i = 0; i < numHRIRs; i++)
         {
@@ -805,11 +879,28 @@ void RoomEncoderAudioProcessor::updateBuffers()
 
         isFirstFFT = false;
     }
+
+    lastSampleRate = sampleRate;
+}
+
+const int HRIRConvolverAudioProcessor::findNearestHRIRDirectionIndex (float x_norm,
+                                                                      float y_norm,
+                                                                      float z_norm)
+{
+    for (int i = 0; i < numHRIRs; i++)
+    {
+        directionDotProducts[i] = x_norm * HRIR_FULL2DEG_XYZ[i][0]
+                                  + y_norm * HRIR_FULL2DEG_XYZ[i][1]
+                                  + z_norm * HRIR_FULL2DEG_XYZ[i][2];
+    }
+
+    auto it = max_element (std::begin (directionDotProducts), std::end (directionDotProducts));
+    return std::distance (directionDotProducts.begin(), it);
 }
 
 //==============================================================================
 std::vector<std::unique_ptr<juce::RangedAudioParameter>>
-    RoomEncoderAudioProcessor::createParameterLayout()
+    HRIRConvolverAudioProcessor::createParameterLayout()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
 
@@ -1195,7 +1286,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
     return params;
 }
 
-inline void RoomEncoderAudioProcessor::clear (juce::dsp::AudioBlock<IIRfloat>& ab)
+inline void HRIRConvolverAudioProcessor::clear (juce::dsp::AudioBlock<IIRfloat>& ab)
 {
     const int N = static_cast<int> (ab.getNumSamples()) * IIRfloat_elements;
     const int nCh = static_cast<int> (ab.getNumChannels());
@@ -1209,5 +1300,5 @@ inline void RoomEncoderAudioProcessor::clear (juce::dsp::AudioBlock<IIRfloat>& a
 // This creates new instances of the plugin..
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new RoomEncoderAudioProcessor();
+    return new HRIRConvolverAudioProcessor();
 }
