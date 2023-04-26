@@ -847,7 +847,7 @@ void HRIRConvolverAudioProcessor::updateBuffers()
     overlapBuffer.setSize (2, irLengthMinusOne);
     overlapBuffer.clear();
 
-    if (prevFftLength != fftLength || isFirstFFT || useResampled)
+    if (prevFftLength != fftLength || isFirstFFT || sampleRate != lastSampleRate)
     {
         const int fftOrder = std::log2 (fftLength);
 

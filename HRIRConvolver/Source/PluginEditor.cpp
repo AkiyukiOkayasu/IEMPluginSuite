@@ -24,8 +24,8 @@
 #include "PluginProcessor.h"
 
 //==============================================================================
-RoomEncoderAudioProcessorEditor::RoomEncoderAudioProcessorEditor (
-    RoomEncoderAudioProcessor& p,
+HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
+    HRIRConvolverAudioProcessor& p,
     juce::AudioProcessorValueTreeState& vts) :
     juce::AudioProcessorEditor (&p),
     footer (p.getOSCParameterInterface()),
@@ -422,18 +422,18 @@ RoomEncoderAudioProcessorEditor::RoomEncoderAudioProcessorEditor (
     startTimer (20);
 }
 
-RoomEncoderAudioProcessorEditor::~RoomEncoderAudioProcessorEditor()
+HRIRConvolverAudioProcessorEditor::~HRIRConvolverAudioProcessorEditor()
 {
     setLookAndFeel (nullptr);
 }
 
 //==============================================================================
-void RoomEncoderAudioProcessorEditor::paint (juce::Graphics& g)
+void HRIRConvolverAudioProcessorEditor::paint (juce::Graphics& g)
 {
     g.fillAll (globalLaF.ClBackground);
 }
 
-void RoomEncoderAudioProcessorEditor::resized()
+void HRIRConvolverAudioProcessorEditor::resized()
 {
     // This is generally where you'll want to lay out the positions of any
     // subcomponents in your editor..
@@ -630,7 +630,7 @@ void RoomEncoderAudioProcessorEditor::resized()
     }
 }
 
-void RoomEncoderAudioProcessorEditor::sliderValueChanged (juce::Slider* slider)
+void HRIRConvolverAudioProcessorEditor::sliderValueChanged (juce::Slider* slider)
 {
     if (slider == &slRoomX || slider == &slRoomY || slider == &slRoomZ)
     {
@@ -641,13 +641,13 @@ void RoomEncoderAudioProcessorEditor::sliderValueChanged (juce::Slider* slider)
     }
 }
 
-void RoomEncoderAudioProcessorEditor::buttonStateChanged (juce::Button* button)
+void HRIRConvolverAudioProcessorEditor::buttonStateChanged (juce::Button* button)
 {
     if (button == &tbDirectPathZeroDelay)
         rv.setZeroDelay (tbDirectPathZeroDelay.getToggleState());
 }
 
-void RoomEncoderAudioProcessorEditor::timerCallback()
+void HRIRConvolverAudioProcessorEditor::timerCallback()
 {
     // === update titleBar widgets according to available input/output channel counts
     title.setMaxSize (processor.getMaxSize());

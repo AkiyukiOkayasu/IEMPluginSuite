@@ -39,15 +39,15 @@ typedef juce::AudioProcessorValueTreeState::ButtonAttachment ButtonAttachment;
 //==============================================================================
 /**
 */
-class RoomEncoderAudioProcessorEditor : public juce::AudioProcessorEditor,
-                                        private juce::Timer,
-                                        private juce::Slider::Listener,
-                                        private juce::Button::Listener
+class HRIRConvolverAudioProcessorEditor : public juce::AudioProcessorEditor,
+                                          private juce::Timer,
+                                          private juce::Slider::Listener,
+                                          private juce::Button::Listener
 {
 public:
-    RoomEncoderAudioProcessorEditor (RoomEncoderAudioProcessor&,
-                                     juce::AudioProcessorValueTreeState&);
-    ~RoomEncoderAudioProcessorEditor();
+    HRIRConvolverAudioProcessorEditor (HRIRConvolverAudioProcessor&,
+                                       juce::AudioProcessorValueTreeState&);
+    ~HRIRConvolverAudioProcessorEditor();
 
     //==============================================================================
     void paint (juce::Graphics&) override;
@@ -68,7 +68,7 @@ private:
 
     void timerCallback() override;
 
-    RoomEncoderAudioProcessor& processor;
+    HRIRConvolverAudioProcessor& processor;
     juce::AudioProcessorValueTreeState& valueTreeState;
 
     SimpleLabel lbReflCoeff, lbNumReflections;
@@ -137,5 +137,5 @@ private:
 
     juce::TooltipWindow toolTipWin;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RoomEncoderAudioProcessorEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HRIRConvolverAudioProcessorEditor)
 };
