@@ -506,10 +506,9 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
 void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
 {
     const int L = subBlockSize;
-    const int overlap = irLengthMinusOne;
+    const int overlap = irLengthMinusOne; // equals overlapBuffer.getNumSamples();
     const int copyL = juce::jmin (L, overlap); // copy max L samples of the overlap data
     const int nZeros = fftLength - L;
-    const int ergL = overlapBuffer.getNumSamples();
 
     // prepare FFT convolution
     juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fftBuffer.data()),
@@ -537,35 +536,36 @@ void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
                                           copyL);
     }
 
-    if (copyL < overlap) // there is some overlap left: irLengthMinusOne > L
+    if (copyL < overlap) // there is some overlap left: L < irLengthMinusOne
     {
         const int howManyAreLeft = overlap - L;
 
         for (int ch = 0; ch < 2; ++ch)
         {
-            //shift the overlap buffer to the left
+            //copy the 'old' remaining overlap samples to the left
             juce::FloatVectorOperations::copy (overlapBuffer.getWritePointer (ch),
                                                overlapBuffer.getReadPointer (ch, L),
                                                howManyAreLeft);
-            //clear the tail
+            //clear the tail from the copied samples
             juce::FloatVectorOperations::clear (overlapBuffer.getWritePointer (ch, howManyAreLeft),
-                                                ergL - howManyAreLeft);
-            /* LR  */
+                                                overlap - howManyAreLeft);
+            // Add new overlap samples
             juce::FloatVectorOperations::add (overlapBuffer.getWritePointer (ch),
                                               reinterpret_cast<float*> (outputBuffer[ch].data())
                                                   + L,
-                                              irLengthMinusOne);
+                                              overlap);
         }
     }
     else
     {
-        /* LR  */
+        // L > irLengthMinusOne
         for (int ch = 0; ch < 2; ++ch)
         {
+            // Copy new overlap samples
             juce::FloatVectorOperations::copy (overlapBuffer.getWritePointer (ch),
                                                reinterpret_cast<float*> (outputBuffer[ch].data())
                                                    + L,
-                                               irLengthMinusOne);
+                                               overlap);
         }
     }
 }
