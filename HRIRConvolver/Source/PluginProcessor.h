@@ -161,6 +161,14 @@ public:
 
     const int findNearestHRIRDirectionIndex (float x_norm, float y_norm, float z_norm);
 
+    void limitMovingSpeedSourceListener (const float maxSpeed);
+    void limitMinimumDistanceSourceListener (const float minDistance);
+    void decodeDirectivitySignalToMono (juce::AudioBuffer<float>& buffer,
+                                        juce::AudioBuffer<float>& monoBuffer,
+                                        float x_norm,
+                                        float y_norm,
+                                        float z_norm);
+
     juce::Atomic<bool> repaintPositionPlanes = true;
 
 private:
@@ -247,9 +255,6 @@ private:
     float SHcoeffsOld[nImgSrc][64];
     IIRfloat SHsampleOld[nImgSrc][16]; //TODO: can be smaller: (N+1)^2/IIRfloat_elements()
 
-    juce::AudioBuffer<float> delayBuffer;
-    juce::AudioBuffer<float> monoBuffer;
-
     juce::OwnedArray<ReflectionProperty> reflectionList;
 
     // NEW members HRIRConvolver
@@ -267,8 +272,8 @@ private:
     int targetHRIR = 0;
     int oldTargetHRIR = 0;
     juce::AudioBuffer<float> overlapBuffer;
-
     juce::AudioBuffer<float> binauralOutBuffer;
+    juce::AudioBuffer<float> monoBuffer;
 
     juce::AudioBuffer<float> irs[numHRIRs];
     juce::AudioBuffer<float> resampledIRs[numHRIRs];

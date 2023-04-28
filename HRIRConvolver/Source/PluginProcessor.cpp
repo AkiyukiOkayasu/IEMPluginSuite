@@ -447,6 +447,8 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
 
     // =============================== settings and parameters
     const int maxNChIn = juce::jmin (buffer.getNumChannels(), input.getNumberOfChannels());
+    if (maxNChIn < 1)
+        return;
     const int maxNChOut = juce::jmin (buffer.getNumChannels(), output.getNumberOfChannels());
     const int directivityOrder = input.getOrder();
     const int ambisonicOrder = output.getOrder();
@@ -461,60 +463,15 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
 
     const bool doInputSn3dToN3dConversion = *inputIsSN3D > 0.5f;
 
-    float* pBufferWrite = buffer.getWritePointer (0);
-    const float* pBufferRead = buffer.getReadPointer (0);
-
-    if (maxNChIn < 1)
-        return;
-
     using Format = juce::AudioData::Format<juce::AudioData::Float32, juce::AudioData::NativeEndian>;
 
-    const float rX = *roomX;
-    const float rY = *roomY;
-    const float rZ = *roomZ;
+    // Limit moving speed of source/listener
+    const float maxSpeed = 30.0f; // meters per second
+    limitMovingSpeedSourceListener (maxSpeed);
 
-    const float rXHalfBound = rX / 2 - 0.1f;
-    const float rYHalfBound = rY / 2 - 0.1f;
-    const float rZHalfBound = rZ / 2 - 0.1f;
-    //===== LIMIT MOVING SPEED OF SOURCE AND LISTENER ===============================
-    const float maxDist = 30.0f / sampleRate * L; // 30 meters per second
-    {
-        const juce::Vector3D<float> targetSourcePos (*sourceX, *sourceY, *sourceZ);
-        const auto sourcePosDiff = targetSourcePos - sourcePos;
-        const float sourcePosDiffLength = sourcePosDiff.length();
-
-        if (sourcePosDiffLength > maxDist)
-            sourcePos += sourcePosDiff * maxDist / sourcePosDiffLength;
-        else
-            sourcePos = targetSourcePos;
-
-        sourcePos = juce::Vector3D<float> (juce::jlimit (-rXHalfBound, rXHalfBound, sourcePos.x),
-                                           juce::jlimit (-rYHalfBound, rYHalfBound, sourcePos.y),
-                                           juce::jlimit (-rZHalfBound, rZHalfBound, sourcePos.z));
-
-        const juce::Vector3D<float> listenerSourcePos (*listenerX, *listenerY, *listenerZ);
-        const auto listenerPosDiff = listenerSourcePos - listenerPos;
-        const float listenerPosDiffLength = listenerPosDiff.length();
-
-        if (listenerPosDiffLength > maxDist)
-            listenerPos += listenerPosDiff * maxDist / listenerPosDiffLength;
-        else
-            listenerPos = listenerSourcePos;
-
-        listenerPos =
-            juce::Vector3D<float> (juce::jlimit (-rXHalfBound, rXHalfBound, listenerPos.x),
-                                   juce::jlimit (-rYHalfBound, rYHalfBound, listenerPos.y),
-                                   juce::jlimit (-rZHalfBound, rZHalfBound, listenerPos.z));
-    }
-
-    // prevent division by zero when source is as listener's position
-    auto difPos = sourcePos - listenerPos;
-    const auto length = difPos.length();
-    if (length == 0.0)
-        sourcePos = listenerPos
-                    - sourcePos * 0.1f / sourcePos.length(); //Vector3D<float> (0.1f, 0.0f, 0.0f);
-    else if (length < 0.1)
-        sourcePos = listenerPos + difPos * 0.1f / length;
+    // prevent division by zero when source is at/close to listener's position
+    const float minDist = 0.1f; // meters
+    limitMinimumDistanceSourceListener (minDist);
 
     // calculate DirectSound Direction and Distance
     float x = sourcePos.x - listenerPos.x;
@@ -526,25 +483,11 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     float z_norm = z / norm;
 
     // Decode input directivity signal in buffer to mono signal in buffer[0]
-    float sh[64];
-    SHEval (directivityOrder, x_norm, y_norm, z_norm, sh, false);
-    const int nCh = juce::jmin (buffer.getNumChannels(), maxNChIn);
-    const int numSamples = buffer.getNumSamples();
-
-    if (*useSN3D >= 0.5f)
-        juce::FloatVectorOperations::multiply (sh, sh, sn3d2n3d, maxNChIn);
-    // Actual dot product decoding, starting with omni
-    buffer.applyGainRamp (0, 0, numSamples, previousSH[0], sh[0]);
-    for (int i = 1; i < nCh; i++)
-    {
-        buffer.addFromWithRamp (0, 0, buffer.getReadPointer (i), numSamples, previousSH[i], sh[i]);
-        buffer.clear (i, 0, numSamples);
-    }
-    juce::FloatVectorOperations::copy (previousSH, sh, maxNChIn);
+    decodeDirectivitySignalToMono (buffer, monoBuffer, x_norm, y_norm, z_norm);
 
     // Apply smooth distance gain to mono signal
     float distanceGain = 1 / norm;
-    buffer.applyGainRamp (0, 0, L, previousDistanceGain, distanceGain);
+    monoBuffer.applyGainRamp (0, 0, L, previousDistanceGain, distanceGain);
     previousDistanceGain = distanceGain;
 
     // Find HRIR nearest to x,y,z and convolve mono signal to stereo output
@@ -555,7 +498,7 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
 
     // prepare FFT convolution
     juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fftBuffer.data()),
-                                       buffer.getReadPointer (0),
+                                       monoBuffer.getReadPointer (0),
                                        L);
     juce::FloatVectorOperations::clear (reinterpret_cast<float*> (fftBuffer.data()) + L, nZeros);
     fft->performRealOnlyForwardTransform (reinterpret_cast<float*> (fftBuffer.data()));
@@ -828,6 +771,8 @@ void HRIRConvolverAudioProcessor::updateBuffers()
     overlapBuffer.clear();
     binauralOutBuffer.setSize (2, blockSize);
     binauralOutBuffer.clear();
+    monoBuffer.setSize (1, blockSize);
+    monoBuffer.clear();
 
     if (prevFftLength != fftLength || isFirstFFT || sampleRate != lastSampleRate)
     {
@@ -878,6 +823,87 @@ const int HRIRConvolverAudioProcessor::findNearestHRIRDirectionIndex (float x_no
 
     auto it = max_element (std::begin (directionDotProducts), std::end (directionDotProducts));
     return std::distance (directionDotProducts.begin(), it);
+}
+
+void HRIRConvolverAudioProcessor::limitMovingSpeedSourceListener (const float maxSpeed)
+{
+    //===== LIMIT MOVING SPEED OF SOURCE AND LISTENER ===============================
+    const float sampleRate = getSampleRate();
+    const int L = getBlockSize();
+
+    const float rX = *roomX;
+    const float rY = *roomY;
+    const float rZ = *roomZ;
+
+    const float rXHalfBound = rX / 2 - 0.1f;
+    const float rYHalfBound = rY / 2 - 0.1f;
+    const float rZHalfBound = rZ / 2 - 0.1f;
+    const float maxDist = maxSpeed / sampleRate * L;
+
+    const juce::Vector3D<float> targetSourcePos (*sourceX, *sourceY, *sourceZ);
+    const auto sourcePosDiff = targetSourcePos - sourcePos;
+    const float sourcePosDiffLength = sourcePosDiff.length();
+
+    if (sourcePosDiffLength > maxDist)
+        sourcePos += sourcePosDiff * maxDist / sourcePosDiffLength;
+    else
+        sourcePos = targetSourcePos;
+
+    sourcePos = juce::Vector3D<float> (juce::jlimit (-rXHalfBound, rXHalfBound, sourcePos.x),
+                                       juce::jlimit (-rYHalfBound, rYHalfBound, sourcePos.y),
+                                       juce::jlimit (-rZHalfBound, rZHalfBound, sourcePos.z));
+
+    const juce::Vector3D<float> listenerSourcePos (*listenerX, *listenerY, *listenerZ);
+    const auto listenerPosDiff = listenerSourcePos - listenerPos;
+    const float listenerPosDiffLength = listenerPosDiff.length();
+
+    if (listenerPosDiffLength > maxDist)
+        listenerPos += listenerPosDiff * maxDist / listenerPosDiffLength;
+    else
+        listenerPos = listenerSourcePos;
+
+    listenerPos = juce::Vector3D<float> (juce::jlimit (-rXHalfBound, rXHalfBound, listenerPos.x),
+                                         juce::jlimit (-rYHalfBound, rYHalfBound, listenerPos.y),
+                                         juce::jlimit (-rZHalfBound, rZHalfBound, listenerPos.z));
+}
+
+void HRIRConvolverAudioProcessor::limitMinimumDistanceSourceListener (const float minDistance)
+{
+    auto difPos = sourcePos - listenerPos;
+    const auto length = difPos.length();
+    if (length == 0.0)
+        sourcePos =
+            listenerPos
+            - sourcePos * minDistance / sourcePos.length(); //Vector3D<float> (0.1f, 0.0f, 0.0f);
+    else if (length < minDistance)
+        sourcePos = listenerPos + difPos * minDistance / length;
+}
+
+void HRIRConvolverAudioProcessor::decodeDirectivitySignalToMono (
+    juce::AudioBuffer<float>& buffer,
+    juce::AudioBuffer<float>& monoBuffer,
+    float x_norm,
+    float y_norm,
+    float z_norm)
+{
+    float sh[64];
+    const int directivityOrder = input.getOrder();
+    const int maxNChIn = juce::jmin (buffer.getNumChannels(), input.getNumberOfChannels());
+
+    SHEval (directivityOrder, x_norm, y_norm, z_norm, sh, false);
+    const int nCh = juce::jmin (buffer.getNumChannels(), maxNChIn);
+    const int numSamples = buffer.getNumSamples();
+
+    if (*useSN3D >= 0.5f)
+        juce::FloatVectorOperations::multiply (sh, sh, sn3d2n3d, maxNChIn);
+    // Actual dot product decoding
+    monoBuffer.clear();
+    for (int i = 0; i < nCh; i++)
+    {
+        monoBuffer
+            .addFromWithRamp (0, 0, buffer.getReadPointer (i), numSamples, previousSH[i], sh[i]);
+    }
+    juce::FloatVectorOperations::copy (previousSH, sh, maxNChIn);
 }
 
 //==============================================================================
