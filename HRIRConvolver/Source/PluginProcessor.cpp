@@ -507,19 +507,14 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
                                    juce::jlimit (-rZHalfBound, rZHalfBound, listenerPos.z));
     }
 
-    const bool doRenderDirectPath = *renderDirectPath > 0.5f;
-    if (doRenderDirectPath)
-    {
-        // prevent division by zero when source is as listener's position
-        auto difPos = sourcePos - listenerPos;
-        const auto length = difPos.length();
-        if (length == 0.0)
-            sourcePos =
-                listenerPos
-                - sourcePos * 0.1f / sourcePos.length(); //Vector3D<float> (0.1f, 0.0f, 0.0f);
-        else if (length < 0.1)
-            sourcePos = listenerPos + difPos * 0.1f / length;
-    }
+    // prevent division by zero when source is as listener's position
+    auto difPos = sourcePos - listenerPos;
+    const auto length = difPos.length();
+    if (length == 0.0)
+        sourcePos = listenerPos
+                    - sourcePos * 0.1f / sourcePos.length(); //Vector3D<float> (0.1f, 0.0f, 0.0f);
+    else if (length < 0.1)
+        sourcePos = listenerPos + difPos * 0.1f / length;
 
     // calculate DirectSound Direction and Distance
     float x = sourcePos.x - listenerPos.x;
@@ -530,33 +525,32 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     float y_norm = y / norm;
     float z_norm = z / norm;
 
+    // Decode input directivity signal in buffer to mono signal in buffer[0]
     float sh[64];
     SHEval (directivityOrder, x_norm, y_norm, z_norm, sh, false);
-
     const int nCh = juce::jmin (buffer.getNumChannels(), maxNChIn);
     const int numSamples = buffer.getNumSamples();
 
     if (*useSN3D >= 0.5f)
         juce::FloatVectorOperations::multiply (sh, sh, sn3d2n3d, maxNChIn);
-
+    // Actual dot product decoding, starting with omni
     buffer.applyGainRamp (0, 0, numSamples, previousSH[0], sh[0]);
-
     for (int i = 1; i < nCh; i++)
     {
         buffer.addFromWithRamp (0, 0, buffer.getReadPointer (i), numSamples, previousSH[i], sh[i]);
         buffer.clear (i, 0, numSamples);
     }
-
     juce::FloatVectorOperations::copy (previousSH, sh, maxNChIn);
 
-    // Find HRIR nearest to x,y,z and convolve mono signal to stereo output
-    const int targetHRIR = findNearestHRIRDirectionIndex (x_norm, y_norm, z_norm);
+    // Apply smooth distance gain to mono signal
+    float distanceGain = 1 / norm;
+    buffer.applyGainRamp (0, 0, L, previousDistanceGain, distanceGain);
+    previousDistanceGain = distanceGain;
 
-    // clear FFT accumulation buffers
-    juce::FloatVectorOperations::clear (reinterpret_cast<float*> (outputBuffer[0].data()),
-                                        fftLength + 2);
-    juce::FloatVectorOperations::clear (reinterpret_cast<float*> (outputBuffer[1].data()),
-                                        fftLength + 2);
+    // Find HRIR nearest to x,y,z and convolve mono signal to stereo output
+    oldTargetHRIR = targetHRIR;
+    targetHRIR = findNearestHRIRDirectionIndex (x_norm, y_norm, z_norm);
+
     const int nZeros = fftLength - L;
 
     // prepare FFT convolution
@@ -571,15 +565,17 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
             irsFrequencyDomain[targetHRIR].getReadPointer (ch));
         // FFT convolution for left and right ear signals
         for (int i = 0; i < fftLength / 2 + 1; ++i)
-            outputBuffer[ch][i] += fftBuffer[i] * hrir_fft[i];
+        {
+            outputBuffer[ch][i] = fftBuffer[i] * hrir_fft[i];
+        }
 
         // iFFT and copy + overlap-add to processBlock return buffer
         fft->performRealOnlyInverseTransform (reinterpret_cast<float*> (outputBuffer[ch].data()));
-        juce::FloatVectorOperations::copy (buffer.getWritePointer (ch),
+        juce::FloatVectorOperations::copy (binauralOutBuffer.getWritePointer (ch),
                                            reinterpret_cast<float*> (outputBuffer[ch].data()),
                                            L);
-        juce::FloatVectorOperations::add (buffer.getWritePointer (ch),
-                                          overlapBuffer.getWritePointer (ch),
+        juce::FloatVectorOperations::add (binauralOutBuffer.getWritePointer (ch),
+                                          overlapBuffer.getReadPointer (ch),
                                           copyL);
     }
 
@@ -606,12 +602,20 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     else
     {
         /* LR  */
-        juce::FloatVectorOperations::copy (overlapBuffer.getWritePointer (0),
-                                           reinterpret_cast<float*> (outputBuffer[0].data()) + L,
-                                           irLengthMinusOne);
-        juce::FloatVectorOperations::copy (overlapBuffer.getWritePointer (1),
-                                           reinterpret_cast<float*> (outputBuffer[1].data()) + L,
-                                           irLengthMinusOne);
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            juce::FloatVectorOperations::copy (overlapBuffer.getWritePointer (ch),
+                                               reinterpret_cast<float*> (outputBuffer[ch].data())
+                                                   + L,
+                                               irLengthMinusOne);
+        }
+    }
+
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        juce::FloatVectorOperations::copy (buffer.getWritePointer (ch),
+                                           binauralOutBuffer.getReadPointer (ch),
+                                           L);
     }
 
     for (int ch = 2; ch < buffer.getNumChannels(); ++ch)
@@ -779,31 +783,7 @@ void HRIRConvolverAudioProcessor::updateBuffers()
     DBG ("IOHelper:  input size: " << input.getSize());
     DBG ("IOHelper: output size: " << output.getSize());
 
-    // OLD: ROOM ENCODER updateBuffers(), delete at some point
-    const int nChOut = output.getNumberOfChannels();
-    const int samplesPerBlock = getBlockSize();
-
-    bufferSize = round (180.0f / 343.2f * getSampleRate()) + samplesPerBlock + 100;
-    bufferSize += samplesPerBlock - bufferSize % samplesPerBlock;
-
-    monoBuffer.setSize (1, bufferSize);
-    monoBuffer.clear();
-
-    delayBuffer.setSize (nChOut, bufferSize);
-    delayBuffer.clear();
-
-    /*
-    if (input.getSize() != input.getPreviousSize())
-    {
-        for (int i = 0; i < interleavedData.size(); ++i)
-        {
-            //interleavedData[i]->clear(); // broken in JUCE 5.4.5
-            clear (*interleavedData[i]);
-        }
-    }*/
-
     // NEW: HRIRConvolver updateBuffers()
-
     const double sampleRate = getSampleRate();
     const int blockSize = getBlockSize();
 
@@ -846,6 +826,8 @@ void HRIRConvolverAudioProcessor::updateBuffers()
 
     overlapBuffer.setSize (2, irLengthMinusOne);
     overlapBuffer.clear();
+    binauralOutBuffer.setSize (2, blockSize);
+    binauralOutBuffer.clear();
 
     if (prevFftLength != fftLength || isFirstFFT || sampleRate != lastSampleRate)
     {

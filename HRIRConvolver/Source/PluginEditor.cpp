@@ -92,12 +92,6 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     gcSourcePosition.setColour (juce::GroupComponent::outlineColourId, globalLaF.ClSeperator);
     gcSourcePosition.setColour (juce::GroupComponent::textColourId, juce::Colours::white);
 
-    addAndMakeVisible (&gcReflectionProperties);
-    gcReflectionProperties.setText ("Reflection Properties");
-    gcReflectionProperties.setTextLabelPosition (juce::Justification::centredLeft);
-    gcReflectionProperties.setColour (juce::GroupComponent::outlineColourId, globalLaF.ClSeperator);
-    gcReflectionProperties.setColour (juce::GroupComponent::textColourId, juce::Colours::white);
-
     addAndMakeVisible (&gcSync);
     gcSync.setText ("Synchronize Room Settings");
     gcSync.setTextLabelPosition (juce::Justification::left);
@@ -223,143 +217,6 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     sourceElement.setColour (globalLaF.ClWidgetColours[2]);
     listenerElement.setColour (globalLaF.ClWidgetColours[1]);
 
-    addAndMakeVisible (&lbNumReflections);
-    lbNumReflections.setText ("Number of Reflections");
-    addAndMakeVisible (&slNumReflections);
-    slNumReflectionsAttachment.reset (
-        new SliderAttachment (valueTreeState, "numRefl", slNumReflections));
-    slNumReflections.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slNumReflections.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slNumReflections.setColour (juce::Slider::rotarySliderOutlineColourId,
-                                globalLaF.ClWidgetColours[1]);
-
-    addAndMakeVisible (lbWallAttenuation);
-    lbWallAttenuation.setText ("Additional Attenuation", true, juce::Justification::left);
-
-    addAndMakeVisible (slWallAttenuationFront);
-    slWallAttenuationFrontAttachment.reset (
-        new SliderAttachment (valueTreeState, "wallAttenuationFront", slWallAttenuationFront));
-    slWallAttenuationFront.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slWallAttenuationFront.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slWallAttenuationFront.setColour (juce::Slider::rotarySliderOutlineColourId,
-                                      globalLaF.ClWidgetColours[2]);
-    addAndMakeVisible (lbWallAttenuationFront);
-    lbWallAttenuationFront.setText ("Front");
-
-    addAndMakeVisible (slWallAttenuationBack);
-    slWallAttenuationBackAttachment.reset (
-        new SliderAttachment (valueTreeState, "wallAttenuationBack", slWallAttenuationBack));
-    slWallAttenuationBack.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slWallAttenuationBack.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slWallAttenuationBack.setColour (juce::Slider::rotarySliderOutlineColourId,
-                                     globalLaF.ClWidgetColours[2]);
-    addAndMakeVisible (lbWallAttenuationBack);
-    lbWallAttenuationBack.setText ("Back");
-
-    addAndMakeVisible (slWallAttenuationLeft);
-    slWallAttenuationLeftAttachment.reset (
-        new SliderAttachment (valueTreeState, "wallAttenuationLeft", slWallAttenuationLeft));
-    slWallAttenuationLeft.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slWallAttenuationLeft.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slWallAttenuationLeft.setColour (juce::Slider::rotarySliderOutlineColourId,
-                                     globalLaF.ClWidgetColours[2]);
-    addAndMakeVisible (lbWallAttenuationLeft);
-    lbWallAttenuationLeft.setText ("Left");
-
-    addAndMakeVisible (slWallAttenuationRight);
-    slWallAttenuationRightAttachment.reset (
-        new SliderAttachment (valueTreeState, "wallAttenuationRight", slWallAttenuationRight));
-    slWallAttenuationRight.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slWallAttenuationRight.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slWallAttenuationRight.setColour (juce::Slider::rotarySliderOutlineColourId,
-                                      globalLaF.ClWidgetColours[2]);
-    addAndMakeVisible (lbWallAttenuationRight);
-    lbWallAttenuationRight.setText ("Right");
-
-    addAndMakeVisible (slWallAttenuationCeiling);
-    slWallAttenuationCeilingAttachment.reset (
-        new SliderAttachment (valueTreeState, "wallAttenuationCeiling", slWallAttenuationCeiling));
-    slWallAttenuationCeiling.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slWallAttenuationCeiling.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slWallAttenuationCeiling.setColour (juce::Slider::rotarySliderOutlineColourId,
-                                        globalLaF.ClWidgetColours[2]);
-    addAndMakeVisible (lbWallAttenuationCeiling);
-    lbWallAttenuationCeiling.setText ("Ceiling");
-
-    addAndMakeVisible (slWallAttenuationFloor);
-    slWallAttenuationFloorAttachment.reset (
-        new SliderAttachment (valueTreeState, "wallAttenuationFloor", slWallAttenuationFloor));
-    slWallAttenuationFloor.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slWallAttenuationFloor.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slWallAttenuationFloor.setColour (juce::Slider::rotarySliderOutlineColourId,
-                                      globalLaF.ClWidgetColours[2]);
-    addAndMakeVisible (lbWallAttenuationFloor);
-    lbWallAttenuationFloor.setText ("Floor");
-
-    addAndMakeVisible (&lbReflCoeff);
-    lbReflCoeff.setText ("Overall Attenuation");
-
-    addAndMakeVisible (&slReflCoeff);
-    slReflCoeffAttachment.reset (new SliderAttachment (valueTreeState, "reflCoeff", slReflCoeff));
-    slReflCoeff.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slReflCoeff.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slReflCoeff.setColour (juce::Slider::rotarySliderOutlineColourId, juce::Colours::lightgrey);
-    slReflCoeff.setTextValueSuffix (" dB");
-
-    addAndMakeVisible (&lbLSF);
-    lbLSF.setText ("Freq.");
-    addAndMakeVisible (&lbLSG);
-    lbLSG.setText ("Gain");
-    addAndMakeVisible (&lbHSF);
-    lbHSF.setText ("Freq.");
-    addAndMakeVisible (&lbHSG);
-    lbHSG.setText ("Gain");
-
-    addAndMakeVisible (&slLowShelfFreq);
-    slLowShelfFreqAttachment.reset (
-        new SliderAttachment (valueTreeState, "lowShelfFreq", slLowShelfFreq));
-    slLowShelfFreq.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slLowShelfFreq.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slLowShelfFreq.setColour (juce::Slider::rotarySliderOutlineColourId, juce::Colours::cyan);
-    slLowShelfFreq.setTooltip ("low shelf freq");
-
-    addAndMakeVisible (&slLowShelfGain);
-    slLowShelfGainAttachment.reset (
-        new SliderAttachment (valueTreeState, "lowShelfGain", slLowShelfGain));
-    slLowShelfGain.setTextValueSuffix (" dB");
-    slLowShelfGain.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slLowShelfGain.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slLowShelfGain.setColour (juce::Slider::rotarySliderOutlineColourId, juce::Colours::cyan);
-
-    addAndMakeVisible (&slHighShelfFreq);
-    slHighShelfFreqAttachment.reset (
-        new SliderAttachment (valueTreeState, "highShelfFreq", slHighShelfFreq));
-    slHighShelfFreq.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slHighShelfFreq.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slHighShelfFreq.setColour (juce::Slider::rotarySliderOutlineColourId, juce::Colours::orangered);
-    slHighShelfFreq.setTooltip ("high shelf freq");
-
-    addAndMakeVisible (&slHighShelfGain);
-    slHighShelfGainAttachment.reset (
-        new SliderAttachment (valueTreeState, "highShelfGain", slHighShelfGain));
-    slHighShelfGain.setTextValueSuffix (" dB");
-    slHighShelfGain.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slHighShelfGain.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
-    slHighShelfGain.setColour (juce::Slider::rotarySliderOutlineColourId, juce::Colours::orangered);
-
-    addAndMakeVisible (&fv);
-    fv.addCoefficients (processor.lowShelfCoefficients,
-                        juce::Colours::cyan,
-                        &slLowShelfFreq,
-                        &slLowShelfGain);
-    fv.addCoefficients (processor.highShelfCoefficients,
-                        juce::Colours::orangered,
-                        &slHighShelfFreq,
-                        &slHighShelfGain);
-
-    addAndMakeVisible (&rv);
-    rv.setDataPointers (p.allGains, p.mRadius, p.numRefl);
-
     juce::Vector3D<float> dims (slRoomX.getValue(), slRoomY.getValue(), slRoomZ.getValue());
     float scale = juce::jmin (xyPlane.setDimensions (dims), zyPlane.setDimensions (dims));
     xyPlane.setScale (scale);
@@ -390,19 +247,6 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     tbSyncListener.setButtonText ("Listener Position");
     tbSyncListener.setColour (juce::ToggleButton::tickColourId, globalLaF.ClWidgetColours[1]);
 
-    addAndMakeVisible (&tbSyncReflection);
-    tbSyncReflectionAttachment.reset (
-        new ButtonAttachment (valueTreeState, "syncReflection", tbSyncReflection));
-    tbSyncReflection.setButtonText ("Reflection Properties");
-    tbSyncReflection.setColour (juce::ToggleButton::tickColourId, juce::Colours::orangered);
-
-    addAndMakeVisible (&tbDirectPathUnityGain);
-    tbDirectPathUnityGainAttachment.reset (
-        new ButtonAttachment (valueTreeState, "directPathUnityGain", tbDirectPathUnityGain));
-    tbDirectPathUnityGain.setButtonText ("Direct Path Unity Gain");
-    tbDirectPathUnityGain.setColour (juce::ToggleButton::tickColourId,
-                                     globalLaF.ClWidgetColours[0]);
-
     addAndMakeVisible (&tbDirectPathZeroDelay);
     tbDirectPathZeroDelayAttachment.reset (
         new ButtonAttachment (valueTreeState, "directPathZeroDelay", tbDirectPathZeroDelay));
@@ -411,13 +255,6 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
                                      globalLaF.ClWidgetColours[1]);
     rv.setZeroDelay (tbDirectPathZeroDelay.getToggleState());
     tbDirectPathZeroDelay.addListener (this);
-
-    addAndMakeVisible (&tbRenderDirectPath);
-    tbRenderDirectPathAttachment.reset (
-        new ButtonAttachment (valueTreeState, "renderDirectPath", tbRenderDirectPath));
-    tbRenderDirectPath.setButtonText ("Render Direct Path");
-    tbRenderDirectPath.setColour (juce::ToggleButton::tickColourId, globalLaF.ClWidgetColours[2]);
-    tbRenderDirectPath.addListener (this);
 
     startTimer (20);
 }

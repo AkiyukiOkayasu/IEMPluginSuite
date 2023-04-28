@@ -264,7 +264,12 @@ private:
 
     std::unique_ptr<juce::dsp::FFT> fft;
 
+    int targetHRIR = 0;
+    int oldTargetHRIR = 0;
     juce::AudioBuffer<float> overlapBuffer;
+
+    juce::AudioBuffer<float> binauralOutBuffer;
+
     juce::AudioBuffer<float> irs[numHRIRs];
     juce::AudioBuffer<float> resampledIRs[numHRIRs];
 
@@ -274,6 +279,7 @@ private:
     bool isFirstFFT = true;
 
     float previousSH[64];
+    float previousDistanceGain = 1.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HRIRConvolverAudioProcessor)
 };
