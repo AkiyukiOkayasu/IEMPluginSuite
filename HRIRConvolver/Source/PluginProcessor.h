@@ -149,6 +149,9 @@ public:
     bool userChangedFilterSettings = true;
     bool updateFv = false;
 
+    void updateBuffers() override;
+    void processSubBlock (int subIdx, int targetHRIR);
+
     void timerCallback() override;
 
     void updateFilterCoefficients (double sampleRate);
@@ -156,8 +159,6 @@ public:
 
     std::atomic<float>* numRefl;
     float mRadius[nImgSrc];
-
-    void updateBuffers() override;
 
     const int findNearestHRIRDirectionIndex (float x_norm, float y_norm, float z_norm);
 
@@ -271,8 +272,10 @@ private:
 
     int targetHRIR = 0;
     int oldTargetHRIR = 0;
+    juce::Vector3D<float> lastTargetDirection;
+
     juce::AudioBuffer<float> overlapBuffer;
-    juce::AudioBuffer<float> binauralOutBuffer;
+    std::vector<juce::AudioBuffer<float>> binauralOutBuffer;
     juce::AudioBuffer<float> monoBuffer;
 
     juce::AudioBuffer<float> irs[numHRIRs];
@@ -282,6 +285,9 @@ private:
     const double irsSampleRate = HRIR_FULL2DEG_FS;
     float lastSampleRate = HRIR_FULL2DEG_FS;
     bool isFirstFFT = true;
+
+    const int subBlockSize = 128;
+    int numSubBlocks;
 
     float previousSH[64];
     float previousDistanceGain = 1.0f;
