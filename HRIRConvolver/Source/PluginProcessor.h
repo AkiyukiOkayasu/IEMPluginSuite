@@ -109,10 +109,6 @@ public:
     ~HRIRConvolverAudioProcessor();
 
     //==============================================================================
-
-    void initializeReflectionList();
-
-    //==============================================================================
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
 
@@ -139,26 +135,11 @@ public:
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> createParameterLayout();
 
     //==============================================================================
-    double oldDelay[nImgSrc];
-    float allGains[nImgSrc];
-
-    //filter coefficients
-    IIR::Coefficients<float>::Ptr lowShelfCoefficients;
-    IIR::Coefficients<float>::Ptr highShelfCoefficients;
-
-    bool userChangedFilterSettings = true;
-    bool updateFv = false;
 
     void updateBuffers() override;
     void processSubBlock (int subIdx, int targetHRIR);
 
     void timerCallback() override;
-
-    void updateFilterCoefficients (double sampleRate);
-    void calculateImageSourcePositions (const float t, const float b, const float h);
-
-    std::atomic<float>* numRefl;
-    float mRadius[nImgSrc];
 
     const int findNearestHRIRDirectionIndex (float x_norm, float y_norm, float z_norm);
 
@@ -174,12 +155,7 @@ public:
 
 private:
     //==============================================================================
-    inline void clear (juce::dsp::AudioBlock<IIRfloat>& ab);
-
     bool readingSharedParams = false;
-
-    double phi;
-    double theta;
 
     // Parameters
     std::atomic<float>* directivityOrderSetting;
@@ -199,64 +175,21 @@ private:
     std::atomic<float>* listenerY;
     std::atomic<float>* listenerZ;
 
-    std::atomic<float>* reflCoeff;
-
-    std::atomic<float>* lowShelfFreq;
-    std::atomic<float>* lowShelfGain;
-    std::atomic<float>* highShelfFreq;
-    std::atomic<float>* highShelfGain;
+    std::atomic<float>* listenerYaw;
+    std::atomic<float>* listenerPitch;
+    std::atomic<float>* listenerRoll;
 
     std::atomic<float>* syncChannel;
     std::atomic<float>* syncRoomSize;
-    std::atomic<float>* syncReflection;
     std::atomic<float>* syncListener;
 
     std::atomic<float>* renderDirectPath;
     std::atomic<float>* directPathZeroDelay;
     std::atomic<float>* directPathUnityGain;
 
-    std::atomic<float>* wallAttenuationFront;
-    std::atomic<float>* wallAttenuationBack;
-    std::atomic<float>* wallAttenuationLeft;
-    std::atomic<float>* wallAttenuationRight;
-    std::atomic<float>* wallAttenuationCeiling;
-    std::atomic<float>* wallAttenuationFloor;
-
-    int _numRefl;
-
     juce::SharedResourcePointer<SharedParams> sharedParams;
 
-    //SIMD IIR Filter
-
-    juce::OwnedArray<juce::OwnedArray<IIR::Filter<IIRfloat>>> lowShelfArray;
-    juce::OwnedArray<juce::OwnedArray<IIR::Filter<IIRfloat>>> highShelfArray;
-    juce::HeapBlock<char> interleavedBlockData[16], zeroData; //todo: dynamically?
-    juce::OwnedArray<juce::dsp::AudioBlock<IIRfloat>> interleavedData;
-    juce::dsp::AudioBlock<float> zero;
-
-    juce::Array<int> filterPoints { 1, 7, 25, 61, 113, 169, 213 };
-
     juce::Vector3D<float> sourcePos, listenerPos;
-
-    float mx[nImgSrc];
-    float my[nImgSrc];
-    float mz[nImgSrc];
-    float smx[nImgSrc];
-    float smy[nImgSrc];
-    float smz[nImgSrc];
-
-    int bufferSize;
-    int bufferReadIdx;
-
-    int readOffset;
-
-    float powReflCoeff[maxOrderImgSrc + 1];
-    double dist2smpls;
-
-    float SHcoeffsOld[nImgSrc][64];
-    IIRfloat SHsampleOld[nImgSrc][16]; //TODO: can be smaller: (N+1)^2/IIRfloat_elements()
-
-    juce::OwnedArray<ReflectionProperty> reflectionList;
 
     // NEW members HRIRConvolver
     std::vector<float> directionDotProducts;

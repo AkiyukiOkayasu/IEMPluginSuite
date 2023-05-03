@@ -45,7 +45,7 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
                      valueTreeState.getParameterRange ("listenerZ"))
 
 {
-    setSize (820, 600);
+    setSize (1100, 600);
     setLookAndFeel (&globalLaF);
 
     toolTipWin.setLookAndFeel (&globalLaF);
@@ -86,6 +86,12 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     gcListenerPosition.setColour (juce::GroupComponent::outlineColourId, globalLaF.ClSeperator);
     gcListenerPosition.setColour (juce::GroupComponent::textColourId, juce::Colours::white);
 
+    addAndMakeVisible (&gcListenerOrientation);
+    gcListenerOrientation.setText ("Listener Orientation");
+    gcListenerOrientation.setTextLabelPosition (juce::Justification::left);
+    gcListenerOrientation.setColour (juce::GroupComponent::outlineColourId, globalLaF.ClSeperator);
+    gcListenerOrientation.setColour (juce::GroupComponent::textColourId, juce::Colours::white);
+
     addAndMakeVisible (&gcSourcePosition);
     gcSourcePosition.setText ("Source Position");
     gcSourcePosition.setTextLabelPosition (juce::Justification::left);
@@ -111,6 +117,13 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     lbListenerY.setText ("y");
     addAndMakeVisible (&lbListenerZ);
     lbListenerZ.setText ("z");
+
+    addAndMakeVisible (&lbListenerYaw);
+    lbListenerYaw.setText ("Yaw");
+    addAndMakeVisible (&lbListenerPitch);
+    lbListenerPitch.setText ("Pitch");
+    addAndMakeVisible (&lbListenerRoll);
+    lbListenerRoll.setText ("Roll");
 
     addAndMakeVisible (&lbSourceX);
     lbSourceX.setText ("x");
@@ -214,6 +227,48 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     slListenerZ.setTooltip ("listener position z");
     slListenerZ.addListener (this);
 
+    addAndMakeVisible (&slListenerYaw);
+    slListenerYawAttachment.reset (
+        new SliderAttachment (valueTreeState, "listenerYaw", slListenerYaw));
+    slListenerYaw.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+    slListenerYaw.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
+    slListenerYaw.setColour (juce::Slider::rotarySliderOutlineColourId,
+                             globalLaF.ClWidgetColours[1]);
+    slListenerYaw.setRotaryParameters (juce::MathConstants<float>::pi,
+                                       3 * juce::MathConstants<float>::pi,
+                                       false);
+    slListenerYaw.setTextValueSuffix (" Deg.");
+    slListenerYaw.setTooltip ("listener yaw angle");
+    slListenerYaw.addListener (this);
+
+    addAndMakeVisible (&slListenerPitch);
+    slListenerPitchAttachment.reset (
+        new SliderAttachment (valueTreeState, "listenerPitch", slListenerPitch));
+    slListenerPitch.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+    slListenerPitch.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
+    slListenerPitch.setColour (juce::Slider::rotarySliderOutlineColourId,
+                               globalLaF.ClWidgetColours[1]);
+    slListenerPitch.setRotaryParameters (juce::MathConstants<float>::pi,
+                                         3 * juce::MathConstants<float>::pi,
+                                         false);
+    slListenerPitch.setTextValueSuffix (" Deg.");
+    slListenerPitch.setTooltip ("listener pitch angle");
+    slListenerPitch.addListener (this);
+
+    addAndMakeVisible (&slListenerRoll);
+    slListenerRollAttachment.reset (
+        new SliderAttachment (valueTreeState, "listenerRoll", slListenerRoll));
+    slListenerRoll.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+    slListenerRoll.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 15);
+    slListenerRoll.setColour (juce::Slider::rotarySliderOutlineColourId,
+                              globalLaF.ClWidgetColours[1]);
+    slListenerRoll.setRotaryParameters (juce::MathConstants<float>::pi,
+                                        3 * juce::MathConstants<float>::pi,
+                                        false);
+    slListenerRoll.setTextValueSuffix (" Deg.");
+    slListenerRoll.setTooltip ("listener roll angle");
+    slListenerRoll.addListener (this);
+
     sourceElement.setColour (globalLaF.ClWidgetColours[2]);
     listenerElement.setColour (globalLaF.ClWidgetColours[1]);
 
@@ -315,7 +370,7 @@ void HRIRConvolverAudioProcessorEditor::resized()
     area.removeFromBottom (10);
 
     juce::Rectangle<int> propArea (
-        area.removeFromRight (9 * rotSliderWidth + 8 * rotSliderSpacing + 20));
+        area.removeFromRight (12 * rotSliderWidth + 11 * rotSliderSpacing + 20));
     {
         juce::Rectangle<int> coordinateArea (propArea.removeFromTop (100));
 
@@ -374,6 +429,25 @@ void HRIRConvolverAudioProcessorEditor::resized()
         lbListenerY.setBounds (listenerArea.removeFromLeft (rotSliderWidth));
         listenerArea.removeFromLeft (rotSliderSpacing);
         lbListenerZ.setBounds (listenerArea.removeFromLeft (rotSliderWidth));
+
+        coordinateArea.removeFromLeft (20);
+        juce::Rectangle<int> listenerOrientationArea (
+            coordinateArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
+        gcListenerOrientation.setBounds (listenerOrientationArea);
+        listenerOrientationArea.removeFromTop (25);
+
+        sliderRow = (listenerOrientationArea.removeFromTop (rotSliderHeight));
+        slListenerYaw.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
+        sliderRow.removeFromLeft (rotSliderSpacing);
+        slListenerPitch.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
+        sliderRow.removeFromLeft (rotSliderSpacing);
+        slListenerRoll.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
+
+        lbListenerYaw.setBounds (listenerOrientationArea.removeFromLeft (rotSliderWidth));
+        listenerOrientationArea.removeFromLeft (rotSliderSpacing);
+        lbListenerPitch.setBounds (listenerOrientationArea.removeFromLeft (rotSliderWidth));
+        listenerOrientationArea.removeFromLeft (rotSliderSpacing);
+        lbListenerRoll.setBounds (listenerOrientationArea.removeFromLeft (rotSliderWidth));
     }
 
     propArea.removeFromTop (10);
@@ -489,13 +563,6 @@ void HRIRConvolverAudioProcessorEditor::timerCallback()
     // === update titleBar widgets according to available input/output channel counts
     title.setMaxSize (processor.getMaxSize());
     // ==========================================
-
-    if (processor.updateFv)
-    {
-        fv.setOverallGainInDecibels (*valueTreeState.getRawParameterValue ("reflCoeff"));
-        fv.setSampleRate (processor.getSampleRate());
-        processor.updateFv = false;
-    }
 
     if (processor.repaintPositionPlanes.get())
     {

@@ -37,8 +37,6 @@ HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
 #endif
         createParameterLayout())
 {
-    initializeReflectionList();
-
     directivityOrderSetting = parameters.getRawParameterValue ("directivityOrderSetting");
     inputIsSN3D = parameters.getRawParameterValue ("inputIsSN3D");
     orderSetting = parameters.getRawParameterValue ("orderSetting");
@@ -54,54 +52,33 @@ HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
     listenerX = parameters.getRawParameterValue ("listenerX");
     listenerY = parameters.getRawParameterValue ("listenerY");
     listenerZ = parameters.getRawParameterValue ("listenerZ");
-    numRefl = parameters.getRawParameterValue ("numRefl");
-    reflCoeff = parameters.getRawParameterValue ("reflCoeff");
+    listenerYaw = parameters.getRawParameterValue ("listenerYaw");
+    listenerPitch = parameters.getRawParameterValue ("listenerPitch");
+    listenerRoll = parameters.getRawParameterValue ("listenerRoll");
 
     syncChannel = parameters.getRawParameterValue ("syncChannel");
     syncRoomSize = parameters.getRawParameterValue ("syncRoomSize");
-    syncReflection = parameters.getRawParameterValue ("syncReflection");
     syncListener = parameters.getRawParameterValue ("syncListener");
 
     renderDirectPath = parameters.getRawParameterValue ("renderDirectPath");
     directPathZeroDelay = parameters.getRawParameterValue ("directPathZeroDelay");
     directPathUnityGain = parameters.getRawParameterValue ("directPathUnityGain");
 
-    lowShelfFreq = parameters.getRawParameterValue ("lowShelfFreq");
-    lowShelfGain = parameters.getRawParameterValue ("lowShelfGain");
-    highShelfFreq = parameters.getRawParameterValue ("highShelfFreq");
-    highShelfGain = parameters.getRawParameterValue ("highShelfGain");
-
-    wallAttenuationFront = parameters.getRawParameterValue ("wallAttenuationFront");
-    wallAttenuationBack = parameters.getRawParameterValue ("wallAttenuationBack");
-    wallAttenuationLeft = parameters.getRawParameterValue ("wallAttenuationLeft");
-    wallAttenuationRight = parameters.getRawParameterValue ("wallAttenuationRight");
-    wallAttenuationCeiling = parameters.getRawParameterValue ("wallAttenuationCeiling");
-    wallAttenuationFloor = parameters.getRawParameterValue ("wallAttenuationFloor");
-
     parameters.addParameterListener ("directivityOrderSetting", this);
     parameters.addParameterListener ("orderSetting", this);
-    parameters.addParameterListener ("lowShelfFreq", this);
-    parameters.addParameterListener ("lowShelfGain", this);
-    parameters.addParameterListener ("highShelfFreq", this);
-    parameters.addParameterListener ("highShelfGain", this);
-    parameters.addParameterListener ("reflCoeff", this);
-    parameters.addParameterListener ("numRefl", this);
+
     parameters.addParameterListener ("listenerX", this);
     parameters.addParameterListener ("listenerY", this);
     parameters.addParameterListener ("listenerZ", this);
+    parameters.addParameterListener ("listenerYaw", this);
+    parameters.addParameterListener ("listenerPitch", this);
+    parameters.addParameterListener ("listenerRoll", this);
     parameters.addParameterListener ("sourceX", this);
     parameters.addParameterListener ("sourceY", this);
     parameters.addParameterListener ("sourceZ", this);
     parameters.addParameterListener ("roomX", this);
     parameters.addParameterListener ("roomY", this);
     parameters.addParameterListener ("roomZ", this);
-
-    parameters.addParameterListener ("wallAttenuationFront", this);
-    parameters.addParameterListener ("wallAttenuationBack", this);
-    parameters.addParameterListener ("wallAttenuationLeft", this);
-    parameters.addParameterListener ("wallAttenuationRight", this);
-    parameters.addParameterListener ("wallAttenuationCeiling", this);
-    parameters.addParameterListener ("wallAttenuationFloor", this);
 
     for (int i = 0; i < numHRIRs; ++i)
     {
@@ -113,130 +90,14 @@ HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
 
     directionDotProducts.resize (numHRIRs);
 
-    _numRefl = 0;
-
     sourcePos = juce::Vector3D<float> (*sourceX, *sourceY, *sourceZ);
     listenerPos = juce::Vector3D<float> (*listenerX, *listenerY, *listenerZ);
-
-    for (int i = 0; i < nImgSrc; ++i)
-    {
-        oldDelay[i] = 44100 / 343.2f * interpMult; //init oldRadius
-        allGains[i] = 0.0f;
-        juce::FloatVectorOperations::clear (SHcoeffsOld[i], 64);
-        juce::FloatVectorOperations::clear ((float*) &SHsampleOld[i], 64);
-    }
-
-    lowShelfCoefficients = IIR::Coefficients<float>::makeLowShelf (
-        48000,
-        *lowShelfFreq,
-        0.707f,
-        juce::Decibels::decibelsToGain (lowShelfGain->load()));
-    highShelfCoefficients = IIR::Coefficients<float>::makeHighShelf (
-        48000,
-        *highShelfFreq,
-        0.707f,
-        juce::Decibels::decibelsToGain (highShelfGain->load()));
-
-    lowShelfArray.clear();
-    highShelfArray.clear();
-
-    for (int o = 0; o < maxOrderImgSrc; ++o)
-    {
-        lowShelfArray.add (new juce::OwnedArray<IIR::Filter<IIRfloat>>);
-        highShelfArray.add (new juce::OwnedArray<IIR::Filter<IIRfloat>>);
-        for (int i = 0; i < 16; ++i)
-        {
-            lowShelfArray[o]->add (new IIR::Filter<IIRfloat> (lowShelfCoefficients));
-            highShelfArray[o]->add (new IIR::Filter<IIRfloat> (highShelfCoefficients));
-        }
-    }
 
     startTimer (50);
 }
 
 HRIRConvolverAudioProcessor::~HRIRConvolverAudioProcessor()
 {
-}
-
-//==============================================================================
-void HRIRConvolverAudioProcessor::initializeReflectionList()
-{
-    reflectionList.clear(); // just to be save
-
-    for (int i = 0; i < nImgSrc; ++i)
-    {
-        const int x = reflList[i][0];
-        const int y = reflList[i][1];
-        const int z = reflList[i][2];
-        const int order = reflList[i][3];
-
-        int xPosRefl = 0;
-        int xNegRefl = 0;
-        int yPosRefl = 0;
-        int yNegRefl = 0;
-        int zPosRefl = 0;
-        int zNegRefl = 0;
-
-        for (int i = x; i != 0;)
-        {
-            if (i > 0)
-            {
-                --i;
-                ++xPosRefl;
-            }
-            else
-            {
-                ++i;
-                ++xNegRefl;
-            }
-
-            i *= -1;
-        }
-
-        for (int i = y; i != 0;)
-        {
-            if (i > 0)
-            {
-                --i;
-                ++yPosRefl;
-            }
-            else
-            {
-                ++i;
-                ++yNegRefl;
-            }
-
-            i *= -1;
-        }
-
-        for (int i = z; i != 0;)
-        {
-            if (i > 0)
-            {
-                --i;
-                ++zPosRefl;
-            }
-            else
-            {
-                ++i;
-                ++zNegRefl;
-            }
-
-            i *= -1;
-        }
-
-        reflectionList.add (new ReflectionProperty { x,
-                                                     y,
-                                                     z,
-                                                     order,
-                                                     xPosRefl,
-                                                     xNegRefl,
-                                                     yPosRefl,
-                                                     yNegRefl,
-                                                     zPosRefl,
-                                                     zNegRefl });
-        //        DBG (xPosRefl << " " << xNegRefl << " " << yPosRefl << " " << yNegRefl << " " << zPosRefl << " " << zNegRefl);
-    }
 }
 
 //==============================================================================
@@ -267,34 +128,7 @@ void HRIRConvolverAudioProcessor::changeProgramName (int index, const juce::Stri
 //==============================================================================
 void HRIRConvolverAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    dist2smpls =
-        sampleRate / 343.2f * interpMult; //factor 128 is a small hack for Lagrange lookuptable
-
     checkInputAndOutput (this, *directivityOrderSetting, *orderSetting, true);
-
-    readOffset = 0;
-    bufferReadIdx = 0;
-
-    interleavedData.clear();
-
-    for (int i = 0; i < 16; ++i)
-    {
-        for (int o = 0; o < maxOrderImgSrc; ++o)
-        {
-            lowShelfArray[o]->getUnchecked (i)->reset (IIRfloat (0.0f));
-            highShelfArray[o]->getUnchecked (i)->reset (IIRfloat (0.0f));
-        }
-
-        interleavedData.add (
-            new juce::dsp::AudioBlock<IIRfloat> (interleavedBlockData[i], 1, samplesPerBlock));
-        //interleavedData.getLast()->clear(); // broken in JUCE 5.4.5
-        clear (*interleavedData.getLast());
-    }
-
-    zero = juce::dsp::AudioBlock<float> (zeroData, IIRfloat_elements, samplesPerBlock);
-    zero.clear();
-
-    updateFv = true;
 
     const float rX = *roomX;
     const float rY = *roomY;
@@ -312,13 +146,6 @@ void HRIRConvolverAudioProcessor::prepareToPlay (double sampleRate, int samplesP
         juce::Vector3D<float> (juce::jlimit (-rXHalfBound, rXHalfBound, listenerX->load()),
                                juce::jlimit (-rYHalfBound, rYHalfBound, listenerY->load()),
                                juce::jlimit (-rZHalfBound, rZHalfBound, listenerZ->load()));
-
-    calculateImageSourcePositions (rX, rY, rZ);
-
-    for (int q = 0; q < nImgSrc; ++q)
-        oldDelay[q] = mRadius[q] * dist2smpls;
-
-    updateFilterCoefficients (sampleRate);
 }
 
 void HRIRConvolverAudioProcessor::releaseResources()
@@ -329,13 +156,6 @@ void HRIRConvolverAudioProcessor::parameterChanged (const juce::String& paramete
 {
     if (parameterID == "orderSetting" || parameterID == "directivityOrderSetting")
         userChangedIOSettings = true;
-    else if (parameterID == "reflCoeff")
-    {
-        updateFv = true;
-    }
-    else if (parameterID == "lowShelfFreq" || parameterID == "lowShelfGain"
-             || parameterID == "highShelfFreq" || parameterID == "highShelfGain")
-        userChangedFilterSettings = true;
     else if (parameterID.startsWith ("source") || parameterID.startsWith ("listener"))
     {
         repaintPositionPlanes = true;
@@ -348,7 +168,6 @@ void HRIRConvolverAudioProcessor::parameterChanged (const juce::String& paramete
 
         bool sRoom (*syncRoomSize >= 0.5f);
         bool sListener (*syncListener >= 0.5f);
-        bool sReflections (*syncReflection >= 0.5f);
 
         if (sRoom && (parameterID == "roomX" || parameterID == "roomY" || parameterID == "roomZ"))
         {
@@ -366,76 +185,6 @@ void HRIRConvolverAudioProcessor::parameterChanged (const juce::String& paramete
             roomParam.listenerZ = *listenerZ;
             roomParam.validListenerData = true;
         }
-        else if (sReflections
-                 && (parameterID == "reflCoeff" || parameterID == "numRefl"
-                     || parameterID == "lowShelfFreq" || parameterID == "lowShelfGain"
-                     || parameterID == "highShelfFreq" || parameterID == "highShelfGain"
-                     || parameterID == "wallAttenuationFront"
-                     || parameterID == "wallAttenuationBack" || parameterID == "wallAttenuationLeft"
-                     || parameterID == "wallAttenuationRight"
-                     || parameterID == "wallAttenuationCeiling"
-                     || parameterID == "wallAttenuationFloor"))
-        {
-            roomParam.reflCoeff = *reflCoeff;
-            roomParam.numRefl = *numRefl;
-            roomParam.lowShelfFreq = *lowShelfFreq;
-            roomParam.lowShelfGain = *lowShelfGain;
-            roomParam.highShelfFreq = *highShelfFreq;
-            roomParam.highShelfGain = *highShelfGain;
-            roomParam.wallAttenuationFront = *wallAttenuationFront;
-            roomParam.wallAttenuationBack = *wallAttenuationBack;
-            roomParam.wallAttenuationLeft = *wallAttenuationLeft;
-            roomParam.wallAttenuationRight = *wallAttenuationRight;
-            roomParam.wallAttenuationCeiling = *wallAttenuationCeiling;
-            roomParam.wallAttenuationFloor = *wallAttenuationFloor;
-
-            roomParam.validReflectionData = true;
-        }
-    }
-}
-
-void HRIRConvolverAudioProcessor::updateFilterCoefficients (double sampleRate)
-{
-    const auto lowFreq = juce::jmin (static_cast<float> (0.5 * sampleRate), lowShelfFreq->load());
-    *lowShelfCoefficients = *IIR::Coefficients<float>::makeLowShelf (
-        sampleRate,
-        lowFreq,
-        0.707f,
-        juce::Decibels::decibelsToGain (lowShelfGain->load()));
-
-    const auto highFreq = juce::jmin (static_cast<float> (0.5 * sampleRate), highShelfFreq->load());
-    *highShelfCoefficients = *IIR::Coefficients<float>::makeHighShelf (
-        sampleRate,
-        highFreq,
-        0.707f,
-        juce::Decibels::decibelsToGain (highShelfGain->load()));
-
-    userChangedFilterSettings = false;
-    updateFv = true;
-}
-
-void HRIRConvolverAudioProcessor::calculateImageSourcePositions (const float t,
-                                                                 const float b,
-                                                                 const float h)
-{
-    for (int q = 0; q < nImgSrc; ++q)
-    {
-        const int m = reflectionList[q]->x;
-        const int n = reflectionList[q]->y;
-        const int o = reflectionList[q]->z;
-        mx[q] = m * t + mSig[m & 1] * sourcePos.x - listenerPos.x;
-        my[q] = n * b + mSig[n & 1] * sourcePos.y - listenerPos.y;
-        mz[q] = o * h + mSig[o & 1] * sourcePos.z - listenerPos.z;
-
-        mRadius[q] = sqrt (mx[q] * mx[q] + my[q] * my[q] + mz[q] * mz[q]);
-        mx[q] /= mRadius[q];
-        my[q] /= mRadius[q];
-        mz[q] /= mRadius[q];
-
-        jassert (mRadius[q] >= mRadius[0]);
-        smx[q] = -mSig[m & 1] * mx[q];
-        smy[q] = -mSig[n & 1] * my[q];
-        smz[q] = -mSig[o & 1] * mz[q];
     }
 }
 
@@ -464,13 +213,35 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     float y = sourcePos.y - listenerPos.y;
     float z = sourcePos.z - listenerPos.z;
     float norm = std::sqrt (x * x + y * y + z * z);
-    float x_norm = x / norm;
-    float y_norm = y / norm;
-    float z_norm = z / norm;
-    juce::Vector3D<float> targetDirection (x_norm, y_norm, z_norm);
+    x = x / norm;
+    y = y / norm;
+    z = z / norm;
+
+    // Rotate direction based on listener orientation
+    float alpha = *listenerYaw / 180.0f * juce::MathConstants<float>::pi;
+    float beta = *listenerPitch / 180.0f * juce::MathConstants<float>::pi;
+    float gamma = *listenerRoll / 180.0f * juce::MathConstants<float>::pi;
+
+    float cosAlpha = cos (alpha);
+    float sinAlpha = sin (alpha);
+    float cosBeta = cos (beta);
+    float sinBeta = sin (beta);
+    float cosGamma = cos (gamma);
+    float sinGamma = sin (gamma);
+
+    // Intrinsic: x - y' - z'' equal to Extrinsic: z - y - x
+    float target_x = cosAlpha * cosBeta * x
+                     + (cosAlpha * sinBeta * sinGamma - sinAlpha * cosGamma) * y
+                     + (cosAlpha * sinBeta * cosGamma + sinAlpha * sinGamma) * z;
+    float target_y = sinAlpha * cosBeta * x
+                     + (sinAlpha * sinBeta * sinGamma + cosAlpha * cosGamma) * y
+                     + (sinAlpha * sinBeta * cosGamma - cosAlpha * sinGamma) * z;
+    float target_z = -sinBeta * x + cosBeta * sinGamma * y + cosBeta * cosGamma * z;
+
+    juce::Vector3D<float> targetDirection (target_x, target_y, target_z);
 
     // Decode input directivity signal in buffer to mono signal in buffer[0]
-    decodeDirectivitySignalToMono (buffer, monoBuffer, x_norm, y_norm, z_norm);
+    decodeDirectivitySignalToMono (buffer, monoBuffer, x, y, z);
 
     // Apply smooth distance gain to mono signal
     float distanceGain = 1 / norm;
@@ -724,7 +495,6 @@ void HRIRConvolverAudioProcessor::timerCallback()
         int ch = (int) *syncChannel - 1;
         bool sRoom (*syncRoomSize >= 0.5f);
         bool sListener (*syncListener >= 0.5f);
-        bool sReflections (*syncReflection >= 0.5f);
 
         RoomParams& roomParam = sharedParams.get().rooms.getReference (ch);
 
@@ -773,60 +543,6 @@ void HRIRConvolverAudioProcessor::timerCallback()
                 roomParam.validListenerData = true;
             }
         }
-        if (sReflections)
-        {
-            if (roomParam.validReflectionData)
-            {
-                readingSharedParams = true;
-                parameters.getParameter ("reflCoeff")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("reflCoeff")
-                                                 .convertTo0to1 (roomParam.reflCoeff));
-                parameters.getParameter ("numRefl")->setValueNotifyingHost (
-                    parameters.getParameterRange ("numRefl").convertTo0to1 (roomParam.numRefl));
-                parameters.getParameter ("lowShelfFreq")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("lowShelfFreq")
-                                                 .convertTo0to1 (roomParam.lowShelfFreq));
-                parameters.getParameter ("lowShelfGain")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("lowShelfGain")
-                                                 .convertTo0to1 (roomParam.lowShelfGain));
-                parameters.getParameter ("highShelfFreq")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("highShelfFreq")
-                                                 .convertTo0to1 (roomParam.highShelfFreq));
-                parameters.getParameter ("highShelfGain")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("highShelfGain")
-                                                 .convertTo0to1 (roomParam.highShelfGain));
-
-                parameters.getParameter ("wallAttenuationFront")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationFront")
-                                                 .convertTo0to1 (roomParam.wallAttenuationFront));
-                parameters.getParameter ("wallAttenuationBack")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationBack")
-                                                 .convertTo0to1 (roomParam.wallAttenuationBack));
-                parameters.getParameter ("wallAttenuationLeft")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationLeft")
-                                                 .convertTo0to1 (roomParam.wallAttenuationLeft));
-                parameters.getParameter ("wallAttenuationRight")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationRight")
-                                                 .convertTo0to1 (roomParam.wallAttenuationRight));
-                parameters.getParameter ("wallAttenuationCeiling")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationCeiling")
-                                                 .convertTo0to1 (roomParam.wallAttenuationCeiling));
-                parameters.getParameter ("wallAttenuationFloor")
-                    ->setValueNotifyingHost (parameters.getParameterRange ("wallAttenuationFloor")
-                                                 .convertTo0to1 (roomParam.wallAttenuationFloor));
-                readingSharedParams = false;
-            }
-            else
-            {
-                roomParam.reflCoeff = *reflCoeff;
-                roomParam.numRefl = *numRefl;
-                roomParam.lowShelfFreq = *lowShelfFreq;
-                roomParam.lowShelfGain = *lowShelfGain;
-                roomParam.highShelfFreq = *highShelfFreq;
-                roomParam.highShelfGain = *highShelfGain;
-                roomParam.validReflectionData = true;
-            }
-        }
     }
 }
 
@@ -841,7 +557,9 @@ const int HRIRConvolverAudioProcessor::findNearestHRIRDirectionIndex (float x_no
                                   + z_norm * HRIR_FULL2DEG_XYZ[i][2];
     }
 
+    // find the maximum dot product
     auto it = max_element (std::begin (directionDotProducts), std::end (directionDotProducts));
+    // return the integer index of the max value
     return std::distance (directionDotProducts.begin(), it);
 }
 
@@ -1095,56 +813,32 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         nullptr));
 
     params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "numRefl",
-        "number of reflections",
-        "",
-        juce::NormalisableRange<float> (0.0f, nImgSrc - 1, 1.0f),
-        33.0f,
-        [] (float value) { return juce::String ((int) value); },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "lowShelfFreq",
-        "LowShelf Frequency",
-        "Hz",
-        juce::NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.2f),
-        100.0,
-        [] (float value) { return juce::String ((int) value); },
-        nullptr));
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "lowShelfGain",
-        "LowShelf Gain",
-        "dB",
-        juce::NormalisableRange<float> (-15.0f, 5.0f, 0.1f),
-        -5.0f,
-        [] (float value) { return juce::String (value, 1); },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "highShelfFreq",
-        "HighShelf Frequency",
-        "Hz",
-        juce::NormalisableRange<float> (20., 20000.0f, 1.0f, 0.2f),
-        8000.0,
-        [] (float value) { return juce::String ((int) value); },
-        nullptr));
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "highShelfGain",
-        "HighShelf Gain",
-        "dB",
-        juce::NormalisableRange<float> (-15.0f, 5.0f, 0.1f),
-        -5.0f,
-        [] (float value) { return juce::String (value, 1); },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "reflCoeff",
-        "Reflection Coefficient",
-        "dB",
-        juce::NormalisableRange<float> (-15.0f, 0.0f, 0.01f),
-        -1.0f,
+        "listenerYaw",
+        "listener yaw angle",
+        juce::CharPointer_UTF8 (R"(°)"),
+        juce::NormalisableRange<float> (-180.0f, 180.0f, 0.01f),
+        0.0,
         [] (float value) { return juce::String (value, 2); },
-        nullptr));
+        nullptr,
+        true));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay (
+        "listenerPitch",
+        "listener pitch angle",
+        juce::CharPointer_UTF8 (R"(°)"),
+        juce::NormalisableRange<float> (-180.0f, 180.0f, 0.01f),
+        0.0,
+        [] (float value) { return juce::String (value, 2); },
+        nullptr,
+        true));
+    params.push_back (OSCParameterInterface::createParameterTheOldWay (
+        "listenerRoll",
+        "listener roll angle",
+        juce::CharPointer_UTF8 (R"(°)"),
+        juce::NormalisableRange<float> (-180.0f, 180.0f, 0.01f),
+        0.0,
+        [] (float value) { return juce::String (value, 2); },
+        nullptr,
+        true));
 
     params.push_back (OSCParameterInterface::createParameterTheOldWay (
         "syncChannel",
@@ -1170,21 +864,6 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
     params.push_back (OSCParameterInterface::createParameterTheOldWay (
         "syncRoomSize",
         "Synchronize Room Dimensions",
-        "",
-        juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
-        1.0f,
-        [] (float value)
-        {
-            if (value >= 0.5f)
-                return "YES";
-            else
-                return "NO";
-        },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "syncReflection",
-        "Synchronize Reflection Properties",
         "",
         juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
         1.0f,
@@ -1257,71 +936,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         },
         nullptr));
 
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "wallAttenuationFront",
-        "Front wall attenuation",
-        "dB",
-        juce::NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f),
-        0.0f,
-        [] (float value) { return juce::String (value, 2); },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "wallAttenuationBack",
-        "Back wall attenuation",
-        "dB",
-        juce::NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f),
-        0.0f,
-        [] (float value) { return juce::String (value, 2); },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "wallAttenuationLeft",
-        "Left wall attenuation",
-        "dB",
-        juce::NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f),
-        0.0f,
-        [] (float value) { return juce::String (value, 2); },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "wallAttenuationRight",
-        "Right wall attenuation",
-        "dB",
-        juce::NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f),
-        0.0f,
-        [] (float value) { return juce::String (value, 2); },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "wallAttenuationCeiling",
-        "Ceiling attenuation",
-        "dB",
-        juce::NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f),
-        0.0f,
-        [] (float value) { return juce::String (value, 2); },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "wallAttenuationFloor",
-        "Floor attenuation",
-        "dB",
-        juce::NormalisableRange<float> (-50.0f, 0.0f, 0.01f, 3.0f),
-        0.0f,
-        [] (float value) { return juce::String (value, 2); },
-        nullptr));
-
     return params;
-}
-
-inline void HRIRConvolverAudioProcessor::clear (juce::dsp::AudioBlock<IIRfloat>& ab)
-{
-    const int N = static_cast<int> (ab.getNumSamples()) * IIRfloat_elements;
-    const int nCh = static_cast<int> (ab.getNumChannels());
-
-    for (int ch = 0; ch < nCh; ++ch)
-        juce::FloatVectorOperations::clear (reinterpret_cast<float*> (ab.getChannelPointer (ch)),
-                                            N);
 }
 
 //==============================================================================

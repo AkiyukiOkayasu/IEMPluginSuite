@@ -87,12 +87,14 @@ private:
     std::unique_ptr<ButtonAttachment> tbDirectPathUnityGainAttachment,
         tbDirectPathZeroDelayAttachment, tbRenderDirectPathAttachment;
 
-    juce::GroupComponent gcRoomDimensions, gcSourcePosition, gcListenerPosition;
+    juce::GroupComponent gcRoomDimensions, gcSourcePosition, gcListenerPosition,
+        gcListenerOrientation;
     juce::GroupComponent gcReflectionProperties;
     juce::GroupComponent gcSync;
 
     SimpleLabel lbRoomX, lbRoomY, lbRoomZ;
     SimpleLabel lbListenerX, lbListenerY, lbListenerZ;
+    SimpleLabel lbListenerYaw, lbListenerPitch, lbListenerRoll;
     SimpleLabel lbSourceX, lbSourceY, lbSourceZ;
 
     SimpleLabel lbLSF, lbLSG, lbHSF, lbHSG;
@@ -103,6 +105,7 @@ private:
 
     ReverseSlider slSourceX, slSourceY, slSourceZ;
     ReverseSlider slListenerX, slListenerY, slListenerZ;
+    ReverseSlider slListenerYaw, slListenerPitch, slListenerRoll;
     ReverseSlider slRoomX, slRoomY, slRoomZ;
 
     ReverseSlider slReflCoeff, slLowShelfFreq, slLowShelfGain, slHighShelfFreq, slHighShelfGain;
@@ -114,6 +117,8 @@ private:
     std::unique_ptr<SliderAttachment> slSourceXAttachment, slSourceYAttachment, slSourceZAttachment;
     std::unique_ptr<SliderAttachment> slListenerXAttachment, slListenerYAttachment,
         slListenerZAttachment;
+    std::unique_ptr<SliderAttachment> slListenerYawAttachment, slListenerPitchAttachment,
+        slListenerRollAttachment;
     std::unique_ptr<SliderAttachment> slRoomXAttachment, slRoomYAttachment, slRoomZAttachment;
 
     std::unique_ptr<SliderAttachment> slReflCoeffAttachment, slLowShelfFreqAttachment,
