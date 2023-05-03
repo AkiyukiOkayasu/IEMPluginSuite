@@ -286,7 +286,8 @@ private:
     float lastSampleRate = HRIR_FULL2DEG_FS;
     bool isFirstFFT = true;
 
-    const int subBlockSize = 128;
+    const int desiredSubBlockSize = 128;
+    int subBlockSize;
     int numSubBlocks;
 
     float previousSH[64];

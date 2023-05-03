@@ -579,6 +579,15 @@ void HRIRConvolverAudioProcessor::updateBuffers()
     const double sampleRate = getSampleRate();
     const int blockSize = getBlockSize();
 
+    if (blockSize % desiredSubBlockSize == 0)
+    {
+        subBlockSize = desiredSubBlockSize;
+    }
+    else
+    {
+        subBlockSize = blockSize;
+    }
+
     bool useResampled = false;
     irLength = 128;
 
