@@ -99,7 +99,7 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     gcSourcePosition.setColour (juce::GroupComponent::textColourId, juce::Colours::white);
 
     addAndMakeVisible (&gcSync);
-    gcSync.setText ("Synchronize Room Settings");
+    gcSync.setText ("Synchronize Settings");
     gcSync.setTextLabelPosition (juce::Justification::left);
     gcSync.setColour (juce::GroupComponent::outlineColourId, globalLaF.ClSeperator);
     gcSync.setColour (juce::GroupComponent::textColourId, juce::Colours::white);
@@ -361,7 +361,8 @@ void HRIRConvolverAudioProcessorEditor::resized()
         juce::Rectangle<int> channelRow (syncArea.removeFromTop (20));
         lbSyncChannel.setBounds (channelRow.removeFromLeft (130));
         cbSyncChannel.setBounds (channelRow.removeFromLeft (50));
-        bottomStrip.removeFromLeft (5);
+        syncArea.removeFromLeft (5);
+        syncArea.removeFromRight (90);
         tbSyncRoomSize.setBounds (syncArea.removeFromTop (20));
         tbSyncListener.setBounds (syncArea.removeFromTop (20));
         tbSyncListenerOrientation.setBounds (syncArea.removeFromTop (20));
