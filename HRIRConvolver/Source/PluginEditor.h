@@ -62,6 +62,9 @@ public:
 
 private:
     //==============================================================================
+    const int plugin_width = 700;
+    const int plugin_height = 600;
+
     LaF globalLaF;
     TitleBar<DirectivityIOWidget, AmbisonicIOWidget<>> title;
     OSCFooter footer;
@@ -71,25 +74,17 @@ private:
     HRIRConvolverAudioProcessor& processor;
     juce::AudioProcessorValueTreeState& valueTreeState;
 
-    SimpleLabel lbReflCoeff, lbNumReflections;
     TripleLabel lbRoomDim;
-
-    FilterVisualizer<float> fv;
-    ReflectionsVisualizer rv;
 
     juce::ComboBox cbSyncChannel;
     SimpleLabel lbSyncChannel;
-    juce::ToggleButton tbSyncRoomSize, tbSyncReflection, tbSyncListener;
-    juce::ToggleButton tbDirectPathUnityGain, tbDirectPathZeroDelay, tbRenderDirectPath;
+    juce::ToggleButton tbSyncRoomSize, tbSyncListener, tbSyncListenerOrientation;
     std::unique_ptr<ComboBoxAttachment> cbSyncChannelAttachment;
-    std::unique_ptr<ButtonAttachment> tbSyncRoomSizeAttachment, tbSyncReflectionAttachment,
-        tbSyncListenerAttachment;
-    std::unique_ptr<ButtonAttachment> tbDirectPathUnityGainAttachment,
-        tbDirectPathZeroDelayAttachment, tbRenderDirectPathAttachment;
+    std::unique_ptr<ButtonAttachment> tbSyncRoomSizeAttachment, tbSyncListenerAttachment,
+        tbSyncListenerOrientationAttachment;
 
     juce::GroupComponent gcRoomDimensions, gcSourcePosition, gcListenerPosition,
         gcListenerOrientation;
-    juce::GroupComponent gcReflectionProperties;
     juce::GroupComponent gcSync;
 
     SimpleLabel lbRoomX, lbRoomY, lbRoomZ;
@@ -97,22 +92,10 @@ private:
     SimpleLabel lbListenerYaw, lbListenerPitch, lbListenerRoll;
     SimpleLabel lbSourceX, lbSourceY, lbSourceZ;
 
-    SimpleLabel lbLSF, lbLSG, lbHSF, lbHSG;
-
-    SimpleLabel lbWallAttenuation;
-    SimpleLabel lbWallAttenuationFront, lbWallAttenuationBack, lbWallAttenuationLeft,
-        lbWallAttenuationRight, lbWallAttenuationCeiling, lbWallAttenuationFloor;
-
     ReverseSlider slSourceX, slSourceY, slSourceZ;
     ReverseSlider slListenerX, slListenerY, slListenerZ;
     ReverseSlider slListenerYaw, slListenerPitch, slListenerRoll;
     ReverseSlider slRoomX, slRoomY, slRoomZ;
-
-    ReverseSlider slReflCoeff, slLowShelfFreq, slLowShelfGain, slHighShelfFreq, slHighShelfGain;
-    ReverseSlider slNumReflections;
-
-    ReverseSlider slWallAttenuationFront, slWallAttenuationBack, slWallAttenuationLeft,
-        slWallAttenuationRight, slWallAttenuationCeiling, slWallAttenuationFloor;
 
     std::unique_ptr<SliderAttachment> slSourceXAttachment, slSourceYAttachment, slSourceZAttachment;
     std::unique_ptr<SliderAttachment> slListenerXAttachment, slListenerYAttachment,
@@ -120,15 +103,6 @@ private:
     std::unique_ptr<SliderAttachment> slListenerYawAttachment, slListenerPitchAttachment,
         slListenerRollAttachment;
     std::unique_ptr<SliderAttachment> slRoomXAttachment, slRoomYAttachment, slRoomZAttachment;
-
-    std::unique_ptr<SliderAttachment> slReflCoeffAttachment, slLowShelfFreqAttachment,
-        slLowShelfGainAttachment, slHighShelfFreqAttachment, slHighShelfGainAttachment;
-    std::unique_ptr<SliderAttachment> slNumReflectionsAttachment;
-
-    std::unique_ptr<SliderAttachment> slWallAttenuationFrontAttachment,
-        slWallAttenuationBackAttachment, slWallAttenuationLeftAttachment,
-        slWallAttenuationRightAttachment, slWallAttenuationCeilingAttachment,
-        slWallAttenuationFloorAttachment;
 
     std::unique_ptr<ComboBoxAttachment> cbNormalizationAttachement;
     std::unique_ptr<ComboBoxAttachment> cbOrderAttachement;

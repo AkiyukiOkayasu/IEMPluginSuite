@@ -59,10 +59,7 @@ HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
     syncChannel = parameters.getRawParameterValue ("syncChannel");
     syncRoomSize = parameters.getRawParameterValue ("syncRoomSize");
     syncListener = parameters.getRawParameterValue ("syncListener");
-
-    renderDirectPath = parameters.getRawParameterValue ("renderDirectPath");
-    directPathZeroDelay = parameters.getRawParameterValue ("directPathZeroDelay");
-    directPathUnityGain = parameters.getRawParameterValue ("directPathUnityGain");
+    syncListenerOrientation = parameters.getRawParameterValue ("syncListenerOrientation");
 
     parameters.addParameterListener ("directivityOrderSetting", this);
     parameters.addParameterListener ("orderSetting", this);
@@ -168,6 +165,7 @@ void HRIRConvolverAudioProcessor::parameterChanged (const juce::String& paramete
 
         bool sRoom (*syncRoomSize >= 0.5f);
         bool sListener (*syncListener >= 0.5f);
+        bool sListenerOrientation (*syncListenerOrientation >= 0.5f);
 
         if (sRoom && (parameterID == "roomX" || parameterID == "roomY" || parameterID == "roomZ"))
         {
@@ -184,6 +182,15 @@ void HRIRConvolverAudioProcessor::parameterChanged (const juce::String& paramete
             roomParam.listenerY = *listenerY;
             roomParam.listenerZ = *listenerZ;
             roomParam.validListenerData = true;
+        }
+        else if (sListenerOrientation
+                 && (parameterID == "listenerYaw" || parameterID == "listenerPitch"
+                     || parameterID == "listenerRoll"))
+        {
+            roomParam.listenerYaw = *listenerYaw;
+            roomParam.listenerPitch = *listenerPitch;
+            roomParam.listenerRoll = *listenerRoll;
+            roomParam.validListenerOrientationData = true;
         }
     }
 }
@@ -495,6 +502,7 @@ void HRIRConvolverAudioProcessor::timerCallback()
         int ch = (int) *syncChannel - 1;
         bool sRoom (*syncRoomSize >= 0.5f);
         bool sListener (*syncListener >= 0.5f);
+        bool sListenerOrientation (*syncListenerOrientation >= 0.5f);
 
         RoomParams& roomParam = sharedParams.get().rooms.getReference (ch);
 
@@ -541,6 +549,30 @@ void HRIRConvolverAudioProcessor::timerCallback()
                 roomParam.listenerY = *listenerY;
                 roomParam.listenerZ = *listenerZ;
                 roomParam.validListenerData = true;
+            }
+        }
+        if (sListenerOrientation)
+        {
+            if (roomParam.validListenerData)
+            {
+                readingSharedParams = true;
+                parameters.getParameter ("listenerYaw")
+                    ->setValueNotifyingHost (parameters.getParameterRange ("listenerYaw")
+                                                 .convertTo0to1 (roomParam.listenerYaw));
+                parameters.getParameter ("listenerPitch")
+                    ->setValueNotifyingHost (parameters.getParameterRange ("listenerPitch")
+                                                 .convertTo0to1 (roomParam.listenerPitch));
+                parameters.getParameter ("listenerRoll")
+                    ->setValueNotifyingHost (parameters.getParameterRange ("listenerRoll")
+                                                 .convertTo0to1 (roomParam.listenerRoll));
+                readingSharedParams = false;
+            }
+            else
+            {
+                roomParam.listenerYaw = *listenerYaw;
+                roomParam.listenerPitch = *listenerPitch;
+                roomParam.listenerRoll = *listenerRoll;
+                roomParam.validListenerOrientationData = true;
             }
         }
     }
@@ -892,8 +924,8 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         nullptr));
 
     params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "renderDirectPath",
-        "Render Direct juce::Path",
+        "syncListenerOrientation",
+        "Synchronize Listener Orientation",
         "",
         juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
         1.0f,
@@ -903,36 +935,6 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "YES";
             else
                 return "NO";
-        },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "directPathZeroDelay",
-        "Zero-Delay for Direct juce::Path",
-        "",
-        juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
-        0.0f,
-        [] (float value)
-        {
-            if (value >= 0.5f)
-                return "ON";
-            else
-                return "OFF";
-        },
-        nullptr));
-
-    params.push_back (OSCParameterInterface::createParameterTheOldWay (
-        "directPathUnityGain",
-        "Unity-Gain for Direct juce::Path",
-        "",
-        juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
-        0.0f,
-        [] (float value)
-        {
-            if (value >= 0.5f)
-                return "ON";
-            else
-                return "OFF";
         },
         nullptr));
 

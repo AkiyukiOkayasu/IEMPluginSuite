@@ -45,7 +45,7 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
                      valueTreeState.getParameterRange ("listenerZ"))
 
 {
-    setSize (1100, 600);
+    setSize (plugin_width, plugin_height);
     setLookAndFeel (&globalLaF);
 
     toolTipWin.setLookAndFeel (&globalLaF);
@@ -302,14 +302,13 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     tbSyncListener.setButtonText ("Listener Position");
     tbSyncListener.setColour (juce::ToggleButton::tickColourId, globalLaF.ClWidgetColours[1]);
 
-    addAndMakeVisible (&tbDirectPathZeroDelay);
-    tbDirectPathZeroDelayAttachment.reset (
-        new ButtonAttachment (valueTreeState, "directPathZeroDelay", tbDirectPathZeroDelay));
-    tbDirectPathZeroDelay.setButtonText ("Direct Path Zero Delay");
-    tbDirectPathZeroDelay.setColour (juce::ToggleButton::tickColourId,
-                                     globalLaF.ClWidgetColours[1]);
-    rv.setZeroDelay (tbDirectPathZeroDelay.getToggleState());
-    tbDirectPathZeroDelay.addListener (this);
+    addAndMakeVisible (&tbSyncListenerOrientation);
+    tbSyncListenerOrientationAttachment.reset (new ButtonAttachment (valueTreeState,
+                                                                     "syncListenerOrientation",
+                                                                     tbSyncListenerOrientation));
+    tbSyncListenerOrientation.setButtonText ("Listener Orientation");
+    tbSyncListenerOrientation.setColour (juce::ToggleButton::tickColourId,
+                                         globalLaF.ClWidgetColours[1]);
 
     startTimer (20);
 }
@@ -352,30 +351,43 @@ void HRIRConvolverAudioProcessorEditor::resized()
     title.setBounds (headerArea);
     area.removeFromTop (10);
 
+    // Sync section
     {
         juce::Rectangle<int> bottomStrip (area.removeFromBottom (120));
-        rv.setBounds (bottomStrip.removeFromRight (540));
-        bottomStrip.removeFromRight (20);
-        gcSync.setBounds (bottomStrip);
-        bottomStrip.removeFromTop (25);
-        juce::Rectangle<int> channelRow (bottomStrip.removeFromTop (20));
+        juce::Rectangle<int> syncArea (bottomStrip.removeFromLeft (230));
+        //bottomStrip.removeFromRight (20);
+        gcSync.setBounds (syncArea);
+        syncArea.removeFromTop (25);
+        juce::Rectangle<int> channelRow (syncArea.removeFromTop (20));
         lbSyncChannel.setBounds (channelRow.removeFromLeft (130));
         cbSyncChannel.setBounds (channelRow.removeFromLeft (50));
         bottomStrip.removeFromLeft (5);
-        tbSyncRoomSize.setBounds (bottomStrip.removeFromTop (20));
-        tbSyncListener.setBounds (bottomStrip.removeFromTop (20));
-        tbSyncReflection.setBounds (bottomStrip.removeFromTop (20));
+        tbSyncRoomSize.setBounds (syncArea.removeFromTop (20));
+        tbSyncListener.setBounds (syncArea.removeFromTop (20));
+        tbSyncListenerOrientation.setBounds (syncArea.removeFromTop (20));
     }
 
     area.removeFromBottom (10);
 
-    juce::Rectangle<int> propArea (
-        area.removeFromRight (12 * rotSliderWidth + 11 * rotSliderSpacing + 20));
+    // XY and YZ Plane
     {
-        juce::Rectangle<int> coordinateArea (propArea.removeFromTop (100));
+        juce::Rectangle<int> planeArea (area.removeFromLeft (300));
+        int height = planeArea.getHeight() / 2;
+
+        xyPlane.setBounds (planeArea.removeFromTop (height));
+        zyPlane.setBounds (planeArea.removeFromTop (height));
+    }
+
+    area.removeFromLeft (30);
+
+    const int rowHeight = 100;
+    juce::Rectangle<int> propArea (
+        area.removeFromLeft (6 * rotSliderWidth + 5 * rotSliderSpacing + 20));
+    {
+        juce::Rectangle<int> firstRowArea (propArea.removeFromTop (rowHeight));
 
         juce::Rectangle<int> roomArea (
-            coordinateArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
+            firstRowArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
         gcRoomDimensions.setBounds (roomArea);
         roomArea.removeFromTop (25);
 
@@ -392,9 +404,9 @@ void HRIRConvolverAudioProcessorEditor::resized()
         roomArea.removeFromLeft (rotSliderSpacing);
         lbRoomZ.setBounds (roomArea.removeFromLeft (rotSliderWidth));
 
-        coordinateArea.removeFromLeft (20);
+        firstRowArea.removeFromLeft (20);
         juce::Rectangle<int> sourceArea (
-            coordinateArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
+            firstRowArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
         gcSourcePosition.setBounds (sourceArea);
         sourceArea.removeFromTop (25);
 
@@ -411,28 +423,29 @@ void HRIRConvolverAudioProcessorEditor::resized()
         sourceArea.removeFromLeft (rotSliderSpacing);
         lbSourceZ.setBounds (sourceArea.removeFromLeft (rotSliderWidth));
 
-        coordinateArea.removeFromLeft (20);
-        juce::Rectangle<int> listenerArea (
-            coordinateArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
-        gcListenerPosition.setBounds (listenerArea);
-        listenerArea.removeFromTop (25);
+        propArea.removeFromTop (10);
+        juce::Rectangle<int> secondRowArea (propArea.removeFromTop (rowHeight));
+        juce::Rectangle<int> listenerPositionArea (
+            secondRowArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
+        gcListenerPosition.setBounds (listenerPositionArea);
+        listenerPositionArea.removeFromTop (25);
 
-        sliderRow = (listenerArea.removeFromTop (rotSliderHeight));
+        sliderRow = (listenerPositionArea.removeFromTop (rotSliderHeight));
         slListenerX.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
         sliderRow.removeFromLeft (rotSliderSpacing);
         slListenerY.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
         sliderRow.removeFromLeft (rotSliderSpacing);
         slListenerZ.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
 
-        lbListenerX.setBounds (listenerArea.removeFromLeft (rotSliderWidth));
-        listenerArea.removeFromLeft (rotSliderSpacing);
-        lbListenerY.setBounds (listenerArea.removeFromLeft (rotSliderWidth));
-        listenerArea.removeFromLeft (rotSliderSpacing);
-        lbListenerZ.setBounds (listenerArea.removeFromLeft (rotSliderWidth));
+        lbListenerX.setBounds (listenerPositionArea.removeFromLeft (rotSliderWidth));
+        listenerPositionArea.removeFromLeft (rotSliderSpacing);
+        lbListenerY.setBounds (listenerPositionArea.removeFromLeft (rotSliderWidth));
+        listenerPositionArea.removeFromLeft (rotSliderSpacing);
+        lbListenerZ.setBounds (listenerPositionArea.removeFromLeft (rotSliderWidth));
 
-        coordinateArea.removeFromLeft (20);
+        secondRowArea.removeFromLeft (20);
         juce::Rectangle<int> listenerOrientationArea (
-            coordinateArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
+            secondRowArea.removeFromLeft (3 * rotSliderWidth + 2 * rotSliderSpacing));
         gcListenerOrientation.setBounds (listenerOrientationArea);
         listenerOrientationArea.removeFromTop (25);
 
@@ -451,94 +464,9 @@ void HRIRConvolverAudioProcessorEditor::resized()
     }
 
     propArea.removeFromTop (10);
-    gcReflectionProperties.setBounds (propArea);
     propArea.removeFromTop (20);
 
-    auto buttonRow = propArea.removeFromBottom (20);
-    tbDirectPathZeroDelay.setBounds (buttonRow.removeFromLeft (120));
-    buttonRow.removeFromLeft (10);
-    tbDirectPathUnityGain.setBounds (buttonRow.removeFromLeft (120));
-    buttonRow.removeFromLeft (10);
-    tbRenderDirectPath.setBounds (buttonRow.removeFromLeft (120));
-
-    juce::Rectangle<int> fvCol (propArea.removeFromLeft (330));
-
-    { // 120
-        juce::Rectangle<int> fvRow (fvCol.removeFromTop (130));
-        fv.setBounds (fvRow);
-
-        fvCol.removeFromTop (10);
-
-        juce::Rectangle<int> sliderRow (fvCol.removeFromTop (rotSliderHeight));
-        sliderRow.removeFromLeft (20);
-        slLowShelfFreq.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-        sliderRow.removeFromLeft (sliderSpacing);
-        slLowShelfGain.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-
-        sliderRow.removeFromRight (10);
-        slHighShelfGain.setBounds (sliderRow.removeFromRight (rotSliderWidth));
-        sliderRow.removeFromRight (sliderSpacing);
-        slHighShelfFreq.setBounds (sliderRow.removeFromRight (rotSliderWidth));
-
-        slReflCoeff.setBounds (sliderRow);
-
-        sliderRow = fvCol.removeFromTop (labelHeight);
-        sliderRow.removeFromLeft (20);
-        lbLSF.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-        sliderRow.removeFromLeft (sliderSpacing);
-        lbLSG.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-
-        sliderRow.removeFromRight (10);
-        lbHSG.setBounds (sliderRow.removeFromRight (rotSliderWidth));
-        sliderRow.removeFromRight (sliderSpacing);
-        lbHSF.setBounds (sliderRow.removeFromRight (rotSliderWidth));
-
-        lbReflCoeff.setBounds (sliderRow);
-    }
-
-    auto wallAttenArea = propArea.removeFromTop (135);
-    lbWallAttenuation.setBounds (wallAttenArea.removeFromTop (20));
-    auto sliderRow = wallAttenArea.removeFromTop (rotSliderHeight - 10);
-    slWallAttenuationFront.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-    sliderRow.removeFromLeft (5);
-    slWallAttenuationLeft.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-    sliderRow.removeFromLeft (5);
-    slWallAttenuationRight.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-
-    sliderRow = wallAttenArea.removeFromTop (12);
-    lbWallAttenuationFront.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-    sliderRow.removeFromLeft (5);
-    lbWallAttenuationLeft.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-    sliderRow.removeFromLeft (5);
-    lbWallAttenuationRight.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-
-    sliderRow = wallAttenArea.removeFromTop (rotSliderHeight - 10);
-    slWallAttenuationBack.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-    sliderRow.removeFromLeft (5);
-    slWallAttenuationCeiling.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-    sliderRow.removeFromLeft (5);
-    slWallAttenuationFloor.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-
-    sliderRow = wallAttenArea.removeFromTop (12);
-    lbWallAttenuationBack.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-    sliderRow.removeFromLeft (5);
-    lbWallAttenuationCeiling.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-    sliderRow.removeFromLeft (5);
-    lbWallAttenuationFloor.setBounds (sliderRow.removeFromLeft (rotSliderWidth));
-
-    propArea.removeFromTop (5);
-    slNumReflections.setBounds (propArea.removeFromTop (rotSliderHeight));
-    lbNumReflections.setBounds (propArea.removeFromTop (labelHeight));
-
     area.removeFromRight (10);
-
-    {
-        juce::Rectangle<int> planeArea (area.removeFromLeft (300));
-        int height = planeArea.getHeight() / 2;
-
-        xyPlane.setBounds (planeArea.removeFromTop (height));
-        zyPlane.setBounds (planeArea.removeFromTop (height));
-    }
 }
 
 void HRIRConvolverAudioProcessorEditor::sliderValueChanged (juce::Slider* slider)
@@ -554,8 +482,6 @@ void HRIRConvolverAudioProcessorEditor::sliderValueChanged (juce::Slider* slider
 
 void HRIRConvolverAudioProcessorEditor::buttonStateChanged (juce::Button* button)
 {
-    if (button == &tbDirectPathZeroDelay)
-        rv.setZeroDelay (tbDirectPathZeroDelay.getToggleState());
 }
 
 void HRIRConvolverAudioProcessorEditor::timerCallback()

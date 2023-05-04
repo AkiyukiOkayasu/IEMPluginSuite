@@ -61,8 +61,10 @@ struct RoomParams
     bool validRoomData = false;
     bool validListenerData = false;
     bool validReflectionData = false;
+    bool validListenerOrientationData = false;
     float roomX, roomY, roomZ;
     float listenerX, listenerY, listenerZ;
+    float listenerYaw, listenerPitch, listenerRoll;
     float reflCoeff, lowShelfFreq, lowShelfGain, highShelfFreq, highShelfGain, numRefl;
     float wallAttenuationFront, wallAttenuationBack, wallAttenuationLeft, wallAttenuationRight,
         wallAttenuationCeiling, wallAttenuationFloor;
@@ -182,10 +184,7 @@ private:
     std::atomic<float>* syncChannel;
     std::atomic<float>* syncRoomSize;
     std::atomic<float>* syncListener;
-
-    std::atomic<float>* renderDirectPath;
-    std::atomic<float>* directPathZeroDelay;
-    std::atomic<float>* directPathUnityGain;
+    std::atomic<float>* syncListenerOrientation;
 
     juce::SharedResourcePointer<SharedParams> sharedParams;
 
