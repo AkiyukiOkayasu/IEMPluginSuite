@@ -66,7 +66,7 @@ private:
     const int plugin_height = 600;
 
     LaF globalLaF;
-    TitleBar<DirectivityIOWidget, AmbisonicIOWidget<>> title;
+    TitleBar<DirectivityIOWidget, BinauralIOWidget> title;
     OSCFooter footer;
 
     void timerCallback() override;

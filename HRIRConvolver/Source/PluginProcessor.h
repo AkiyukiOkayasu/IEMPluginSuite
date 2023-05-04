@@ -100,12 +100,12 @@ struct ReflectionProperty
 /**
 */
 class HRIRConvolverAudioProcessor
-    : public AudioProcessorBase<IOTypes::Ambisonics<>, IOTypes::Ambisonics<>>,
+    : public AudioProcessorBase<IOTypes::Ambisonics<>, IOTypes::AudioChannels<2>>,
       private juce::Timer
 {
 public:
     constexpr static int numberOfInputChannels = 64;
-    constexpr static int numberOfOutputChannels = 64;
+    constexpr static int numberOfOutputChannels = 2;
     //==============================================================================
     HRIRConvolverAudioProcessor();
     ~HRIRConvolverAudioProcessor();

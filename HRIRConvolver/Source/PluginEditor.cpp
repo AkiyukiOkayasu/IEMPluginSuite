@@ -56,14 +56,6 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     title.setTitle (juce::String ("HRIR"), juce::String ("Convolver"));
     title.setFont (globalLaF.robotoBold, globalLaF.robotoLight);
 
-    cbNormalizationAttachement.reset (
-        new ComboBoxAttachment (valueTreeState,
-                                "useSN3D",
-                                *title.getOutputWidgetPtr()->getNormCbPointer()));
-    cbOrderAttachement.reset (
-        new ComboBoxAttachment (valueTreeState,
-                                "orderSetting",
-                                *title.getOutputWidgetPtr()->getOrderCbPointer()));
     cbDirectivityOrderAttachment.reset (
         new ComboBoxAttachment (valueTreeState,
                                 "directivityOrderSetting",
