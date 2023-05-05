@@ -223,32 +223,17 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     x = x / norm;
     y = y / norm;
     z = z / norm;
+    juce::Vector3D<float> srcListVec (x, y, z);
+
+    // Decode input directivity signal in buffer to mono signal in monoBuffer
+    decodeDirectivitySignalToMono (buffer, monoBuffer, x, y, z);
 
     // Rotate direction based on listener orientation
     float alpha = *listenerYaw / 180.0f * juce::MathConstants<float>::pi;
     float beta = *listenerPitch / 180.0f * juce::MathConstants<float>::pi;
     float gamma = *listenerRoll / 180.0f * juce::MathConstants<float>::pi;
 
-    float cosAlpha = cos (alpha);
-    float sinAlpha = sin (alpha);
-    float cosBeta = cos (beta);
-    float sinBeta = sin (beta);
-    float cosGamma = cos (gamma);
-    float sinGamma = sin (gamma);
-
-    // Intrinsic: x - y' - z'' equal to Extrinsic: z - y - x
-    float target_x = cosAlpha * cosBeta * x
-                     + (cosAlpha * sinBeta * sinGamma - sinAlpha * cosGamma) * y
-                     + (cosAlpha * sinBeta * cosGamma + sinAlpha * sinGamma) * z;
-    float target_y = sinAlpha * cosBeta * x
-                     + (sinAlpha * sinBeta * sinGamma + cosAlpha * cosGamma) * y
-                     + (sinAlpha * sinBeta * cosGamma - cosAlpha * sinGamma) * z;
-    float target_z = -sinBeta * x + cosBeta * sinGamma * y + cosBeta * cosGamma * z;
-
-    juce::Vector3D<float> targetDirection (target_x, target_y, target_z);
-
-    // Decode input directivity signal in buffer to mono signal in buffer[0]
-    decodeDirectivitySignalToMono (buffer, monoBuffer, x, y, z);
+    juce::Vector3D<float> targetDirection = rotateVectorYPR (srcListVec, alpha, beta, gamma);
 
     // Apply smooth distance gain to mono signal
     float distanceGain = 1 / norm;
@@ -593,6 +578,39 @@ const int HRIRConvolverAudioProcessor::findNearestHRIRDirectionIndex (float x_no
     auto it = max_element (std::begin (directionDotProducts), std::end (directionDotProducts));
     // return the integer index of the max value
     return std::distance (directionDotProducts.begin(), it);
+}
+
+juce::Vector3D<float>
+    HRIRConvolverAudioProcessor::rotateVectorYPR (juce::Vector3D<float> inputVector,
+                                                  float yaw,
+                                                  float pitch,
+                                                  float roll)
+{
+    float alpha = yaw;
+    float beta = pitch;
+    float gamma = roll;
+
+    float x = inputVector.x;
+    float y = inputVector.y;
+    float z = inputVector.z;
+
+    float cosAlpha = cos (alpha);
+    float sinAlpha = sin (alpha);
+    float cosBeta = cos (beta);
+    float sinBeta = sin (beta);
+    float cosGamma = cos (gamma);
+    float sinGamma = sin (gamma);
+
+    // Intrinsic: x - y' - z'' equal to Extrinsic: z - y - x
+    float rot_x = cosAlpha * cosBeta * x + (cosAlpha * sinBeta * sinGamma - sinAlpha * cosGamma) * y
+                  + (cosAlpha * sinBeta * cosGamma + sinAlpha * sinGamma) * z;
+    float rot_y = sinAlpha * cosBeta * x + (sinAlpha * sinBeta * sinGamma + cosAlpha * cosGamma) * y
+                  + (sinAlpha * sinBeta * cosGamma - cosAlpha * sinGamma) * z;
+    float rot_z = -sinBeta * x + cosBeta * sinGamma * y + cosBeta * cosGamma * z;
+
+    juce::Vector3D<float> rotatedVector (rot_x, rot_y, rot_z);
+
+    return rotatedVector;
 }
 
 void HRIRConvolverAudioProcessor::limitMovingSpeedSourceListener (const float maxSpeed)

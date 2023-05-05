@@ -145,6 +145,9 @@ public:
 
     const int findNearestHRIRDirectionIndex (float x_norm, float y_norm, float z_norm);
 
+    juce::Vector3D<float>
+        rotateVectorYPR (juce::Vector3D<float> inputVector, float yaw, float pitch, float roll);
+
     void limitMovingSpeedSourceListener (const float maxSpeed);
     void limitMinimumDistanceSourceListener (const float minDistance);
     void decodeDirectivitySignalToMono (juce::AudioBuffer<float>& buffer,
