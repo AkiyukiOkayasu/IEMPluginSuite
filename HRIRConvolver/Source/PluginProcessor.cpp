@@ -223,7 +223,6 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     x = x / norm;
     y = y / norm;
     z = z / norm;
-    juce::Vector3D<float> srcListVec (x, y, z);
 
     // Decode input directivity signal in buffer to mono signal in monoBuffer
     decodeDirectivitySignalToMono (buffer, monoBuffer, x, y, z);
@@ -232,7 +231,7 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     float alpha = *listenerYaw / 180.0f * juce::MathConstants<float>::pi;
     float beta = *listenerPitch / 180.0f * juce::MathConstants<float>::pi;
     float gamma = *listenerRoll / 180.0f * juce::MathConstants<float>::pi;
-
+    juce::Vector3D<float> srcListVec (x, y, z);
     juce::Vector3D<float> targetDirection = rotateVectorYPR (srcListVec, alpha, beta, gamma);
 
     // Apply smooth distance gain to mono signal
@@ -240,7 +239,7 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     monoBuffer.applyGainRamp (0, 0, blockSize, previousDistanceGain, distanceGain);
     previousDistanceGain = distanceGain;
 
-    // Find HRIR nearest to x,y,z and convolve mono signal to stereo output
+    // Find HRIR nearest to target x,y,z and convolve mono signal to stereo output
     juce::Vector3D<float> transitionVector =
         (targetDirection - lastTargetDirection) / (float) numSubBlocks;
     for (int i = 0; i < numSubBlocks; i++)
