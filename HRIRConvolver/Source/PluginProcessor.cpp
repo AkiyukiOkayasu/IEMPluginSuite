@@ -251,6 +251,9 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     }
     lastTargetDirection = targetDirection;
 
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+        buffer.clear (ch, 0, buffer.getNumSamples());
+
     for (int i = 0; i < numSubBlocks; i++)
     {
         for (int ch = 0; ch < 2; ++ch)
@@ -260,9 +263,6 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
                                                subBlockSize);
         }
     }
-
-    for (int ch = 2; ch < buffer.getNumChannels(); ++ch)
-        buffer.clear (ch, 0, buffer.getNumSamples());
 }
 
 void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
@@ -273,19 +273,38 @@ void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
     const int nZeros = fftLength - L;
 
     // prepare FFT convolution
-    juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fftBuffer.data()),
+    fadeInBuffer.copyFromWithRamp (0, 0, monoBuffer.getReadPointer (0) + subIdx * L, L, 0.0f, 1.0f);
+    fadeOutBuffer
+        .copyFromWithRamp (0, 0, monoBuffer.getReadPointer (0) + subIdx * L, L, 1.0f, 0.0f);
+
+    /*juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fftBuffer.data()),
                                        monoBuffer.getReadPointer (0) + subIdx * L,
+                                       L);*/
+    juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fftBuffer.data()),
+                                       fadeInBuffer.getReadPointer (0),
                                        L);
+    juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fadeOutFftBuffer.data()),
+                                       fadeOutBuffer.getReadPointer (0),
+                                       L);
+
     juce::FloatVectorOperations::clear (reinterpret_cast<float*> (fftBuffer.data()) + L, nZeros);
+    juce::FloatVectorOperations::clear (reinterpret_cast<float*> (fadeOutFftBuffer.data()) + L,
+                                        nZeros);
+
     fft->performRealOnlyForwardTransform (reinterpret_cast<float*> (fftBuffer.data()));
+    fft->performRealOnlyForwardTransform (reinterpret_cast<float*> (fadeOutFftBuffer.data()));
+
     for (int ch = 0; ch < 2; ++ch)
     {
         const auto hrir_fft = reinterpret_cast<const std::complex<float>*> (
             irsFrequencyDomain[targetHRIR].getReadPointer (ch));
+        const auto old_hrir_fft = reinterpret_cast<const std::complex<float>*> (
+            irsFrequencyDomain[oldTargetHRIR].getReadPointer (ch));
         // FFT convolution for left and right ear signals
         for (int i = 0; i < fftLength / 2 + 1; ++i)
         {
             outputBuffer[ch][i] = fftBuffer[i] * hrir_fft[i];
+            oldOutputBuffer[ch][i] = fadeOutFftBuffer[i] * old_hrir_fft[i];
         }
 
         // iFFT and copy + overlap-add to processBlock return buffer
@@ -295,6 +314,16 @@ void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
                                            L);
         juce::FloatVectorOperations::add (binauralOutBuffer[subIdx].getWritePointer (ch),
                                           overlapBuffer.getReadPointer (ch),
+                                          copyL);
+
+        // iFFT and copy + overlap-add to processBlock return buffer
+        fft->performRealOnlyInverseTransform (
+            reinterpret_cast<float*> (oldOutputBuffer[ch].data()));
+        juce::FloatVectorOperations::add (binauralOutBuffer[subIdx].getWritePointer (ch),
+                                          reinterpret_cast<float*> (oldOutputBuffer[ch].data()),
+                                          L);
+        juce::FloatVectorOperations::add (binauralOutBuffer[subIdx].getWritePointer (ch),
+                                          oldOverlapBuffer.getReadPointer (ch),
                                           copyL);
     }
 
@@ -316,6 +345,20 @@ void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
                                               reinterpret_cast<float*> (outputBuffer[ch].data())
                                                   + L,
                                               overlap);
+
+            //copy the 'old' remaining overlap samples to the left
+            juce::FloatVectorOperations::copy (oldOverlapBuffer.getWritePointer (ch),
+                                               oldOverlapBuffer.getReadPointer (ch, L),
+                                               howManyAreLeft);
+            //clear the tail from the copied samples
+            juce::FloatVectorOperations::clear (
+                oldOverlapBuffer.getWritePointer (ch, howManyAreLeft),
+                overlap - howManyAreLeft);
+            // Add new overlap samples
+            juce::FloatVectorOperations::add (oldOverlapBuffer.getWritePointer (ch),
+                                              reinterpret_cast<float*> (oldOutputBuffer[ch].data())
+                                                  + L,
+                                              overlap);
         }
     }
     else
@@ -328,8 +371,15 @@ void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
                                                reinterpret_cast<float*> (outputBuffer[ch].data())
                                                    + L,
                                                overlap);
+            // Copy new overlap samples
+            juce::FloatVectorOperations::copy (oldOverlapBuffer.getWritePointer (ch),
+                                               reinterpret_cast<float*> (oldOutputBuffer[ch].data())
+                                                   + L,
+                                               overlap);
         }
     }
+
+    oldTargetHRIR = targetHRIR;
 }
 
 void HRIRConvolverAudioProcessor::updateBuffers()
@@ -397,8 +447,16 @@ void HRIRConvolverAudioProcessor::updateBuffers()
     }
     overlapBuffer.setSize (2, irLengthMinusOne);
     overlapBuffer.clear();
+
     monoBuffer.setSize (1, blockSize);
     monoBuffer.clear();
+    fadeInBuffer.setSize (1, subBlockSize);
+    fadeInBuffer.clear();
+    fadeOutBuffer.setSize (1, subBlockSize);
+    fadeOutBuffer.clear();
+
+    oldOverlapBuffer.setSize (2, irLengthMinusOne);
+    oldOverlapBuffer.clear();
 
     if (prevFftLength != fftLength || isFirstFFT || sampleRate != lastSampleRate)
     {
@@ -407,8 +465,13 @@ void HRIRConvolverAudioProcessor::updateBuffers()
         fft = std::make_unique<juce::dsp::FFT> (fftOrder);
 
         fftBuffer.resize (fftLength);
+        fadeOutFftBuffer.resize (fftLength);
+
         outputBuffer[0].resize (fftLength);
         outputBuffer[1].resize (fftLength);
+
+        oldOutputBuffer[0].resize (fftLength);
+        oldOutputBuffer[1].resize (fftLength);
 
         for (int i = 0; i < numHRIRs; i++)
         {

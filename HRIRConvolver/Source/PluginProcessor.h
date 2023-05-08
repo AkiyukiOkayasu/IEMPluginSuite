@@ -201,7 +201,10 @@ private:
     int irLengthMinusOne = irLength - 1;
 
     std::vector<std::complex<float>> fftBuffer;
+    std::vector<std::complex<float>> fadeOutFftBuffer;
+
     std::vector<std::complex<float>> outputBuffer[2];
+    std::vector<std::complex<float>> oldOutputBuffer[2];
 
     std::unique_ptr<juce::dsp::FFT> fft;
 
@@ -210,8 +213,14 @@ private:
     juce::Vector3D<float> lastTargetDirection;
 
     juce::AudioBuffer<float> overlapBuffer;
+    juce::AudioBuffer<float> oldOverlapBuffer;
+
     std::vector<juce::AudioBuffer<float>> binauralOutBuffer;
+
     juce::AudioBuffer<float> monoBuffer;
+
+    juce::AudioBuffer<float> fadeInBuffer;
+    juce::AudioBuffer<float> fadeOutBuffer;
 
     juce::AudioBuffer<float> irs[numHRIRs];
     juce::AudioBuffer<float> resampledIRs[numHRIRs];
