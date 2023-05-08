@@ -82,7 +82,7 @@ HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
         irs[i].setSize (2, irLength);
         irs[i].copyFrom (0, 0, HRIR_FULL2DEG_LEFT[i], irLength);
         irs[i].copyFrom (1, 0, HRIR_FULL2DEG_RIGHT[i], irLength);
-        //irs[i].applyGain (0.3f);
+        irs[i].applyGain (0.5f);
     }
 
     directionDotProducts.resize (numHRIRs);
