@@ -277,9 +277,6 @@ void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
     fadeOutBuffer
         .copyFromWithRamp (0, 0, monoBuffer.getReadPointer (0) + subIdx * L, L, 1.0f, 0.0f);
 
-    /*juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fftBuffer.data()),
-                                       monoBuffer.getReadPointer (0) + subIdx * L,
-                                       L);*/
     juce::FloatVectorOperations::copy (reinterpret_cast<float*> (fftBuffer.data()),
                                        fadeInBuffer.getReadPointer (0),
                                        L);
@@ -363,7 +360,7 @@ void HRIRConvolverAudioProcessor::processSubBlock (int subIdx, int targetHRIR)
     }
     else
     {
-        // L > irLengthMinusOne
+        // L > irLengthMinusOne, is the case here for subBlockSize = 128, irLengthMinusOne = 127
         for (int ch = 0; ch < 2; ++ch)
         {
             // Copy new overlap samples
