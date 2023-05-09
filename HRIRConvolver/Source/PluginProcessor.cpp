@@ -90,6 +90,16 @@ HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
     sourcePos = juce::Vector3D<float> (*sourceX, *sourceY, *sourceZ);
     listenerPos = juce::Vector3D<float> (*listenerX, *listenerY, *listenerZ);
 
+    // init lastDirection DirectSound direction and distance norm
+    float x = sourcePos.x - listenerPos.x;
+    float y = sourcePos.y - listenerPos.y;
+    float z = sourcePos.z - listenerPos.z;
+    float norm = std::sqrt (x * x + y * y + z * z);
+    x = x / norm;
+    y = y / norm;
+    z = z / norm;
+    lastTargetDirection = juce::Vector3D<float> (x, y, z); // init value
+
     startTimer (50);
 }
 
