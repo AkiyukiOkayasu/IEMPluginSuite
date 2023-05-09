@@ -79,9 +79,9 @@ HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
 
     for (int i = 0; i < numHRIRs; ++i)
     {
-        irs[i].setSize (2, irLength);
-        irs[i].copyFrom (0, 0, HRIR_FULL2DEG_LEFT[i], irLength);
-        irs[i].copyFrom (1, 0, HRIR_FULL2DEG_RIGHT[i], irLength);
+        irs[i].setSize (2, irLengthKU100);
+        irs[i].copyFrom (0, 0, HRIR_FULL2DEG_LEFT[i], irLengthKU100);
+        irs[i].copyFrom (1, 0, HRIR_FULL2DEG_RIGHT[i], irLengthKU100);
         irs[i].applyGain (0.5f);
     }
 
@@ -408,7 +408,7 @@ void HRIRConvolverAudioProcessor::updateBuffers()
     }
 
     bool useResampled = false;
-    irLength = 128;
+    int irLength = irLengthKU100;
 
     if (sampleRate != irsSampleRate && sampleRate != lastSampleRate) // do resampling!
     {

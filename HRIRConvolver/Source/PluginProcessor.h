@@ -197,8 +197,6 @@ private:
     std::vector<float> directionDotProducts;
 
     int fftLength = -1;
-    int irLength = 128;
-    int irLengthMinusOne = irLength - 1;
 
     std::vector<std::complex<float>> fftBuffer;
     std::vector<std::complex<float>> fadeOutFftBuffer;
@@ -227,6 +225,8 @@ private:
 
     juce::AudioBuffer<float> irsFrequencyDomain[numHRIRs];
     const double irsSampleRate = HRIR_FULL2DEG_FS;
+    const int irLengthKU100 = 128;
+    int irLengthMinusOne = irLengthKU100 - 1;
     float lastSampleRate = HRIR_FULL2DEG_FS;
     bool isFirstFFT = true;
 
