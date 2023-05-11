@@ -30,6 +30,9 @@ void SHEval4 (const float fX, const float fY, const float fZ, float* SHcoeffs);
 void SHEval5 (const float fX, const float fY, const float fZ, float* SHcoeffs);
 void SHEval6 (const float fX, const float fY, const float fZ, float* SHcoeffs);
 void SHEval7 (const float fX, const float fY, const float fZ, float* SHcoeffs);
+void SHEval8 (const float fX, const float fY, const float fZ, float* SHcoeffs);
+void SHEval9 (const float fX, const float fY, const float fZ, float* SHcoeffs);
+void SHEval10 (const float fX, const float fY, const float fZ, float* SHcoeffs);
 
 #ifndef M_2_SQRTPI
     #define M_2_SQRTPI 1.12837916709551257389615890312154517
@@ -102,6 +105,21 @@ inline void SHEval (const int N,
             juce::FloatVectorOperations::multiply (SHcoeffs,
                                                    doEncode ? sqrt4PI : decodeCorrection (7),
                                                    64);
+        case 8:
+            SHEval8 (fX, fY, fZ, SHcoeffs);
+            juce::FloatVectorOperations::multiply (SHcoeffs,
+                                                   doEncode ? sqrt4PI : decodeCorrection (8),
+                                                   81);
+        case 9:
+            SHEval9 (fX, fY, fZ, SHcoeffs);
+            juce::FloatVectorOperations::multiply (SHcoeffs,
+                                                   doEncode ? sqrt4PI : decodeCorrection (9),
+                                                   100);
+        case 10:
+            SHEval10 (fX, fY, fZ, SHcoeffs);
+            juce::FloatVectorOperations::multiply (SHcoeffs,
+                                                   doEncode ? sqrt4PI : decodeCorrection (10),
+                                                   121);
             break;
     }
 }
