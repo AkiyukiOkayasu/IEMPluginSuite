@@ -23,6 +23,7 @@
 #pragma once
 
 #include "../JuceLibraryCode/JuceHeader.h"
+#include "AmbisonicConfig.h"
 #include "MatrixMultiplication.h"
 #include "MaxRE.h"
 #include "ReferenceCountedDecoder.h"
@@ -134,7 +135,7 @@ private:
             const int chAmbi = juce::square (order + 1);
             const int numSamples = static_cast<int> (inputBlock.getNumSamples());
 
-            float weights[64];
+            float weights[MAX_AMBISONIC_CHANNELS];
             const float correction =
                 std::sqrt (std::sqrt ((static_cast<float> (retainedDecoder->getOrder()) + 1)
                                       / (static_cast<float> (order) + 1)));
@@ -159,8 +160,8 @@ private:
             if (retainedDecoder->getSettings().expectedNormalization != inputNormalization)
             {
                 const float* conversionPtr (
-                    inputNormalization == ReferenceCountedDecoder::Normalization::sn3d ? sn3d2n3d
-                                                                                       : n3d2sn3d);
+                    inputNormalization == ReferenceCountedDecoder::Normalization::sn3d ? sn3d2n3d<MAX_AMBISONIC_CHANNELS>()
+                                                                                       : n3d2sn3d<MAX_AMBISONIC_CHANNELS>());
                 juce::FloatVectorOperations::multiply (weights, conversionPtr, chAmbi);
             }
 

@@ -1,3 +1,6 @@
 [submodule "JUCE"]
 	path = JUCE
 	url = https://github.com/juce-framework/JUCE.git
+[submodule "resources/gcem"]
+	path = resources/gcem
+	url = https://github.com/kthohr/gcem.git
