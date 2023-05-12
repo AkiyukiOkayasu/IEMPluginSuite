@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include "AmbisonicConfig.h"
+
 #ifndef CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS
     #define CONFIGURATIONHELPER_ENABLE_MATRIX_METHODS 0
 #endif
@@ -306,9 +308,10 @@ public:
             if (subwooferChannel.isInt())
             {
                 if (static_cast<int> (subwooferChannel) < 1
-                    || static_cast<int> (subwooferChannel) > 64)
+                    || static_cast<int> (subwooferChannel) > MAX_TOTAL_CHANNELS)
                     return juce::Result::fail (
-                        "'SubwooferChannel' attribute is not a valid channel number (1 <= subwooferChannel <= 64).");
+                        "'SubwooferChannel' attribute is not a valid channel number (1 <= subwooferChannel <= "
+                        + std::to_string (MAX_TOTAL_CHANNELS) + ".");
 
                 settings.subwooferChannel = subwooferChannel;
             }

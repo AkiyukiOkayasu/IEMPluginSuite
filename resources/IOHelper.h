@@ -21,6 +21,7 @@
  */
 
 #pragma once
+#include "AmbisonicConfig.h"
 #include "ambisonicTools.h"
 
 /* Helper class to check the available input and output channels e.g. for auto settings of Ambisonic order
@@ -45,7 +46,7 @@ public:
     int getMaxSize() { return 0; }
 };
 
-template <int maxNumberOfInputChannels = 64>
+template <int maxNumberOfInputChannels = MAX_TOTAL_CHANNELS>
 class AudioChannels
 {
 public:
@@ -82,7 +83,7 @@ private:
     int maxSize = maxNumberOfInputChannels;
 };
 
-template <int highestOrder = 7>
+template <int highestOrder = MAX_AMBISONIC_ORDER>
 class Ambisonics
 {
 public:

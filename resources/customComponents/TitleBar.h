@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include "../AmbisonicConfig.h"
 #include "../ambisonicTools.h"
 #include "TitleBarPaths.h"
 
@@ -247,12 +248,12 @@ public:
 private:
     std::unique_ptr<juce::ComboBox> cbChannels;
     juce::Path WaveformPath;
-    int availableChannels { 64 };
+    int availableChannels { MAX_TOTAL_CHANNELS };
     int channelSizeIfNotSelectable = maxChannels;
     juce::String displayTextIfNotSelectable = juce::String (maxChannels);
 };
 
-template <int order = 7, bool selectable = true>
+template <int order = MAX_AMBISONIC_ORDER, bool selectable = true>
 class AmbisonicIOWidget : public IOWidget
 {
 public:
@@ -418,27 +419,19 @@ public:
     {
         DirectivityPath.loadPathFromData (DirectivityPathData, sizeof (DirectivityPathData));
         setBufferedToImage (true);
-        orderStrings[0] = juce::String ("0th");
-        orderStrings[1] = juce::String ("1st");
-        orderStrings[2] = juce::String ("2nd");
-        orderStrings[3] = juce::String ("3rd");
-        orderStrings[4] = juce::String ("4th");
-        orderStrings[5] = juce::String ("5th");
-        orderStrings[6] = juce::String ("6th");
-        orderStrings[7] = juce::String ("7th");
+        for (int i = 0; i <= MAX_AMBISONIC_ORDER; ++i)
+        {
+            orderStrings[i] = getOrderString (i);
+        }
 
         addAndMakeVisible (&cbOrder);
         cbOrder.setJustificationType (juce::Justification::centred);
         cbOrder.addSectionHeading ("Directivity Order");
         cbOrder.addItem ("Auto", 1);
-        cbOrder.addItem ("0th", 2);
-        cbOrder.addItem ("1st", 3);
-        cbOrder.addItem ("2nd", 4);
-        cbOrder.addItem ("3rd", 5);
-        cbOrder.addItem ("4th", 6);
-        cbOrder.addItem ("5th", 7);
-        cbOrder.addItem ("6th", 8);
-        cbOrder.addItem ("7th", 9);
+        for (int i = 0; i <= MAX_AMBISONIC_ORDER; ++i)
+        {
+            cbOrder.addItem (getOrderString (i), i + 2);
+        }
         cbOrder.setBounds (35, 15, 70, 15);
 
         addAndMakeVisible (&cbNormalization);
@@ -465,7 +458,7 @@ public:
         {
             cbOrder.changeItemText (i + 2, orderStrings[i]);
         }
-        for (i = maxPossibleOrder + 1; i <= 7; ++i)
+        for (i = maxPossibleOrder + 1; i <= MAX_AMBISONIC_ORDER; ++i)
         {
             cbOrder.changeItemText (i + 2, orderStrings[i] + " (bus too small)");
         }
@@ -489,7 +482,7 @@ public:
     }
 
 private:
-    juce::String orderStrings[8];
+    juce::String orderStrings[MAX_AMBISONIC_ORDER + 1];
     juce::ComboBox cbNormalization, cbOrder;
     juce::Path DirectivityPath;
 };
