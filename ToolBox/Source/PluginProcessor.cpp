@@ -30,9 +30,13 @@ ToolBoxAudioProcessor::ToolBoxAudioProcessor() :
         BusesProperties()
     #if ! JucePlugin_IsMidiEffect
         #if ! JucePlugin_IsSynth
-            .withInput ("Input", juce::AudioChannelSet::discreteChannels (64), true)
+            .withInput ("Input",
+                        juce::AudioChannelSet::discreteChannels (MAX_AMBISONIC_CHANNELS),
+                        true)
         #endif
-            .withOutput ("Output", juce::AudioChannelSet::discreteChannels (64), true)
+            .withOutput ("Output",
+                         juce::AudioChannelSet::discreteChannels (MAX_AMBISONIC_CHANNELS),
+                         true)
     #endif
             ,
 #endif
@@ -61,7 +65,7 @@ ToolBoxAudioProcessor::ToolBoxAudioProcessor() :
 
     // calculate flip masks
 
-    for (int ch = 0; ch < 64; ++ch)
+    for (int ch = 0; ch < MAX_AMBISONIC_CHANNELS; ++ch)
     {
         int l, m;
         ACNtoLM (ch, l, m);
@@ -136,7 +140,7 @@ void ToolBoxAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
 
     const int L = buffer.getNumSamples();
 
-    float weights[64];
+    float weights[MAX_AMBISONIC_CHANNELS];
     calculateWeights (weights, nChIn, nChOut);
 
     // apply weights;
@@ -213,9 +217,9 @@ void ToolBoxAudioProcessor::calculateWeights (float* weights,
     if (inSN3D != outSN3D)
     {
         if (inSN3D)
-            juce::FloatVectorOperations::multiply (weights, sn3d2n3d, nCh);
+            juce::FloatVectorOperations::multiply (weights, sn3d2n3d.data(), nCh);
         else
-            juce::FloatVectorOperations::multiply (weights, n3d2sn3d, nCh);
+            juce::FloatVectorOperations::multiply (weights, n3d2sn3d.data(), nCh);
     }
 }
 
@@ -294,7 +298,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "inputOrderSetting",
         "Input Ambisonic Order",
         "",
-        juce::NormalisableRange<float> (0.0f, 8.0f, 1.0f),
+        juce::NormalisableRange<float> (0.0f, 11.0f, 1.0f),
         0.0f,
         [] (float value)
         {
@@ -312,8 +316,14 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "5th";
             else if (value >= 6.5f && value < 7.5f)
                 return "6th";
-            else if (value >= 7.5f)
+            else if (value >= 7.5f && value < 8.5f)
                 return "7th";
+            else if (value >= 8.5f && value < 9.5f)
+                return "8th";
+            else if (value >= 9.5f && value < 10.5f)
+                return "9th";
+            else if (value >= 10.5f)
+                return "10th";
             else
                 return "Auto";
         },
@@ -338,7 +348,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "outputOrderSetting",
         "Output Ambisonic Order",
         "",
-        juce::NormalisableRange<float> (0.0f, 8.0f, 1.0f),
+        juce::NormalisableRange<float> (0.0f, 11.0f, 1.0f),
         0.0f,
         [] (float value)
         {
@@ -356,8 +366,14 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "5th";
             else if (value >= 6.5f && value < 7.5f)
                 return "6th";
-            else if (value >= 7.5f)
+            else if (value >= 7.5f && value < 8.5f)
                 return "7th";
+            else if (value >= 8.5f && value < 9.5f)
+                return "8th";
+            else if (value >= 9.5f && value < 10.5f)
+                return "9th";
+            else if (value >= 10.5f)
+                return "10th";
             else
                 return "Auto";
         },

@@ -25,6 +25,7 @@
 #include "../../resources/AudioProcessorBase.h"
 #include "../JuceLibraryCode/JuceHeader.h"
 
+#include "../../resources/AmbisonicConfig.h"
 #include "../../resources/Quaternion.h"
 #include "../../resources/ambisonicTools.h"
 #include "../../resources/efficientSHvanilla.h"
@@ -41,7 +42,7 @@ class StereoEncoderAudioProcessor
 {
 public:
     constexpr static int numberOfInputChannels = 2;
-    constexpr static int numberOfOutputChannels = 64;
+    constexpr static int numberOfOutputChannels = MAX_AMBISONIC_CHANNELS;
     //==============================================================================
     StereoEncoderAudioProcessor();
     ~StereoEncoderAudioProcessor();
@@ -106,10 +107,10 @@ private:
     //==============================================================================
     bool processorUpdatingParams;
 
-    float SHL[64];
-    float SHR[64];
-    float _SHL[64];
-    float _SHR[64];
+    float SHL[MAX_AMBISONIC_CHANNELS];
+    float SHR[MAX_AMBISONIC_CHANNELS];
+    float _SHL[MAX_AMBISONIC_CHANNELS];
+    float _SHR[MAX_AMBISONIC_CHANNELS];
 
     juce::Atomic<bool> positionHasChanged = true;
 

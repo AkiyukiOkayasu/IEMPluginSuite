@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include "../../resources/AmbisonicConfig.h"
 #include "../../resources/AudioProcessorBase.h"
 #include "../../resources/MaxRE.h"
 #include "../../resources/ambisonicTools.h"
@@ -31,12 +32,12 @@
 #define ProcessorClass ToolBoxAudioProcessor
 
 //==============================================================================
-class ToolBoxAudioProcessor
-    : public AudioProcessorBase<IOTypes::Ambisonics<7>, IOTypes::Ambisonics<7>>
+class ToolBoxAudioProcessor : public AudioProcessorBase<IOTypes::Ambisonics<MAX_AMBISONIC_ORDER>,
+                                                        IOTypes::Ambisonics<MAX_AMBISONIC_ORDER>>
 {
 public:
-    constexpr static int numberOfInputChannels = 64;
-    constexpr static int numberOfOutputChannels = 64;
+    constexpr static int numberOfInputChannels = MAX_AMBISONIC_CHANNELS;
+    constexpr static int numberOfOutputChannels = MAX_AMBISONIC_CHANNELS;
     //==============================================================================
     ToolBoxAudioProcessor();
     ~ToolBoxAudioProcessor() override;
@@ -82,7 +83,7 @@ private:
     std::atomic<float>* loaWeights;
     std::atomic<float>* gain;
 
-    float previousWeights[64];
+    float previousWeights[MAX_AMBISONIC_CHANNELS];
 
     void calculateWeights (float* weights, const int nChannelsIn, const int nChannelsOut);
 

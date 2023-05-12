@@ -32,7 +32,9 @@ StereoEncoderAudioProcessor::StereoEncoderAudioProcessor() :
         #if ! JucePlugin_IsSynth
             .withInput ("Input", juce::AudioChannelSet::stereo(), true)
         #endif
-            .withOutput ("Output", juce::AudioChannelSet::discreteChannels (64), true)
+            .withOutput ("Output",
+                         juce::AudioChannelSet::discreteChannels (MAX_AMBISONIC_CHANNELS),
+                         true)
     #endif
             ,
 #endif
@@ -69,8 +71,8 @@ StereoEncoderAudioProcessor::StereoEncoderAudioProcessor() :
 
     sphericalInput = true; //input from ypr
 
-    juce::FloatVectorOperations::clear (SHL, 64);
-    juce::FloatVectorOperations::clear (SHR, 64);
+    juce::FloatVectorOperations::clear (SHL, MAX_AMBISONIC_CHANNELS);
+    juce::FloatVectorOperations::clear (SHR, MAX_AMBISONIC_CHANNELS);
 }
 
 StereoEncoderAudioProcessor::~StereoEncoderAudioProcessor() = default;
@@ -132,8 +134,8 @@ void StereoEncoderAudioProcessor::prepareToPlay (double sampleRate, int samplesP
     const auto left = quatL.getCartesian();
     const auto right = quatR.getCartesian();
 
-    SHEval (7, left, _SHL);
-    SHEval (7, right, _SHR);
+    SHEval (MAX_AMBISONIC_ORDER, left, _SHL);
+    SHEval (MAX_AMBISONIC_ORDER, right, _SHR);
 
     positionHasChanged = true; // just to be sure
 }
@@ -233,8 +235,8 @@ void StereoEncoderAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
 
             if (*useSN3D > 0.5f)
             {
-                juce::FloatVectorOperations::multiply (SHL, SHL, n3d2sn3d, nChOut);
-                juce::FloatVectorOperations::multiply (SHR, SHR, n3d2sn3d, nChOut);
+                juce::FloatVectorOperations::multiply (SHL, SHL, n3d2sn3d.data(), nChOut);
+                juce::FloatVectorOperations::multiply (SHR, SHR, n3d2sn3d.data(), nChOut);
             }
         }
         const float* leftIn = bufferCopy.getReadPointer (0);
@@ -315,8 +317,8 @@ void StereoEncoderAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
                 buffer.applyGain (ch, 0, L, n3d2sn3d[ch]);
             }
 
-            juce::FloatVectorOperations::multiply (SHL, SHL, n3d2sn3d, nChOut);
-            juce::FloatVectorOperations::multiply (SHR, SHR, n3d2sn3d, nChOut);
+            juce::FloatVectorOperations::multiply (SHL, SHL, n3d2sn3d.data(), nChOut);
+            juce::FloatVectorOperations::multiply (SHR, SHR, n3d2sn3d.data(), nChOut);
         }
     }
     juce::FloatVectorOperations::copy (_SHL, SHL, nChOut);
@@ -447,7 +449,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "orderSetting",
         "Ambisonics Order",
         "",
-        juce::NormalisableRange<float> (0.0f, 8.0f, 1.0f),
+        juce::NormalisableRange<float> (0.0f, 11.0f, 1.0f),
         0.0f,
         [] (float value)
         {
@@ -465,8 +467,14 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "5th";
             else if (value >= 6.5f && value < 7.5f)
                 return "6th";
-            else if (value >= 7.5f)
+            else if (value >= 7.5f && value < 8.5f)
                 return "7th";
+            else if (value >= 8.5f && value < 9.5f)
+                return "8th";
+            else if (value >= 9.5f && value < 10.5f)
+                return "9th";
+            else if (value >= 10.5f)
+                return "10th";
             else
                 return "Auto";
         },
