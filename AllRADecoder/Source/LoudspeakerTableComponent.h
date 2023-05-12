@@ -51,16 +51,14 @@ public:
 
         table.getHeader().addColumn (getAttributeNameForColumnId (1),
                                      1,
-                                     23,
-                                     20,
-                                     25,
+                                     30,
                                      juce::TableHeaderComponent::notSortable);
         table.getHeader().addColumn (getAttributeNameForColumnId (2), 2, 55);
         table.getHeader().addColumn (getAttributeNameForColumnId (3), 3, 55);
         table.getHeader().addColumn (getAttributeNameForColumnId (4), 4, 45);
         table.getHeader().addColumn (getAttributeNameForColumnId (5), 5, 50);
         table.getHeader().addColumn (getAttributeNameForColumnId (6), 6, 50);
-        table.getHeader().addColumn (getAttributeNameForColumnId (7), 7, 33);
+        table.getHeader().addColumn (getAttributeNameForColumnId (7), 7, 30);
         table.getHeader().addColumn (getAttributeNameForColumnId (9),
                                      9,
                                      40,
@@ -69,9 +67,9 @@ public:
                                      juce::TableHeaderComponent::notSortable);
         table.getHeader().addColumn (getAttributeNameForColumnId (8),
                                      8,
-                                     60,
-                                     60,
-                                     60,
+                                     55,
+                                     55,
+                                     55,
                                      juce::TableHeaderComponent::notSortable);
 
         table.setHeaderHeight (23);

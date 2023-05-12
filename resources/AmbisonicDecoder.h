@@ -159,9 +159,10 @@ private:
 
             if (retainedDecoder->getSettings().expectedNormalization != inputNormalization)
             {
-                const float* conversionPtr (
-                    inputNormalization == ReferenceCountedDecoder::Normalization::sn3d ? sn3d2n3d<MAX_AMBISONIC_CHANNELS>()
-                                                                                       : n3d2sn3d<MAX_AMBISONIC_CHANNELS>());
+                const float* conversionPtr (inputNormalization
+                                                    == ReferenceCountedDecoder::Normalization::sn3d
+                                                ? sn3d2n3d.data()
+                                                : n3d2sn3d.data());
                 juce::FloatVectorOperations::multiply (weights, conversionPtr, chAmbi);
             }
 

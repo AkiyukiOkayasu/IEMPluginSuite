@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include "../../resources/AmbisonicConfig.h"
+
 class NoiseBurst
 {
 public:
@@ -101,7 +103,7 @@ public:
     void setChannel (const int channel)
     {
         if (! active.get())
-            if (channel > 0 && channel < 65)
+            if (channel > 0 && channel <= MAX_TOTAL_CHANNELS)
             {
                 activeChannel = channel;
                 active = true;

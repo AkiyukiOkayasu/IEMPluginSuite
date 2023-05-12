@@ -64,7 +64,7 @@ AllRADecoderAudioProcessorEditor::AllRADecoderAudioProcessorEditor (
     addAndMakeVisible (cbDecoderOrder);
     cbDecoderOrder.setJustificationType (juce::Justification::centred);
     cbDecoderOrder.addSectionHeading ("Decoder order");
-    for (int n = 1; n <= 7; ++n)
+    for (int n = 1; n <= MAX_AMBISONIC_ORDER; ++n)
         cbDecoderOrder.addItem (getOrderString (n), n);
     cbDecoderOrderAttachment.reset (
         new ComboBoxAttachment (valueTreeState, "decoderOrder", cbDecoderOrder));

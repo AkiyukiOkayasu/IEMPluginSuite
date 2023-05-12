@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include "../../resources/AmbisonicConfig.h"
 #include "../../resources/AudioProcessorBase.h"
 #include "../JuceLibraryCode/JuceHeader.h"
 
@@ -45,12 +46,13 @@
 //==============================================================================
 
 class AllRADecoderAudioProcessor
-    : public AudioProcessorBase<IOTypes::Ambisonics<7>, IOTypes::AudioChannels<64>>,
+    : public AudioProcessorBase<IOTypes::Ambisonics<MAX_AMBISONIC_ORDER>,
+                                IOTypes::AudioChannels<MAX_TOTAL_CHANNELS>>,
       public juce::ValueTree::Listener
 {
 public:
-    constexpr static int numberOfInputChannels = 64;
-    constexpr static int numberOfOutputChannels = 64;
+    constexpr static int numberOfInputChannels = MAX_AMBISONIC_CHANNELS;
+    constexpr static int numberOfOutputChannels = MAX_TOTAL_CHANNELS;
     static const juce::StringArray weightsStrings;
 
     //==============================================================================

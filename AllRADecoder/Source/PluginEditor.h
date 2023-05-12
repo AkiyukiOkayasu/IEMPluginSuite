@@ -23,6 +23,7 @@
 #pragma once
 
 #include "../JuceLibraryCode/JuceHeader.h"
+#include "../resources/AmbisonicConfig.h"
 #include "PluginProcessor.h"
 
 //Plugin Design Essentials

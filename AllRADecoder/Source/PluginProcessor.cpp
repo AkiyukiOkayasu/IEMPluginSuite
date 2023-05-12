@@ -35,9 +35,13 @@ AllRADecoderAudioProcessor::AllRADecoderAudioProcessor() :
         BusesProperties()
     #if ! JucePlugin_IsMidiEffect
         #if ! JucePlugin_IsSynth
-            .withInput ("Input", juce::AudioChannelSet::discreteChannels (64), true)
+            .withInput ("Input",
+                        juce::AudioChannelSet::discreteChannels (MAX_AMBISONIC_CHANNELS),
+                        true)
         #endif
-            .withOutput ("Output", juce::AudioChannelSet::discreteChannels (64), true)
+            .withOutput ("Output",
+                         juce::AudioChannelSet::discreteChannels (MAX_TOTAL_CHANNELS),
+                         true)
     #endif
             ,
 #endif
@@ -248,12 +252,12 @@ void AllRADecoderAudioProcessor::changeProgramName (int index, const juce::Strin
 //==============================================================================
 void AllRADecoderAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    checkInputAndOutput (this, *inputOrderSetting, 64, true);
+    checkInputAndOutput (this, *inputOrderSetting, MAX_AMBISONIC_CHANNELS, true);
 
     juce::dsp::ProcessSpec specs;
     specs.sampleRate = sampleRate;
     specs.maximumBlockSize = samplesPerBlock;
-    specs.numChannels = 64;
+    specs.numChannels = MAX_AMBISONIC_CHANNELS;
 
     decoder.prepare (specs);
     noiseBurst.prepare (specs);
@@ -269,7 +273,7 @@ void AllRADecoderAudioProcessor::releaseResources()
 void AllRADecoderAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
                                                juce::MidiBuffer& midiMessages)
 {
-    checkInputAndOutput (this, *inputOrderSetting, 64, false);
+    checkInputAndOutput (this, *inputOrderSetting, MAX_AMBISONIC_CHANNELS, false);
     juce::ScopedNoDenormals noDenormals;
 
     // ====== is a decoder loaded? stop processing if not ===========
@@ -1367,7 +1371,7 @@ const bool
             if (msg[0].isInt32())
             {
                 const int channel = msg[0].getInt32();
-                if (channel <= 64)
+                if (channel <= MAX_TOTAL_CHANNELS)
                 {
                     playNoiseBurst (channel);
                     return true;
@@ -1413,7 +1417,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "inputOrderSetting",
         "Input Ambisonic Order",
         "",
-        juce::NormalisableRange<float> (0.0f, 8.0f, 1.0f),
+        juce::NormalisableRange<float> (0.0f, 11.0f, 1.0f),
         0.0f,
         [] (float value)
         {
@@ -1431,8 +1435,14 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "5th";
             else if (value >= 6.5f && value < 7.5f)
                 return "6th";
-            else if (value >= 7.5f)
+            else if (value >= 7.5f && value < 8.5f)
                 return "7th";
+            else if (value >= 8.5f && value < 9.5f)
+                return "8th";
+            else if (value >= 9.5f && value < 10.5f)
+                return "9th";
+            else if (value >= 10.5f)
+                return "10th";
             else
                 return "Auto";
         },
@@ -1457,7 +1467,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "decoderOrder",
         "Decoder Order",
         "",
-        juce::NormalisableRange<float> (0.0f, 6.0f, 1.0f),
+        juce::NormalisableRange<float> (0.0f, 10.0f, 1.0f),
         0.0f,
         [] (float value)
         {
@@ -1471,8 +1481,14 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "5th";
             else if (value >= 4.5f && value < 5.5f)
                 return "6th";
-            else if (value >= 5.5f)
+            else if (value >= 5.5f && value < 6.5f)
                 return "7th";
+            else if (value >= 6.5f && value < 7.5f)
+                return "8th";
+            else if (value >= 7.5f && value < 8.5f)
+                return "9th";
+            else if (value >= 8.5f && value < 9.5f)
+                return "10th";
             else
                 return "1st";
         },

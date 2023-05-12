@@ -21,6 +21,7 @@
  */
 
 #pragma once
+#include "../../resources/AmbisonicConfig.h"
 #include "../../resources/Conversions.h"
 
 class AmbisonicNoiseBurst
@@ -98,7 +99,7 @@ public:
         resamplingSource.getNextAudioBlock (info);
     }
 
-    void setOrder (int order) { ambisonicOrder = juce::jmin (order, 7); }
+    void setOrder (int order) { ambisonicOrder = juce::jmin (order, MAX_AMBISONIC_ORDER); }
 
     void setNormalization (bool useSN3D) { this->useSN3D = useSN3D; }
 
@@ -127,11 +128,11 @@ public:
             const int copyL = juce::jmin (bufferSize, resampledL - currentPosition);
             const int nCh = juce::jmin (buffer.getNumChannels(), juce::square (ambisonicOrder + 1));
 
-            float SH[64];
+            float SH[MAX_AMBISONIC_CHANNELS];
             SHEval (ambisonicOrder, x, y, z, SH);
 
             if (useSN3D)
-                juce::FloatVectorOperations::multiply (SH, n3d2sn3d, nCh);
+                juce::FloatVectorOperations::multiply (SH, n3d2sn3d.data(), nCh);
 
             for (int ch = 0; ch < nCh; ++ch)
                 buffer.addFrom (ch, 0, resampledNoise, 0, currentPosition, copyL, SH[ch]);
