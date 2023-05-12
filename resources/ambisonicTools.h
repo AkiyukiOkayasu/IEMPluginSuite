@@ -81,35 +81,39 @@ inline void ACNtoLM (int acn, int& l, int& m)
     m = acn - l * (l + 1);
 }
 
-inline const juce::String getOrderString (int order)
+inline const std::string getOrderString (int order)
 {
     switch (order)
     {
         case 1:
-            return juce::String (order) + juce::String ("st");
+            return std::to_string (order) + std::string ("st");
         case 2:
-            return juce::String (order) + juce::String ("nd");
+            return std::to_string (order) + std::string ("nd");
         case 3:
-            return juce::String (order) + juce::String ("rd");
+            return std::to_string (order) + std::string ("rd");
     }
-    return juce::String (order) + juce::String ("th");
+    return std::to_string (order) + std::string ("th");
 }
 
-constexpr std::array<float, MAX_AMBISONIC_CHANNELS> sn3d2n3d = [] {
-    auto weights = decltype(sn3d2n3d){};
+constexpr std::array<float, MAX_AMBISONIC_CHANNELS> sn3d2n3d = []
+{
+    auto weights = decltype (sn3d2n3d) {};
 
-    for (int idx = 0; idx != MAX_AMBISONIC_CHANNELS; ++idx){
-        weights[idx] = gcem::sqrt(2.0f * gcem::floor(gcem::sqrt(idx)) + 1.0f);
+    for (int idx = 0; idx != MAX_AMBISONIC_CHANNELS; ++idx)
+    {
+        weights[idx] = gcem::sqrt (2.0f * gcem::floor (gcem::sqrt (idx)) + 1.0f);
     }
 
     return weights;
 }();
 
-constexpr std::array<float, MAX_AMBISONIC_CHANNELS> n3d2sn3d = [] {
-    auto weights = decltype(n3d2sn3d){};
+constexpr std::array<float, MAX_AMBISONIC_CHANNELS> n3d2sn3d = []
+{
+    auto weights = decltype (n3d2sn3d) {};
 
-    for (int idx = 0; idx != MAX_AMBISONIC_CHANNELS; ++idx){
-        weights[idx] = 1.0f / gcem::sqrt(2.0f * gcem::floor(gcem::sqrt(idx)) + 1.0f);
+    for (int idx = 0; idx != MAX_AMBISONIC_CHANNELS; ++idx)
+    {
+        weights[idx] = 1.0f / gcem::sqrt (2.0f * gcem::floor (gcem::sqrt (idx)) + 1.0f);
     }
 
     return weights;
