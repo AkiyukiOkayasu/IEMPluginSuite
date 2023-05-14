@@ -636,17 +636,44 @@ const int HRIRConvolverAudioProcessor::findNearestHRIRDirectionIndex (float x_no
                                                                       float y_norm,
                                                                       float z_norm)
 {
-    for (int i = 0; i < numHRIRs; i++)
+    if (useLinearIndex)
     {
-        directionDotProducts[i] = x_norm * HRIR_FULL2DEG_XYZ[i][0]
-                                  + y_norm * HRIR_FULL2DEG_XYZ[i][1]
-                                  + z_norm * HRIR_FULL2DEG_XYZ[i][2];
-    }
+        float target_azi = std::atan2 (y_norm, x_norm) * 180.0f / juce::MathConstants<float>::pi;
+        if (target_azi < 0.0f)
+            target_azi += 360.0f;
 
-    // find the maximum dot product
-    auto it = max_element (std::begin (directionDotProducts), std::end (directionDotProducts));
-    // return the integer index of the max value
-    return std::distance (directionDotProducts.begin(), it);
+        float target_ele = std::asin (z_norm) * 180.0f / juce::MathConstants<float>::pi;
+
+        target_ele = std::clamp (target_ele, -88.0f, 88.0f);
+
+        jassert (target_ele >= -88.0f && target_ele <= 88.0f);
+        jassert (target_azi >= 0.0f && target_azi < 360.0f);
+
+        const float num_ele = 44 + 44 + 1;
+        const float max_ele = 88.0f;
+
+        const float azi_res = 2.0f;
+        const float ele_res = 2.0f;
+        int idx3d = static_cast<int> (std::floor (target_azi / azi_res) * num_ele
+                                      + std::round ((max_ele - target_ele) / ele_res));
+
+        jassert (idx3d >= 0 && idx3d <= 16020 - 1);
+        return idx3d;
+    }
+    else
+    {
+        for (int i = 0; i < numHRIRs; i++)
+        {
+            directionDotProducts[i] = x_norm * HRIR_FULL2DEG_XYZ[i][0]
+                                      + y_norm * HRIR_FULL2DEG_XYZ[i][1]
+                                      + z_norm * HRIR_FULL2DEG_XYZ[i][2];
+        }
+
+        // find the maximum dot product
+        auto it = max_element (std::begin (directionDotProducts), std::end (directionDotProducts));
+        // return the integer index of the max value
+        return std::distance (directionDotProducts.begin(), it);
+    }
 }
 
 juce::Vector3D<float>

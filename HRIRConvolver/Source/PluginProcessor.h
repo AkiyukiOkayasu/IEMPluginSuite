@@ -208,6 +208,7 @@ private:
 
     int targetHRIR = 0;
     int oldTargetHRIR = 0;
+    const bool useLinearIndex = true;
     juce::Vector3D<float> lastTargetDirection;
 
     juce::AudioBuffer<float> overlapBuffer;
