@@ -657,7 +657,7 @@ const int HRIRConvolverAudioProcessor::findNearestHRIRDirectionIndex (float x_no
         int idx3d = static_cast<int> (std::floor (target_azi / azi_res) * num_ele
                                       + std::round ((max_ele - target_ele) / ele_res));
 
-        jassert (idx3d >= 0 && idx3d <= 16020 - 1);
+        jassert (idx3d >= 0 && idx3d <= numHRIRs - 1);
         return idx3d;
     }
     else
