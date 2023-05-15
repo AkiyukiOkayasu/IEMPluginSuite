@@ -7,7 +7,7 @@ juce_add_plugin (HRIRConvolver
     COMPANY_NAME "IEM"
     PRODUCT_NAME "HRIRConvolver"
     FORMATS ${IEM_FORMATS}
-    VERSION "1.3.5"
+    VERSION "0.0.1"
     LV2URI "http://plugins.iem.at/HRIRConvolver")
 
 

@@ -802,8 +802,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "",
         juce::NormalisableRange<float> (0.0f, 8.0f, 1.0f),
         1.0f,
-        [] (float value)
-        {
+        [] (float value) {
             if (value >= 0.5f && value < 1.5f)
                 return "0th";
             else if (value >= 1.5f && value < 2.5f)
@@ -831,8 +830,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "",
         juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
         1.0f,
-        [] (float value)
-        {
+        [] (float value) {
             if (value >= 0.5f)
                 return "SN3D";
             else
@@ -846,8 +844,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "",
         juce::NormalisableRange<float> (0.0f, 8.0f, 1.0f),
         0.0f,
-        [] (float value)
-        {
+        [] (float value) {
             if (value >= 0.5f && value < 1.5f)
                 return "0th";
             else if (value >= 1.5f && value < 2.5f)
@@ -874,8 +871,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "",
         juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
         1.0f,
-        [] (float value)
-        {
+        [] (float value) {
             if (value >= 0.5f)
                 return "SN3D";
             else
@@ -992,8 +988,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "",
         juce::NormalisableRange<float> (0.0f, 4.0f, 1.0f),
         0.0f,
-        [] (float value)
-        {
+        [] (float value) {
             if (value >= 0.5f && value < 1.5f)
                 return "Channel 1";
             else if (value >= 1.5f && value < 2.5f)
@@ -1013,8 +1008,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "",
         juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
         1.0f,
-        [] (float value)
-        {
+        [] (float value) {
             if (value >= 0.5f)
                 return "YES";
             else
@@ -1028,8 +1022,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "",
         juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
         1.0f,
-        [] (float value)
-        {
+        [] (float value) {
             if (value >= 0.5f)
                 return "YES";
             else
@@ -1043,8 +1036,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "",
         juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
         1.0f,
-        [] (float value)
-        {
+        [] (float value) {
             if (value >= 0.5f)
                 return "YES";
             else
