@@ -13,36 +13,37 @@ include(CheckIncludeFiles)
 # The following list will hold all the plug-ins which will be built.
 # Simply comment them out if you want to build only a subset of the plug-ins.
 set (PLUGINS_TO_BUILD
-        AllRADecoder
-        BinauralDecoder
-        CoordinateConverter
-        DirectionalCompressor
-        DirectivityShaper
-        DistanceCompensator
-        DualDelay
-        EnergyVisualizer
-        FdnReverb
-        GranularEncoder
-        MatrixMultiplier
-        MultiBandCompressor
-        MultiEncoder
-        MultiEQ
-        OmniCompressor
-        ProbeDecoder
-        RoomEncoder
-        SceneRotator
-        SimpleDecoder
-        StereoEncoder
-        ToolBox
+        # AllRADecoder
+        # BinauralDecoder
+        # CoordinateConverter
+        # DirectionalCompressor
+        # DirectivityShaper
+        # DistanceCompensator
+        # DualDelay
+        # EnergyVisualizer
+        # FdnReverb
+        # GranularEncoder
+        HRIRConvolver
+        # MatrixMultiplier
+        # MultiBandCompressor
+        # MultiEncoder
+        # MultiEQ
+        # OmniCompressor
+        # ProbeDecoder
+        # RoomEncoder
+        # SceneRotator
+        # SimpleDecoder
+        # StereoEncoder
+        # ToolBox
     )
 
 # The following options let you select the plug-ins formats you want to build.
 # You can either change them here or use the command line to switch them on/off.
 option (IEM_USE_SYSTEM_JUCE "Use JUCE found via CMake rather than the bundled one." OFF)
-option (IEM_BUILD_VST2 "Build VST2 version of the plug-ins." OFF)
+option (IEM_BUILD_VST2 "Build VST2 version of the plug-ins." ON)
 option (IEM_BUILD_VST3 "Build VST3 version of the plug-ins." OFF)
 option (IEM_BUILD_LV2 "Build LV2 version of the plug-ins." OFF)
-option (IEM_BUILD_STANDALONE "Build standalones of the plug-ins." ON)
+option (IEM_BUILD_STANDALONE "Build standalones of the plug-ins." OFF)
 option (IEM_STANDALONE_JACK_SUPPORT "Build standalones with JACK support." ON)
 
 set (IEM_POST_BUILD_INSTALL "USER" CACHE STRING "Define if plug-ins are installed for USER, SYSTEM or if you want NO installation")
@@ -95,9 +96,6 @@ elseif (CMAKE_SYSTEM_NAME STREQUAL "Windows")
         if (CMAKE_SIZEOF_VOID_P EQUAL 8)
             set_directory_properties (PROPERTIES JUCE_VST_COPY_DIR "$ENV{ProgramW6432}/Steinberg/VSTplugins/IEM")
             set_directory_properties (PROPERTIES JUCE_VST3_COPY_DIR "$ENV{CommonProgramFiles}/VST3/IEM")
-        else()
-            set_directory_properties (PROPERTIES JUCE_VST_COPY_DIR "$ENV{ProgramFiles(x86)}/Steinberg/Vstplugins/IEM")
-            set_directory_properties (PROPERTIES JUCE_VST3_COPY_DIR "$ENV{CommonProgramFiles(x86)}/VST3/IEM")
         endif()
 
     endif()
@@ -178,7 +176,7 @@ endforeach()
 
 
 # link fftw if necessary, only needed by BinauralDecoder, and not on macOS
-if (BinauralDecoder IN_LIST PLUGINS_TO_BUILD AND NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+if (BinauralDecoder IN_LIST PLUGINS_TO_BUILD OR HRIRConvolver IN_LIST PLUGINS_TO_BUILD AND NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     if (CMAKE_SYSTEM_NAME STREQUAL "Windows") # build fftw3f on windows
         set (BUILD_SHARED_LIBS OFF)
         set (BUILD_TESTS OFF)
@@ -190,10 +188,15 @@ if (BinauralDecoder IN_LIST PLUGINS_TO_BUILD AND NOT CMAKE_SYSTEM_NAME STREQUAL 
         set_target_properties ("fftw3f" PROPERTIES POSITION_INDEPENDET_CODE ON)
     endif()
 
-    target_compile_definitions ("BinauralDecoder" PUBLIC JUCE_DSP_USE_STATIC_FFTW=1)
-    target_link_libraries ("BinauralDecoder" PRIVATE fftw3f)
+    if (BinauralDecoder IN_LIST PLUGINS_TO_BUILD)
+        target_compile_definitions ("BinauralDecoder" PUBLIC JUCE_DSP_USE_STATIC_FFTW=1)
+        target_link_libraries ("BinauralDecoder" PRIVATE fftw3f)
+    endif()
+    if (HRIRConvolver IN_LIST PLUGINS_TO_BUILD)
+        target_compile_definitions ("HRIRConvolver" PUBLIC JUCE_DSP_USE_STATIC_FFTW=1)
+        target_link_libraries ("HRIRConvolver" PRIVATE fftw3f)
+    endif()
 endif()
-
 
 if (IEM_BUILD_STANDALONE)
     foreach (subproject IN LISTS PLUGINS_TO_BUILD)
