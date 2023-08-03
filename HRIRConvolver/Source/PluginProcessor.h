@@ -21,6 +21,7 @@
  */
 
 #define JUCE_USE_VDSP_FRAMEWORK 1
+#define USE_KEMAR 0
 
 #pragma once
 
@@ -30,11 +31,25 @@
 #include "../../resources/efficientSHvanilla.h"
 #include "../../resources/interpLagrangeWeights.h"
 #include "../JuceLibraryCode/JuceHeader.h"
-#include "HRIR_FULL2DEG_FS.h"
-#include "HRIR_FULL2DEG_LEFT.h"
-#include "HRIR_FULL2DEG_RIGHT.h"
-#include "HRIR_FULL2DEG_XYZ.h"
 #include "reflections.h"
+
+#if USE_KEMAR
+    #include "KEMAR_FULL2DEG_DEQ_FS.h"
+    #include "KEMAR_FULL2DEG_DEQ_LEFT.h"
+    #include "KEMAR_FULL2DEG_DEQ_RIGHT.h"
+    #include "KEMAR_FULL2DEG_DEQ_XYZ.h"
+const int numHRIRs = 16200;
+const bool useLinearIndex = false;
+
+#else
+    #include "HRIR_FULL2DEG_FS.h"
+    #include "HRIR_FULL2DEG_LEFT.h"
+    #include "HRIR_FULL2DEG_RIGHT.h"
+    #include "HRIR_FULL2DEG_XYZ.h"
+const int numHRIRs = 16020;
+const bool useLinearIndex = true;
+
+#endif
 
 #ifdef JUCE_MAC
     #define VIMAGE_H // avoid namespace clashes
@@ -53,8 +68,6 @@ static constexpr int IIRfloat_elements = 1;
 
 const int mSig[] = { 1, -1 };
 using namespace juce::dsp;
-
-const int numHRIRs = 16020;
 
 struct RoomParams
 {
@@ -94,6 +107,12 @@ struct ReflectionProperty
     const int yMinusReflections; // number of reflections at right wall
     const int zPlusReflections; // number of reflections at ceiling
     const int zMinusReflections; // number of reflections at floor
+};
+
+enum RotationSequence
+{
+    YawPitchRoll,
+    RollPitchYaw
 };
 
 //==============================================================================
@@ -145,8 +164,11 @@ public:
 
     const int findNearestHRIRDirectionIndex (float x_norm, float y_norm, float z_norm);
 
-    juce::Vector3D<float>
-        rotateVectorYPR (juce::Vector3D<float> inputVector, float yaw, float pitch, float roll);
+    juce::Vector3D<float> rotateVectorYPR (juce::Vector3D<float> inputVector,
+                                           float yaw,
+                                           float pitch,
+                                           float roll,
+                                           RotationSequence rotationOrder);
 
     void limitMovingSpeedSourceListener (const float maxSpeed);
     void limitMinimumDistanceSourceListener (const float minDistance);
@@ -183,6 +205,7 @@ private:
     std::atomic<float>* listenerYaw;
     std::atomic<float>* listenerPitch;
     std::atomic<float>* listenerRoll;
+    std::atomic<float>* rotationSequence;
 
     std::atomic<float>* syncChannel;
     std::atomic<float>* syncRoomSize;
@@ -208,7 +231,6 @@ private:
 
     int targetHRIR = 0;
     int oldTargetHRIR = 0;
-    const bool useLinearIndex = true;
 
     juce::Vector3D<float> lastTargetDirection;
 

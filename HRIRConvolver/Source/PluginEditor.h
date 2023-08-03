@@ -109,6 +109,9 @@ private:
     std::unique_ptr<ComboBoxAttachment> cbDirectivityOrderAttachment;
     std::unique_ptr<ComboBoxAttachment> cbDirectivityNormalizationAttachment;
 
+    juce::ComboBox cbRotationSequence;
+    std::unique_ptr<ComboBoxAttachment> cbRotationSequenceAttachment;
+
     PositionPlane xyPlane, zyPlane;
     PositionPlane::ParameterElement sourceElement, listenerElement;
 

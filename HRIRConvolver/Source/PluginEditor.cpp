@@ -117,6 +117,15 @@ HRIRConvolverAudioProcessorEditor::HRIRConvolverAudioProcessorEditor (
     addAndMakeVisible (&lbListenerRoll);
     lbListenerRoll.setText ("Roll");
 
+    addAndMakeVisible (cbRotationSequence);
+    cbRotationSequence.setTooltip ("Sequence of intrinsic rotations");
+    cbRotationSequence.addSectionHeading ("Rotation sequence");
+    cbRotationSequence.addItem ("Yaw -> Pitch -> Roll", 1);
+    cbRotationSequence.addItem ("Roll -> Pitch -> Yaw", 2);
+    cbRotationSequence.setJustificationType (juce::Justification::centred);
+    cbRotationSequenceAttachment.reset (
+        new ComboBoxAttachment (valueTreeState, "rotationSequence", cbRotationSequence));
+
     addAndMakeVisible (&lbSourceX);
     lbSourceX.setText ("x");
     addAndMakeVisible (&lbSourceY);
@@ -454,6 +463,12 @@ void HRIRConvolverAudioProcessorEditor::resized()
         lbListenerPitch.setBounds (listenerOrientationArea.removeFromLeft (rotSliderWidth));
         listenerOrientationArea.removeFromLeft (rotSliderSpacing);
         lbListenerRoll.setBounds (listenerOrientationArea.removeFromLeft (rotSliderWidth));
+
+        propArea.removeFromTop (10);
+        juce::Rectangle<int> comboRow (propArea.removeFromTop (25));
+        juce::Rectangle<int> cbArea =
+            comboRow.removeFromRight (3 * rotSliderWidth + 2 * rotSliderSpacing);
+        cbRotationSequence.setBounds (cbArea);
     }
 
     propArea.removeFromTop (10);

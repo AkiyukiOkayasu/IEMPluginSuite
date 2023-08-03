@@ -55,6 +55,7 @@ HRIRConvolverAudioProcessor::HRIRConvolverAudioProcessor() :
     listenerYaw = parameters.getRawParameterValue ("listenerYaw");
     listenerPitch = parameters.getRawParameterValue ("listenerPitch");
     listenerRoll = parameters.getRawParameterValue ("listenerRoll");
+    rotationSequence = parameters.getRawParameterValue ("rotationSequence");
 
     syncChannel = parameters.getRawParameterValue ("syncChannel");
     syncRoomSize = parameters.getRawParameterValue ("syncRoomSize");
@@ -242,7 +243,9 @@ void HRIRConvolverAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     float beta = *listenerPitch / 180.0f * juce::MathConstants<float>::pi;
     float gamma = *listenerRoll / 180.0f * juce::MathConstants<float>::pi;
     juce::Vector3D<float> srcListVec (x, y, z);
-    juce::Vector3D<float> targetDirection = rotateVectorYPR (srcListVec, alpha, beta, gamma);
+    RotationSequence rotSeq = static_cast<RotationSequence> (static_cast<int> (*rotationSequence));
+    juce::Vector3D<float> targetDirection =
+        rotateVectorYPR (srcListVec, alpha, beta, gamma, rotSeq);
 
     // Apply smooth distance gain to mono signal
     float distanceGain = 1 / norm;
@@ -638,16 +641,23 @@ const int HRIRConvolverAudioProcessor::findNearestHRIRDirectionIndex (float x_no
 {
     if (useLinearIndex)
     {
-        float target_azi = std::atan2 (y_norm, x_norm) * 180.0f / juce::MathConstants<float>::pi;
+        float x = std::clamp (x_norm, -1.0f, 1.0f);
+        float y = std::clamp (y_norm, -1.0f, 1.0f);
+        float z = std::clamp (z_norm, -1.0f, 1.0f);
+
+        float target_azi = std::atan2 (y, x) * 180.0f / juce::MathConstants<float>::pi;
+        if (isnan (target_azi))
+            target_azi = 0.0f;
         if (target_azi < 0.0f)
             target_azi += 360.0f;
-
-        float target_ele = std::asin (z_norm) * 180.0f / juce::MathConstants<float>::pi;
-
-        target_ele = std::clamp (target_ele, -88.0f, 88.0f);
-
-        jassert (target_ele >= -88.0f && target_ele <= 88.0f);
+        target_azi = std::clamp (target_azi, 0.0f, 359.0f);
         jassert (target_azi >= 0.0f && target_azi < 360.0f);
+
+        float target_ele = std::asin (z) * 180.0f / juce::MathConstants<float>::pi;
+        if (isnan (target_ele))
+            target_ele = 0.0f;
+        target_ele = std::clamp (target_ele, -88.0f, 88.0f);
+        jassert (target_ele >= -88.0f && target_ele <= 88.0f);
 
         const float num_ele = 44 + 44 + 1;
         const float max_ele = 88.0f;
@@ -680,7 +690,8 @@ juce::Vector3D<float>
     HRIRConvolverAudioProcessor::rotateVectorYPR (juce::Vector3D<float> inputVector,
                                                   float yaw,
                                                   float pitch,
-                                                  float roll)
+                                                  float roll,
+                                                  RotationSequence rotationOrder)
 {
     float alpha = yaw;
     float beta = pitch;
@@ -697,12 +708,30 @@ juce::Vector3D<float>
     float cosGamma = cos (gamma);
     float sinGamma = sin (gamma);
 
-    // Intrinsic: x - y' - z'' equal to Extrinsic: z - y - x
-    float rot_x = cosAlpha * cosBeta * x + (cosAlpha * sinBeta * sinGamma - sinAlpha * cosGamma) * y
-                  + (cosAlpha * sinBeta * cosGamma + sinAlpha * sinGamma) * z;
-    float rot_y = sinAlpha * cosBeta * x + (sinAlpha * sinBeta * sinGamma + cosAlpha * cosGamma) * y
-                  + (sinAlpha * sinBeta * cosGamma - cosAlpha * sinGamma) * z;
-    float rot_z = -sinBeta * x + cosBeta * sinGamma * y + cosBeta * cosGamma * z;
+    float rot_x = x;
+    float rot_y = y;
+    float rot_z = z;
+
+    if (rotationOrder == RotationSequence::RollPitchYaw)
+    {
+        // Intrinsic: x - y' - z'' equal to Extrinsic: z - y - x
+        rot_x = cosAlpha * cosBeta * x + (cosAlpha * sinBeta * sinGamma - sinAlpha * cosGamma) * y
+                + (cosAlpha * sinBeta * cosGamma + sinAlpha * sinGamma) * z;
+        rot_y = sinAlpha * cosBeta * x + (sinAlpha * sinBeta * sinGamma + cosAlpha * cosGamma) * y
+                + (sinAlpha * sinBeta * cosGamma - cosAlpha * sinGamma) * z;
+        rot_z = -sinBeta * x + cosBeta * sinGamma * y + cosBeta * cosGamma * z;
+    }
+    if (rotationOrder == RotationSequence::YawPitchRoll)
+    {
+        // Intrinsic: z - y' - x'' equal to Extrinsic: x - y - z
+        rot_x = cosAlpha * cosBeta * x - cosBeta * sinAlpha * y + sinBeta * z;
+        rot_y = (sinAlpha * cosGamma + cosAlpha * sinBeta * sinGamma) * x
+                + (cosAlpha * cosGamma - sinAlpha * sinBeta * sinGamma) * y
+                - cosBeta * sinGamma * z;
+        rot_z = (sinAlpha * sinGamma - cosAlpha * sinBeta * cosGamma) * x
+                + (cosAlpha * sinGamma + sinAlpha * sinBeta * cosGamma) * y
+                + cosBeta * cosGamma * z;
+    }
 
     juce::Vector3D<float> rotatedVector (rot_x, rot_y, rot_z);
 
@@ -981,6 +1010,20 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         [] (float value) { return juce::String (value, 2); },
         nullptr,
         true));
+
+    params.push_back (OSCParameterInterface::createParameterTheOldWay (
+        "rotationSequence",
+        "rotation sequence",
+        "",
+        juce::NormalisableRange<float> (0.0f, 1.0f, 1.0f),
+        0.0f,
+        [] (float value) {
+            if (value >= 0.5f)
+                return "RollPitchYaw";
+            else
+                return "YawPitchRoll";
+        },
+        nullptr));
 
     params.push_back (OSCParameterInterface::createParameterTheOldWay (
         "syncChannel",
