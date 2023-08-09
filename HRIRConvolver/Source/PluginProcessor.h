@@ -21,7 +21,7 @@
  */
 
 #define JUCE_USE_VDSP_FRAMEWORK 1
-#define USE_KEMAR 0
+#define USE_KEMAR 1
 
 #pragma once
 
@@ -38,8 +38,12 @@
     #include "KEMAR_FULL2DEG_DEQ_LEFT.h"
     #include "KEMAR_FULL2DEG_DEQ_RIGHT.h"
     #include "KEMAR_FULL2DEG_DEQ_XYZ.h"
-const int numHRIRs = 16200;
-const bool useLinearIndex = false;
+const int numHRIRs = 16020;
+const bool useLinearIndex = true;
+const float num_ele = 44 + 44 + 1;
+const float max_ele = 88.0f;
+const float azi_res = 2.0f;
+const float ele_res = 2.0f;
 
 #else
     #include "HRIR_FULL2DEG_FS.h"
@@ -48,6 +52,10 @@ const bool useLinearIndex = false;
     #include "HRIR_FULL2DEG_XYZ.h"
 const int numHRIRs = 16020;
 const bool useLinearIndex = true;
+const float num_ele = 44 + 44 + 1;
+const float max_ele = 88.0f;
+const float azi_res = 2.0f;
+const float ele_res = 2.0f;
 
 #endif
 
