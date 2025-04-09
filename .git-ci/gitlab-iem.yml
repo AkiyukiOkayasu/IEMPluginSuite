@@ -155,6 +155,7 @@ variables:
     - git --version || apt-get install -y --no-install-recommends git || true
     # alpine
     - git --version || apk add git || true
+    - git submodule update --init --recursive
     # the actual check
     - export EXCLUDED_SUBMODULES=$(git submodule status | awk '{printf "-not -path \"%s/*\" ", $2} END {print ""}')
     - echo "find * \( -name \"*.cpp\" -or -name \"*.h\"  -or -name \"*.c\"  -or -name \"*.cc\" \) ${EXCLUDED_SUBMODULES} -exec ${FORMAT_SCRIPT} {} \;" | sh
