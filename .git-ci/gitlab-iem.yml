@@ -152,7 +152,7 @@ variables:
   script:
     # Debian
     - apt-get update || true
-    - git --version || apt-get install -y --no-install-recommends git || true
+    - git --version || apt-get install -y --no-install-recommends git ca-certificates || true
     # alpine
     - git --version || apk add git || true
     - git submodule update --init --recursive
