@@ -419,7 +419,7 @@ void MultiEncoderAudioProcessor::setStateInformation (const void* data, int size
                         parameters.state.getProperty ("colour" + juce::String (i)).toString());
                 else
                     elementColours[i] = juce::Colours::cyan;
-            updateColours = true;
+            updateColours.store (true, std::memory_order_release);
 
             if (parameters.state.hasProperty ("OSCPort")) // legacy
             {
@@ -755,4 +755,92 @@ void MultiEncoderAudioProcessor::setLastDir (juce::File newLastDir)
     lastDir = newLastDir;
     const juce::var v (lastDir.getFullPathName());
     properties->setValue ("presetFolder", v);
+}
+
+inline const bool
+    MultiEncoderAudioProcessor::processNotYetConsumedOSCMessage (const juce::OSCMessage& message)
+{
+    const auto invalidUint8 = [] (int value) { return value < 0 || value > 255; };
+
+    if (const auto address = message.getAddressPattern().toString();
+        address.startsWith ("/MultiEncoder/color"))
+    {
+        if (message.size() == 0)
+        {
+            DBG ("OSC Message: /color without arguments");
+            return false;
+        }
+
+        const auto index = address.substring (19).getIntValue();
+        if (index < 0 || index >= maxNumberOfInputs)
+        {
+            DBG ("OSC Message: Invalid source index to set color: " << index);
+            return false;
+        }
+
+        if (message[0].isColour())
+        {
+            const auto color = message[0].getColour();
+            elementColours[index] = juce::Colour (color.red, color.green, color.blue, color.alpha);
+            updateColours.store (true, std::memory_order_release);
+            return true;
+        }
+        else if (message[0].isString())
+        {
+            auto colorString = message[0].getString();
+            if (colorString.startsWith ("#"))
+                colorString = colorString.substring (1);
+            if (colorString.length() == 6)
+                colorString = "FF" + colorString;
+
+            elementColours[index] = juce::Colour::fromString (colorString);
+            updateColours.store (true, std::memory_order_release);
+            return true;
+        }
+        else if (message.size() == 3 && message[0].isInt32() && message[1].isInt32()
+                 && message[2].isInt32())
+        {
+            const auto red = message[0].getInt32();
+            const auto green = message[1].getInt32();
+            const auto blue = message[2].getInt32();
+
+            if (invalidUint8 (red) || invalidUint8 (green) || invalidUint8 (blue))
+            {
+                DBG ("OSC Message: Invalid color values");
+                return false;
+            }
+
+            elementColours[index] =
+                juce::Colour ((juce::uint8) red, (juce::uint8) green, (juce::uint8) blue);
+            updateColours.store (true, std::memory_order_release);
+            return true;
+        }
+        else if (message.size() == 4 && message[0].isInt32() && message[1].isInt32()
+                 && message[2].isInt32() && message[3].isInt32())
+        {
+            const auto red = message[0].getInt32();
+            const auto green = message[1].getInt32();
+            const auto blue = message[2].getInt32();
+            const auto alpha = message[3].getInt32();
+
+            if (invalidUint8 (red) || invalidUint8 (green) || invalidUint8 (blue)
+                || invalidUint8 (alpha))
+            {
+                DBG ("OSC Message: Invalid color values");
+                return false;
+            }
+
+            elementColours[index] = juce::Colour ((juce::uint8) red,
+                                                  (juce::uint8) green,
+                                                  (juce::uint8) blue,
+                                                  (juce::uint8) alpha);
+            updateColours.store (true, std::memory_order_release);
+            return true;
+        }
+
+        DBG ("OSC Message: Invalid arguments to set color");
+        return false;
+    }
+
+    return false;
 }

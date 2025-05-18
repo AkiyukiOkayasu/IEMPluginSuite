@@ -251,9 +251,8 @@ void MultiEncoderAudioProcessorEditor::timerCallback()
         sphere.repaint();
     }
 
-    if (processor.updateColours)
+    if (processor.updateColours.exchange (false, std::memory_order_acquire))
     {
-        processor.updateColours = false;
         encoderList->updateColours();
         sphere.repaint();
     }
