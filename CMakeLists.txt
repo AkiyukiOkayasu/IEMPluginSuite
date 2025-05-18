@@ -53,6 +53,10 @@ set (prefix "/usr/local" CACHE STRING "Path prefix for custom installation")
 
 set (CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# Create compile_commands.json
+# This is useful for IDEs like CLion or Visual Studio Code
+set (CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # Actual project configuration
 project (IEMPluginSuite VERSION ${IEMPluginSuite_VERISON} LANGUAGES C CXX)
 
