@@ -5,6 +5,12 @@ For a list of all changes and bugfixes see the git log.
 
 Please note, that breaking changes are marked with `!!BREAKING CHANGE!!`. They might lead to an unexpected behavior and might not be compatible with your previous projects without making some adaptions. See the [Breaking changes article](https://plugins.iem.at/docs/breakingchanges/) for more information.
 
+
+## untagged change
+- plug-in specific changes
+    - **Multi**Encoder
+        - allows users to set the color of sources via OSC
+
 ## v1.15.0
 - general changes
     - moved to JUCE 8.0.7
@@ -68,7 +74,7 @@ Please note, that breaking changes are marked with `!!BREAKING CHANGE!!`. They m
     -  **Distance**Compensator
         - Change plug-in code from DiCo to DisC, so it is different to the **Directional**Compressor
     -  **Energy**Visualizer
-        - Added variable RMS time constant and max hold 
+        - Added variable RMS time constant and max hold
 
 ## v1.13.0
 - general changes

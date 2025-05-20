@@ -73,6 +73,8 @@ public:
 
     void parameterChanged (const juce::String& parameterID, float newValue) override;
 
+    inline const bool processNotYetConsumedOSCMessage (const juce::OSCMessage& message) override;
+
     //======= Parameters ===========================================================
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> createParameterLayout();
 
@@ -112,7 +114,7 @@ public:
     bool yprInput;
     double phi, theta;
 
-    bool updateColours = false;
+    std::atomic<bool> updateColours = false;
     bool updateSphere = true;
     bool soloMuteChanged = true;
 
