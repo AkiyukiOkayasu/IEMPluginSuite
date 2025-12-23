@@ -979,9 +979,9 @@ void DualDelayAudioProcessorEditor::sliderValueChanged (juce::Slider* slider)
     {
         if (isModeMS)
         {
-            auto [bpm, mult] = processor.msToBPM (SlLeftDelayMS.getValue());
-            SlLeftDelay.setValue (bpm, juce::sendNotification);
-            SlLeftDelayMult.setValue (mult, juce::sendNotification);
+            auto [bpm, mult] = processor.msToBPM (SlRightDelayMS.getValue());
+            SlRightDelay.setValue (bpm, juce::sendNotification);
+            SlRightDelayMult.setValue (mult, juce::sendNotification);
         }
     }
     else if (slider == &SlLeftDelay)
