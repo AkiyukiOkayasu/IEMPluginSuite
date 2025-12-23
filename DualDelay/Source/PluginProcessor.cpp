@@ -399,14 +399,14 @@ void DualDelayAudioProcessor::setStateInformation (const void* data, int sizeInB
                     const float maxMult =
                         parameters.getParameterRange ("delayMult" + ch[i]).getRange().getEnd();
 
-                    // Set multiplicator if BPM is too high
+                    // Set multiplier if BPM is too high
                     if (value > maxBPM)
                     {
                         float mult = static_cast<float> (
                             juce::nextPowerOfTwo (static_cast<int> (ceil (value / maxBPM))));
                         value /= mult;
 
-                        // Limiting multiplicator to maximum value, so it's at least somehow on beat
+                        // Limiting multiplier to maximum value, so it's at least somehow on beat
                         mult = juce::jmin (mult, maxMult);
 
                         auto multState =
@@ -660,7 +660,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
 
     params.push_back (OSCParameterInterface::createParameterTheOldWay (
         "delayMultL",
-        "delay multiplicator left",
+        "delay multiplier left",
         "",
         juce::NormalisableRange<float> (1.0f, 16.0f, 1.0f, 0.6f),
         1.0f,
@@ -668,7 +668,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         nullptr));
     params.push_back (OSCParameterInterface::createParameterTheOldWay (
         "delayMultR",
-        "delay multiplicator right",
+        "delay multiplier right",
         "",
         juce::NormalisableRange<float> (1.0f, 16.0f, 1.0f, 0.6f),
         1.0f,
