@@ -235,6 +235,10 @@ void SimpleDecoderAudioProcessor::prepareToPlay (double sampleRate, int samplesP
     decoder.prepare (specs);
     decoder.setInputNormalization (*useSN3D >= 0.5f ? ReferenceCountedDecoder::Normalization::sn3d
                                                     : ReferenceCountedDecoder::Normalization::n3d);
+    swDecoder.prepare (specs);
+    swDecoder.setInputNormalization (*useSN3D >= 0.5f
+                                         ? ReferenceCountedDecoder::Normalization::sn3d
+                                         : ReferenceCountedDecoder::Normalization::n3d);
 
     ReferenceCountedDecoder::Ptr currentDecoder = decoder.getCurrentDecoder();
     if (currentDecoder != nullptr)
@@ -285,9 +289,13 @@ void SimpleDecoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     const bool newDecoderWasAvailable = decoder.checkIfNewDecoderAvailable();
     ReferenceCountedDecoder::Ptr retainedDecoder = decoder.getCurrentDecoder();
 
+    const bool newSwDecoderWasAvailable = swDecoder.checkIfNewDecoderAvailable();
+    ReferenceCountedDecoder::Ptr retainedSwDecoder = swDecoder.getCurrentDecoder();
+
     if (newDecoderWasAvailable && retainedDecoder != nullptr)
     {
-        if (decoder.getCurrentDecoder()->getSettings().subwooferChannel != -1)
+        if (decoder.getCurrentDecoder()->getSettings().subwooferChannel != -1
+            && parameters.getParameter ("swMode")->getValue() < 2.5f)
         {
             parameters.getParameter ("swChannel")
                 ->setValueNotifyingHost (
@@ -312,7 +320,7 @@ void SimpleDecoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     }
 
     // ====== is a decoder loaded? stop processing if not ===========
-    if (retainedDecoder == nullptr)
+    if (retainedDecoder == nullptr || (retainedSwDecoder == nullptr && *swMode > 2.5f))
     {
         buffer.clear();
         return;
@@ -398,6 +406,11 @@ void SimpleDecoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
             if (destCh < buffer.getNumChannels())
                 buffer.addFrom (destCh, 0, swBuffer, 0, 0, buffer.getNumSamples());
         }
+    }
+
+    else if (swProcessing == 3) // sub array
+    {
+        // TODO: Implement decoding to subwoofer array
     }
     // =================== Master Gain =========================================
     const float overallGainInDecibels = *parameters.getRawParameterValue ("overallGain");
@@ -550,7 +563,8 @@ void SimpleDecoderAudioProcessor::loadConfiguration (const juce::File& presetFil
     loadConfigFromString (jsonString);
 }
 
-void SimpleDecoderAudioProcessor::loadConfigFromString (juce::String configString)
+void SimpleDecoderAudioProcessor::loadConfigFromString (juce::String configString,
+                                                        bool loadSwDecoder)
 {
     if (configString.isEmpty())
         return;
@@ -578,12 +592,21 @@ void SimpleDecoderAudioProcessor::loadConfigFromString (juce::String configStrin
         tempDecoder->removeAppliedWeights();
         parameters.getParameterAsValue ("weights").setValue (
             static_cast<int> (tempDecoder->getSettings().weights));
+        // TODO: Implement custom weights for decoded subwoofer array
     }
 
-    decoder.setDecoder (tempDecoder);
-    decoderConfig = tempDecoder;
+    if (loadSwDecoder)
+    {
+        swDecoder.setDecoder (tempDecoder);
+        swDecoderConfig = tempDecoder;
+    }
+    else
+    {
+        decoder.setDecoder (tempDecoder);
+        decoderConfig = tempDecoder;
+    }
 
-    if (decoderConfig->getSettings().subwooferChannel != -1)
+    if ((decoderConfig->getSettings().subwooferChannel != -1) && (*swMode < 2.5f))
     {
         parameters.getParameter ("swMode")->setValueNotifyingHost (
             parameters.getParameterRange ("swMode").convertTo0to1 (1));

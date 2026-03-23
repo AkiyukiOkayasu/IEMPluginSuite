@@ -104,7 +104,7 @@ public:
 
 private:
     //==============================================================================
-    void loadConfigFromString (juce::String string);
+    void loadConfigFromString (juce::String string, bool UpdateSwDecoder = false);
 
     // list of used audio parameters
     std::atomic<float>* inputOrderSetting;
@@ -134,9 +134,9 @@ private:
 
     juce::dsp::Gain<float> masterGain;
 
-    AmbisonicDecoder decoder;
+    AmbisonicDecoder decoder, swDecoder;
 
-    ReferenceCountedDecoder::Ptr decoderConfig { nullptr };
+    ReferenceCountedDecoder::Ptr decoderConfig { nullptr }, swDecoderConfig { nullptr };
     juce::String messageForEditor { "" };
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SimpleDecoderAudioProcessor)
