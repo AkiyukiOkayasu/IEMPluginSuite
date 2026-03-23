@@ -32,6 +32,8 @@
 #include "../../resources/FilterVisualizerHelper.h"
 #include "../../resources/ReferenceCountedDecoder.h"
 
+#include "../../resources/MultiChannelFilter.h"
+
 #define ProcessorClass SimpleDecoderAudioProcessor
 
 using namespace juce::dsp;
@@ -90,7 +92,7 @@ public:
 
     ReferenceCountedDecoder::Ptr getCurrentDecoderConfig() { return decoderConfig; }
 
-    IIR::Coefficients<double>::Ptr cascadedHighPassCoeffs, cascadedLowPassCoeffs;
+    // IIR::Coefficients<double>::Ptr cascadedHighPassCoeffs, cascadedLowPassCoeffs;
     juce::Atomic<bool> guiUpdateLowPassCoefficients = true;
     juce::Atomic<bool> guiUpdateHighPassCoefficients = true;
     juce::Atomic<bool> guiUpdateLowPassGain = true;
@@ -127,17 +129,20 @@ private:
     juce::AudioBuffer<float> swBuffer;
 
     // processors
-    std::unique_ptr<IIR::Filter<float>> lowPass1;
-    std::unique_ptr<IIR::Filter<float>> lowPass2;
-    IIR::Coefficients<float>::Ptr highPassCoeffs;
-    IIR::Coefficients<float>::Ptr lowPassCoeffs;
+    // std::unique_ptr<IIR::Filter<float>> lowPass1;
+    // std::unique_ptr<IIR::Filter<float>> lowPass2;
+    // IIR::Coefficients<float>::Ptr highPassCoeffs;
+    // IIR::Coefficients<float>::Ptr lowPassCoeffs;
 
-    ProcessorDuplicator<IIR::Filter<float>, IIR::Coefficients<float>> highPass1;
-    ProcessorDuplicator<IIR::Filter<float>, IIR::Coefficients<float>> highPass2;
+    // ProcessorDuplicator<IIR::Filter<float>, IIR::Coefficients<float>> highPass1;
+    // ProcessorDuplicator<IIR::Filter<float>, IIR::Coefficients<float>> highPass2;
+
+    MultiChannelFilter<1, numberOfInputChannels> MCFilter[2];
+    FilterParameters filterParameters[2];
 
     juce::dsp::Gain<float> masterGain;
 
-    juce::dsp::ProcessSpec highPassSpecs { 48000, 0, 0 };
+    // juce::dsp::ProcessSpec highPassSpecs { 48000, 0, 0 };
 
     AmbisonicDecoder decoder;
 
