@@ -267,7 +267,7 @@ void SimpleDecoderAudioProcessor::prepareToPlay (double sampleRate, int samplesP
 {
     checkInputAndOutput (this, *inputOrderSetting, 0, true);
 
-    swBuffer.setSize (1, samplesPerBlock);
+    swBuffer.setSize (0, samplesPerBlock);
     swBuffer.clear();
 
     juce::dsp::ProcessSpec specs;
@@ -735,7 +735,7 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
         "swMode",
         "Subwoofer Mode",
         "",
-        juce::NormalisableRange<float> (0.0f, 2.0f, 1.0f),
+        juce::NormalisableRange<float> (0.0f, 3.0f, 1.0f),
         0.0f,
         [] (float value)
         {
@@ -743,8 +743,10 @@ std::vector<std::unique_ptr<juce::RangedAudioParameter>>
                 return "none";
             else if (value >= 0.5f && value < 1.5f)
                 return "Discrete SW";
-            else
+            else if (value >= 1.5f && value < 2.5f)
                 return "Virtual SW";
+            else
+                return "Decode SW";
         },
         nullptr));
 

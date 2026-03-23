@@ -106,6 +106,7 @@ SimpleDecoderAudioProcessorEditor::SimpleDecoderAudioProcessorEditor (
     cbSwMode.addItem ("none", 1);
     cbSwMode.addItem ("discrete", 2);
     cbSwMode.addItem ("virtual", 3);
+    cbSwMode.addItem ("decode", 4);
     cbSwModeAttachment.reset (new ComboBoxAttachment (valueTreeState, "swMode", cbSwMode));
     const bool channelSelectShouldBeEnabled =
         (int) *valueTreeState.getRawParameterValue ("swMode") == 1;
