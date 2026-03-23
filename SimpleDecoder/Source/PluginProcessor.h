@@ -91,18 +91,19 @@ public:
     juce::String getMessageForEditor() { return messageForEditor; }
 
     ReferenceCountedDecoder::Ptr getCurrentDecoderConfig() { return decoderConfig; }
+    juce::ReferenceCountedObjectPtr<juce::dsp::IIR::Coefficients<double>>
+        getCoeffsForGui (const int band)
+    {
+        return MCFilter[band].getCoefficientsForGui (0);
+    }
 
-    // IIR::Coefficients<double>::Ptr cascadedHighPassCoeffs, cascadedLowPassCoeffs;
-    juce::Atomic<bool> guiUpdateLowPassCoefficients = true;
-    juce::Atomic<bool> guiUpdateHighPassCoefficients = true;
-    juce::Atomic<bool> guiUpdateLowPassGain = true;
-    juce::Atomic<bool> guiUpdateSampleRate = true;
+    void updateGuiCoefficients (int band) { MCFilter[band].updateGuiCoefficients(); }
+
+    // FV repaint flag
+    juce::Atomic<bool> repaintFV = true;
 
 private:
     //==============================================================================
-    void updateLowPassCoefficients (double sampleRate, float frequency);
-    void updateHighPassCoefficients (double sampleRate, float frequency);
-
     void loadConfigFromString (juce::String string);
 
     // list of used audio parameters
@@ -128,21 +129,10 @@ private:
 
     juce::AudioBuffer<float> swBuffer;
 
-    // processors
-    // std::unique_ptr<IIR::Filter<float>> lowPass1;
-    // std::unique_ptr<IIR::Filter<float>> lowPass2;
-    // IIR::Coefficients<float>::Ptr highPassCoeffs;
-    // IIR::Coefficients<float>::Ptr lowPassCoeffs;
-
-    // ProcessorDuplicator<IIR::Filter<float>, IIR::Coefficients<float>> highPass1;
-    // ProcessorDuplicator<IIR::Filter<float>, IIR::Coefficients<float>> highPass2;
-
     MultiChannelFilter<1, numberOfInputChannels> MCFilter[2];
     FilterParameters filterParameters[2];
 
     juce::dsp::Gain<float> masterGain;
-
-    // juce::dsp::ProcessSpec highPassSpecs { 48000, 0, 0 };
 
     AmbisonicDecoder decoder;
 

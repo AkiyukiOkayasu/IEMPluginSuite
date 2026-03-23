@@ -94,32 +94,6 @@ SimpleDecoderAudioProcessor::~SimpleDecoderAudioProcessor()
 {
 }
 
-void SimpleDecoderAudioProcessor::updateLowPassCoefficients (double sampleRate, float frequency)
-{
-    // frequency = juce::jmin (static_cast<float> (0.5 * sampleRate), frequency);
-    // *lowPassCoeffs = *IIR::Coefficients<float>::makeLowPass (sampleRate, frequency);
-
-    // auto newCoeffs = IIR::Coefficients<double>::makeLowPass (sampleRate, frequency);
-    // newCoeffs->coefficients =
-    //     FilterVisualizerHelper<double>::cascadeSecondOrderCoefficients (newCoeffs->coefficients,
-    //                                                                     newCoeffs->coefficients);
-    // cascadedLowPassCoeffs = newCoeffs;
-    // guiUpdateLowPassCoefficients = true;
-}
-
-void SimpleDecoderAudioProcessor::updateHighPassCoefficients (double sampleRate, float frequency)
-{
-    // frequency = juce::jmin (static_cast<float> (0.5 * sampleRate), frequency);
-    // *highPassCoeffs = *IIR::Coefficients<float>::makeHighPass (sampleRate, frequency);
-
-    // auto newCoeffs = IIR::Coefficients<double>::makeHighPass (sampleRate, frequency);
-    // newCoeffs->coefficients =
-    //     FilterVisualizerHelper<double>::cascadeSecondOrderCoefficients (newCoeffs->coefficients,
-    //                                                                     newCoeffs->coefficients);
-    // cascadedHighPassCoeffs = newCoeffs;
-    // guiUpdateHighPassCoefficients = true;
-}
-
 void SimpleDecoderAudioProcessor::setLastDir (juce::File newLastDir)
 {
     lastDir = newLastDir;
@@ -265,8 +239,6 @@ void SimpleDecoderAudioProcessor::prepareToPlay (double sampleRate, int samplesP
     ReferenceCountedDecoder::Ptr currentDecoder = decoder.getCurrentDecoder();
     if (currentDecoder != nullptr)
     {
-        // highPassSpecs.numChannels = currentDecoder->getNumInputChannels();
-
         // calculate mean omni-signal-gain
         juce::dsp::Matrix<float>& decoderMatrix = currentDecoder->getMatrix();
         const int nLsps = (int) decoderMatrix.getNumRows();
@@ -276,24 +248,6 @@ void SimpleDecoderAudioProcessor::prepareToPlay (double sampleRate, int samplesP
 
         omniGain = sumGains / nLsps;
     }
-
-    // highPassSpecs.sampleRate = sampleRate;
-    // highPassSpecs.maximumBlockSize = samplesPerBlock;
-
-    // updateHighPassCoefficients (sampleRate, *highPassFrequency);
-    // updateLowPassCoefficients (sampleRate, *lowPassFrequency);
-
-    // highPass1.prepare (highPassSpecs);
-    // highPass1.reset();
-
-    // highPass2.prepare (highPassSpecs);
-    // highPass2.reset();
-
-    // lowPass1->prepare (highPassSpecs);
-    // lowPass1->reset();
-
-    // lowPass2->prepare (highPassSpecs);
-    // lowPass2->reset();
 
     // prepare filters
     filterParameters[0].type = FilterType::LinkwitzRileyLowPass;
@@ -306,6 +260,7 @@ void SimpleDecoderAudioProcessor::prepareToPlay (double sampleRate, int samplesP
         filterParameters[ch].enabled = true;
 
         MCFilter[ch].prepare (specs, &filterParameters[ch]);
+        MCFilter[ch].updateGuiCoefficients();
     }
 
     masterGain.setRampDurationSeconds (0.1f);
@@ -313,8 +268,6 @@ void SimpleDecoderAudioProcessor::prepareToPlay (double sampleRate, int samplesP
 
     decoder.setInputNormalization (*useSN3D >= 0.5f ? ReferenceCountedDecoder::Normalization::sn3d
                                                     : ReferenceCountedDecoder::Normalization::n3d);
-
-    guiUpdateSampleRate = true;
 }
 
 void SimpleDecoderAudioProcessor::releaseResources()
@@ -382,6 +335,7 @@ void SimpleDecoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
     {
         // TOOD: Fix correction for different orders of subwoofer and broadband decoding
         float correction = 1.0f;
+
         // Initialize buffers
         if (swProcessing == 3) // decoding to sub array
         {
@@ -389,6 +343,7 @@ void SimpleDecoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
         }
         else // discrete subwoofer or virtual subwoofer
         {
+            swBuffer.setSize (1, buffer.getNumSamples(), true, false, true);
             swBuffer.copyFrom (0, 0, buffer, 0, 0, buffer.getNumSamples());
             correction = sqrt ((static_cast<float> (retainedDecoder->getOrder()) + 1));
         }
@@ -400,10 +355,6 @@ void SimpleDecoderAudioProcessor::processBlock (juce::AudioSampleBuffer& buffer,
         juce::dsp::AudioBlock<float> lowPassAudioBlock = juce::dsp::AudioBlock<float> (swBuffer);
         juce::dsp::ProcessContextReplacing<float> lowPassContext (lowPassAudioBlock);
         MCFilter[0].process (lowPassContext);
-        swBuffer.applyGain (0,
-                            0,
-                            swBuffer.getNumSamples(),
-                            juce::Decibels::decibelsToGain (lowPassGain->load()));
 
         // high pass filtering
         juce::dsp::AudioBlock<float> highPassAudioBlock =
@@ -555,15 +506,19 @@ void SimpleDecoderAudioProcessor::parameterChanged (const juce::String& paramete
     {
         filterParameters[1].frequency = *highPassFrequency;
         MCFilter[1].updateFilterParams (filterParameters[1], 0, true);
+        repaintFV = true;
     }
     else if (parameterID == "lowPassFrequency")
     {
         filterParameters[0].frequency = *lowPassFrequency;
         MCFilter[0].updateFilterParams (filterParameters[0], 0, true);
+        repaintFV = true;
     }
     else if (parameterID == "lowPassGain")
     {
-        guiUpdateLowPassGain = true;
+        filterParameters[0].linearGain = juce::Decibels::decibelsToGain (lowPassGain->load());
+        MCFilter[0].updateFilterParams (filterParameters[0], 0, true);
+        repaintFV = true;
     }
     else if (parameterID == "useSN3D")
     {

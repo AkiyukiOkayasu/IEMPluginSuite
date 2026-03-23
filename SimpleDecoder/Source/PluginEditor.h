@@ -60,6 +60,8 @@ public:
     void loadPresetFile();
     void parameterChanged (const juce::String& parameterID, float newValue) override;
 
+    void updateFilterVisualizer();
+
 private:
     // ====================== beging essentials ==================
     // lookAndFeel class with the IEM plug-in suite design

@@ -143,13 +143,18 @@ SimpleDecoderAudioProcessorEditor::SimpleDecoderAudioProcessorEditor (
 
     addAndMakeVisible (fv);
     fv.setParallel (true);
-    fv.addCoefficients (processor.cascadedLowPassCoeffs,
-                        juce::Colours::orangered,
-                        &slLowPassFrequency,
-                        &slLowPassGain);
-    fv.addCoefficients (processor.cascadedHighPassCoeffs,
-                        juce::Colours::cyan,
-                        &slHighPassFrequency);
+
+    auto coeffs = processor.getCoeffsForGui (0);
+    if (coeffs != nullptr)
+    {
+        fv.addCoefficients (coeffs, juce::Colours::orangered, &slLowPassFrequency, &slLowPassGain);
+    }
+
+    coeffs = processor.getCoeffsForGui (1);
+    if (coeffs != nullptr)
+    {
+        fv.addCoefficients (coeffs, juce::Colours::cyan, &slHighPassFrequency);
+    }
 
     addAndMakeVisible (gcGain);
     gcGain.setText ("Overall Gain");
@@ -161,6 +166,8 @@ SimpleDecoderAudioProcessorEditor::SimpleDecoderAudioProcessorEditor (
     slGain.setColour (juce::Slider::rotarySliderOutlineColourId, globalLaF.ClWidgetColours[2]);
 
     // start timer after everything is set up properly
+    updateFilterVisualizer();
+
     startTimer (20);
 }
 
@@ -338,28 +345,10 @@ void SimpleDecoderAudioProcessorEditor::timerCallback()
         lbAlreadyUsed.setVisible (false);
     }
 
-    if (processor.guiUpdateLowPassCoefficients.get())
+    if (processor.repaintFV.get())
     {
-        fv.replaceCoefficients (0, processor.cascadedLowPassCoeffs);
-        processor.guiUpdateLowPassCoefficients = false;
-    }
-
-    if (processor.guiUpdateHighPassCoefficients.get())
-    {
-        fv.replaceCoefficients (1, processor.cascadedHighPassCoeffs);
-        processor.guiUpdateHighPassCoefficients = false;
-    }
-
-    if (processor.guiUpdateLowPassGain.get())
-    {
-        fv.repaint();
-        processor.guiUpdateLowPassGain = false;
-    }
-
-    if (processor.guiUpdateSampleRate.get())
-    {
-        fv.setSampleRate (processor.getSampleRate());
-        processor.guiUpdateSampleRate = false;
+        processor.repaintFV = false;
+        updateFilterVisualizer();
     }
 
     if (changeEnablement)
@@ -367,6 +356,23 @@ void SimpleDecoderAudioProcessorEditor::timerCallback()
         slSwChannel.setEnabled (enableSubwooferChannelControls);
         lbSwChannel.setEnabled (enableSubwooferChannelControls);
         changeEnablement = false;
+    }
+}
+
+void SimpleDecoderAudioProcessorEditor::updateFilterVisualizer()
+{
+    for (int i = 0; i < 2; ++i)
+    {
+        processor.updateGuiCoefficients (i);
+
+        if (i == 0)
+            fv.setSampleRate (processor.getSampleRate());
+
+        auto coeffs = processor.getCoeffsForGui (i);
+        if (coeffs != nullptr)
+        {
+            fv.replaceCoefficients (i, coeffs);
+        }
     }
 }
 
