@@ -158,7 +158,7 @@ void OSCDialogWindow::labelTextChanged (juce::Label* labelThatHasChanged)
 
         if (receiver.isConnected())
         {
-            if (v == -1 || (v > 1000 && v < 15000))
+            if (v == -1 || (v >= minPortNumber && v <= maxPortNumber))
             {
                 receiver.disconnect();
                 checkPortAndConnectReceiver();
@@ -195,7 +195,7 @@ void OSCDialogWindow::checkPortAndConnectSender()
 
         const auto ip = lbSHostname.getText();
 
-        if (v == -1 || (v > 1000 && v < 15000))
+        if (v == -1 || (v >= minPortNumber && v <= maxPortNumber))
         {
             if (! sender.connect (ip, v))
             {
@@ -229,7 +229,7 @@ void OSCDialogWindow::checkPortAndConnectReceiver()
         auto val = lbRPort.getTextValue();
         int v = val.getValue();
 
-        if (v == -1 || (v > 1000 && v < 15000))
+        if (v == -1 || (v >= minPortNumber && v <= maxPortNumber))
         {
             if (! receiver.connect (v))
             {

@@ -27,6 +27,9 @@
 
 class OSCDialogWindow : public juce::Component, private juce::Timer, private juce::Label::Listener
 {
+    static constexpr int minPortNumber = 1024;
+    static constexpr int maxPortNumber = 65535;
+
 public:
     OSCDialogWindow (OSCParameterInterface& oscInterface,
                      OSCReceiverPlus& oscReceiver,
